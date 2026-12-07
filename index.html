@@ -56,6 +56,57 @@ p{margin:0}
 .sec .d{font-size:20px}
 .shake{animation:shk .35s}
 @keyframes shk{20%{transform:translate(-5px,3px)}40%{transform:translate(4px,-3px)}60%{transform:translate(-3px,2px)}80%{transform:translate(2px,-1px)}}
+/* Build F part 2: hooks */
+.lvBar{display:flex;gap:12px;align-items:center;padding:10px 14px;cursor:pointer;color:#fff}.lvN{font-size:26px;color:var(--ye);white-space:nowrap}
+.xpbar{height:8px;border-radius:4px;background:#ffffff1c;overflow:hidden;margin-top:4px}.xpbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,var(--cy),var(--gr))}
+.xpbar.heat{width:84px;margin-left:auto}.xpbar.heat i{background:linear-gradient(90deg,var(--ye),var(--rd))}
+.hkTile{position:relative}.hkIc,.tile .hkIc{font-size:26px;line-height:1}.hkBadge{position:absolute;top:6px;right:8px;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--rd);color:#fff;font:800 12px/20px system-ui;font-style:normal}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.stats3 .d{font-size:26px}
+.hkChips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.heatG{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.hchip{display:grid;gap:2px;text-align:left;padding:8px 10px;border-radius:12px;border:1px solid #ffffff22;background:#ffffff0c;color:#fff;font:inherit;cursor:pointer}
+.hchip b{font-size:13px}.hchip span{font-size:11px;color:var(--mu)}.hchip.on{border-color:#ff7a1a;background:#ff7a1a26;box-shadow:0 0 12px #ff7a1a44}
+.lgT{display:grid;gap:4px}.lgT div{display:grid;grid-template-columns:28px 1fr auto;gap:8px;padding:8px 12px;border-radius:10px;background:#ffffff0a;border-left:3px solid transparent}
+.lgT .up{border-left-color:var(--gr)}.lgT .dn{border-left-color:var(--rd)}.lgT .me{background:#3fe0e826;font-weight:800}.lgT b{font:800 18px BC}
+.tierL{display:flex;gap:4px;flex-wrap:wrap}.tierL span{flex:1;text-align:center;font:700 11px BC;letter-spacing:.5px;text-transform:uppercase;padding:6px 2px;border-radius:8px;background:#ffffff0c;color:var(--mu)}.tierL .on{background:var(--ye);color:#1a1400}
+.achL,.rvL{display:grid;gap:6px}.achL div{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;background:#ffffff08;opacity:.6}.achL .on{opacity:1;background:#ffd23f14}
+.rvL>div{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px}
+.pkG{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.pkI{display:grid;justify-items:center;gap:4px;padding:14px 8px;text-align:center;animation:pkIn .5s cubic-bezier(.2,.9,.3,1.2) both}
+.pkI.gold{border-color:#ffd23f88;box-shadow:0 0 16px #ffd23f33}
+@keyframes pkIn{0%{transform:rotateY(90deg) scale(.7);opacity:0}100%{transform:none;opacity:1}}
+.hkToast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:200;display:grid;gap:2px;min-width:240px;max-width:90vw;padding:10px 16px;border-radius:14px;background:linear-gradient(180deg,#1c2b55,#0e1730);border:1px solid #ffd23f66;box-shadow:0 8px 24px #0008;color:#fff;text-align:center;animation:rise .3s cubic-bezier(.2,.9,.3,1);transition:opacity .3s}
+.hkToast b{font:800 18px BC;letter-spacing:.6px}.hkToast span{font-size:12px;color:var(--mu)}.hkToast.out{opacity:0}
+/* card frames (from packs) */
+.tcard.fr-gold{--f:linear-gradient(160deg,#fff3b0,#d4a017 35%,#fff6c8 55%,#a87808)}
+.tcard.fr-neon{--f:linear-gradient(160deg,#ff3df0,#3df9ff);box-shadow:0 0 16px #3df9ff88}
+.tcard.fr-carbon{--f:repeating-linear-gradient(45deg,#1c1c1c 0 4px,#3a3a3a 4px 8px)}
+.tcard.fr-marble{--f:linear-gradient(135deg,#f4f4f4,#c4c4c4 30%,#fff 45%,#b8b8b8 62%,#efefef)}
+.tcard.fr-camo{--f:radial-gradient(circle at 20% 30%,#4b5320 0 18%,#0000 19%),radial-gradient(circle at 70% 60%,#2f3a1d 0 22%,#0000 23%),radial-gradient(circle at 40% 85%,#7a6a3a 0 15%,#0000 16%),#5b6b2f}
+.tcard.fr-holo{--f:linear-gradient(125deg,#ff6ad5,#6af0ff,#ffe96a,#9a6aff,#ff6ad5);background-size:300% 300%;animation:fxHolo 5s linear infinite}
+@keyframes fxHolo{to{background-position:300% 0}}
+/* card effects (calling cards): level 1 subtle, 2 stronger, 3 full with a glow rim */
+.cfx{position:absolute;inset:0;pointer-events:none;border-radius:inherit;overflow:hidden;z-index:4}
+.cfx.l1{opacity:.5}.cfx.l2{opacity:.78}.cfx.l3{opacity:1}
+.cfx.l3::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px #ffffff55,inset 0 0 28px #ffffff33}
+.fx-sparks{background-image:radial-gradient(circle,#ffd23f 0 1.6px,#0000 2.2px),radial-gradient(circle,#fff8 0 1px,#0000 1.6px);background-size:44px 60px,29px 43px;animation:fxUp 3.2s linear infinite}
+.fx-sparks.l3{background-image:radial-gradient(circle,#ffd23f 0 2px,#0000 2.6px),radial-gradient(circle,#fff 0 1.2px,#0000 1.8px);animation-duration:2s}
+@keyframes fxUp{to{background-position:0 -120px,15px -86px}}
+.fx-flame{background:linear-gradient(0deg,#ff3d0099,#ff9a1f55 16%,#0000 38%);animation:fxFlick .18s ease-in-out infinite alternate}
+.fx-flame::before{content:"";position:absolute;left:-10%;right:-10%;bottom:-6%;height:34%;background:radial-gradient(ellipse at 20% 100%,#ffb02e88,#0000 60%),radial-gradient(ellipse at 60% 100%,#ff5a1f88,#0000 55%),radial-gradient(ellipse at 90% 100%,#ffd23f77,#0000 50%);filter:blur(4px);animation:fxRise 1.2s ease-in-out infinite alternate}
+.fx-flame.l2,.fx-flame.l3{box-shadow:inset 0 0 18px #ff5a1f88}.fx-flame.l3::before{height:48%}
+@keyframes fxFlick{to{opacity:.85}}@keyframes fxRise{to{transform:translateY(-8%) scaleY(1.15)}}
+.fx-bolt::before{content:"";position:absolute;left:30%;top:-5%;width:38%;height:110%;background:linear-gradient(90deg,#0000,#9ff6ff,#0000);clip-path:polygon(50% 0,62% 0,48% 38%,66% 38%,34% 100%,46% 52%,30% 52%);filter:drop-shadow(0 0 6px #3df9ff);opacity:0;animation:fxBolt 2.6s steps(1) infinite}
+.fx-bolt{animation:fxBoltBg 2.6s steps(1) infinite}.fx-bolt.l3::before{animation-duration:1.6s}.fx-bolt.l3{animation-duration:1.6s}
+@keyframes fxBolt{0%,88%{opacity:0}90%{opacity:1}93%{opacity:0}95%{opacity:1}98%{opacity:0}}
+@keyframes fxBoltBg{0%,88%{background:#0000}90%,95%{background:#9ff6ff22}93%,98%{background:#0000}}
+.fx-aura{box-shadow:inset 0 0 22px 4px var(--tt,#fff);animation:fxPulse 2.2s ease-in-out infinite}.fx-aura.l3{box-shadow:inset 0 0 34px 8px var(--tt,#fff)}
+@keyframes fxPulse{50%{opacity:.35}}
+.fx-confetti{background-image:linear-gradient(#ff6ad5,#ff6ad5),linear-gradient(#3fe0e8,#3fe0e8),linear-gradient(#ffd23f,#ffd23f),linear-gradient(#5cf28a,#5cf28a);background-size:4px 7px,5px 4px,3px 6px,5px 5px;background-repeat:no-repeat;animation:fxFall 2.8s linear infinite}
+.fx-confetti::before{content:"";position:absolute;inset:0;background:inherit;background-size:4px 6px,6px 4px,4px 4px,3px 7px;animation:fxFall 3.6s linear infinite reverse;animation-delay:-1.2s}
+@keyframes fxFall{0%{background-position:20% -5%,55% -12%,80% -3%,38% -20%}100%{background-position:26% 105%,49% 112%,86% 103%,32% 120%}}
+.fx-glitch{background:linear-gradient(180deg,#0000 0,#3df9ff33 2%,#ff3df033 4%,#0000 6%);background-size:100% 220%;animation:fxScan 2.4s linear infinite;mix-blend-mode:screen}
+.fx-glitch.l3::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#ff3df022,#0000 20%,#0000 80%,#3df9ff22);animation:fxJit .4s steps(2) infinite}
+@keyframes fxScan{0%{background-position:0 120%}100%{background-position:0 -120%}}@keyframes fxJit{50%{transform:translateX(3px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body><div id="app">
 
@@ -369,6 +420,7 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 
 <script src="engine.js"></script>
 <script src="meta.js"></script>
+<script src="hooks.js"></script>
 <script>
 {
 'use strict';
@@ -390,7 +442,7 @@ const show=id=>{$$('.scr').forEach(s=>s.classList.toggle('on',s.id===id));const 
 
 // ---------- save ----------
 const fresh=()=>({v:1,speed:1,set:{sound:true,shake:true},legacy:{points:0,prestige:0,perks:{},unlocks:{}},run:null,history:[]});
-const withSet=s=>{s.set=Object.assign({sound:true,shake:true},s.set||{});s.legacy=Object.assign({points:0,prestige:0,perks:{},unlocks:{}},s.legacy||{});const L=s.legacy;L.pp=L.pp||{};L.ppPts=L.ppPts||0;L.cos=Object.assign({own:[],field:'classic',uni:'classic'},L.cos||{});if(L.tsp==null)L.tsp=(s.history||[]).filter(h=>h.champ).length;s.col=s.col||{};s.pl=s.pl||{};s.perfect=s.perfect||[];return s};
+const withSet=s=>{s.set=Object.assign({sound:true,shake:true},s.set||{});s.legacy=Object.assign({points:0,prestige:0,perks:{},unlocks:{}},s.legacy||{});const L=s.legacy;L.pp=L.pp||{};L.ppPts=L.ppPts||0;L.cos=Object.assign({own:[],field:'classic',uni:'classic'},L.cos||{});if(L.tsp==null)L.tsp=(s.history||[]).filter(h=>h.champ).length;s.col=s.col||{};s.pl=s.pl||{};s.perfect=s.perfect||[];s.hk=hkInit(s.hk,s);return s};
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1)return withSet(s)}catch(e){}return withSet(fresh())}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(SAVE))}catch(e){}}
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
@@ -406,7 +458,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()})
 function prestigeOpp(o,lvl){if(!lvl)return o;const b=Math.min(8,lvl),cl=JSON.parse(JSON.stringify(o));for(const k in cl.def)cl.def[k]=Math.min(99,cl.def[k]+b);cl.offRating+=b;for(const s in cl.roster)bumpP(cl.roster[s],b);return cl}
 function bumpP(p,b){for(const k of ['ovr','acc','arm','iq','mob','burst','power','hands','route','speed','yac','pb','rb'])if(typeof p[k]==='number')p[k]=Math.max(30,Math.min(99,Math.round(p[k]+b)));return p}
 function myRoster(){const r=SAVE.run,out={};for(const s of E.SLOTS){out[s]=Object.assign({},r.roster[s]);if(r.prestige)bumpP(out[s],1.5*r.prestige);if(r.camp&&r.camp[s])bumpP(out[s],r.camp[s])}return out}
-function oppOf(ref){return prestigeOpp(E.opponent(E.teamSeason(ref.fk,ref.s),SAVE.run.diff),SAVE.run.prestige)}
+function oppOf(ref){const r=SAVE.run;return heatOpp(prestigeOpp(E.opponent(E.teamSeason(ref.fk,ref.s),r.diff),r.prestige),GH.oppBump(r.heat,!!(r.po&&r.po.opp===ref)))}
 const tOvr=ro=>Math.round(E.SLOTS.reduce((a,s)=>a+(ro[s]?ro[s].ovr:0),0)/E.SLOTS.length);
 const legacyFor=(r,w,pw,champ)=>Math.round((w+5*pw+(champ?20:0))*E.DIFF[r.diff].pay);
 // ---------- records, stat lines, Hall of Fame (Build B) ----------
@@ -552,7 +604,7 @@ function tcard(p,i,extra){const c=TEAMC[p.fk]||YOU,[fn,ln]=nmSplit(p),A=E.ATTRS[
    <div class="tr"><div class="d" style="font-size:22px">'??</div><div class="c" style="font-size:11px;letter-spacing:1px">${esc(p.fk)}</div></div>
    <div class="bot"><div class="d fn">${esc(fn)}</div><div class="d ln">${esc(ln)}</div>
     <div class="mq">${p.scout?`<b>SCOUTED: OVR ${esc(p.scout)}</b>`:''}Season, tier and ratings stay hidden until you draft him.</div></div><div class="sheen"></div></div></button>`;
-  return`<button class="tcard ${p.tier?'t-'+p.tier:''} ${mcls(p)} ${extra||''}" data-i="${i}" style="--c0:${c[0]};--c1:${shade(c[0],30)};--tt:${lum(c[1])>70?c[1]:'#c9ced6'}" aria-label="${esc(p.name)}, ${p.pos}, ${p.ovr} overall"><div class="in">${mbadge(p)}
+  return`<button class="tcard ${p.tier?'t-'+p.tier:''} ${mcls(p)} ${ccCls(p)} ${extra||''}" data-i="${i}" style="--c0:${c[0]};--c1:${shade(c[0],30)};--tt:${lum(c[1])>70?c[1]:'#c9ced6'}" aria-label="${esc(p.name)}, ${p.pos}, ${p.ovr} overall"><div class="in">${mbadge(p)}${ccFx(p)}
    <canvas width="452" height="380" data-art="${i}"></canvas>
    <div class="tl"><div class="ovr ${ovc(p.ovr)}" data-n="${p.ovr}">${p.ovr}</div><div class="c">${p.pos}</div></div>
    <div class="tr"><div class="d" style="font-size:22px">${yy(p.season)}</div><div class="c" style="font-size:11px;letter-spacing:1px">${esc(p.fk)}</div></div>
@@ -598,9 +650,10 @@ function home(){
     <button class="glass tile" id="toLeg"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M12 13v4M8 20h8M7 6H4a3 3 0 0 0 3 3M17 6h3a3 3 0 0 1-3 3"/></svg><div class="d">LEGACY</div><span class="ye">${SAVE.legacy.points} pts banked</span></button></div>`;
   const best=H.slice().sort((a,b)=>b.w-a.w||(b.champ?1:0)-(a.champ?1:0))[0],titles=H.filter(x=>x.champ).length;
   h+=`<div class="glass" style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center"><div><div class="k">BEST RUN</div><div class="d" style="font-size:22px">${best?best.w+'-'+best.l+' · '+esc(best.result):'No runs yet'}</div></div><div style="text-align:right"><div class="k">TITLES</div><div class="d ye" style="font-size:22px">${titles}</div></div></div>`;
+  h+=hkHomeHTML();
   $('#homeBody').innerHTML=h;
   const nr=()=>{Snd.tap();if(live)modal(`<p class="h" style="font-size:24px">Abandon the current run?</p><p class="mu">It will not bank Legacy Points.</p><div class="two"><button class="btn ghost" id="no">Keep it</button><button class="btn pri" id="yes">New run</button></div>`),$('#no').onclick=closeModal,$('#yes').onclick=newRunModal;else newRunModal()};
-  if($('#cont'))$('#cont').onclick=()=>{Snd.tap();resume()};if($('#start'))$('#start').onclick=nr;$('#newRun').onclick=nr;$('#toLeg').onclick=()=>{Snd.tap();legacy()};
+  if($('#cont'))$('#cont').onclick=()=>{Snd.tap();resume()};if($('#start'))$('#start').onclick=nr;$('#newRun').onclick=nr;$('#toLeg').onclick=()=>{Snd.tap();legacy()};hkHomeWire();
 }
 const recStr=r=>{const w=r.res.filter(x=>x.won).length,l=r.res.filter(x=>!x.won&&!x.tie).length,t=r.res.filter(x=>x.tie).length;return w+'-'+l+(t?'-'+t:'')};
 function resume(){const r=SAVE.run;if(!r)return home();if(r.phase==='draft')return draft();if(r.phase==='done')return runEnd();hub()}
@@ -732,8 +785,8 @@ function playerModal(id){const G=colGroups()[id],rec=(SAVE.pl||{})[id];if(!G&&!r
    ${Object.keys(aw).length?`<div class="nrec">${Object.keys(aw).map(a=>`<span class="pill">🏅 ${esc(GM.AWN[a])}${aw[a]>1?' ×'+aw[a]:''}</span>`).join('')}</div>`:''}
    ${m.car?`<div class="k">LIFETIME WITH YOU</div><div class="card sm">${tbl(m.car)}</div>`:''}
    ${(m.seasons||[]).length?`<div class="k">RUNS</div><div class="sched">${m.seasons.map(x=>`<div><span class="mu">${esc(x.date)}</span><span>${yy(x.season)} ${esc(x.fk)} · ${esc(x.rec)}<br><span class="mu sm">${tbl(x.line||{})}</span></span><span class="${x.d>=0?'gr':'rd'}">${x.d>=0?'+':''}${x.d}</span></div>`).join('')}</div>`:''}
-   <button class="btn ghost" id="pmX">Close</button>`);
-  if(p){cardArt($('#mbox canvas'),p);countUp($('#mbox .tcard'))}$('#pmX').onclick=closeModal}
+   ${G?'<button class="btn" id="pmCS">✨ CARD STYLE</button>':''}<button class="btn ghost" id="pmX">Close</button>`);
+  if(p){cardArt($('#mbox canvas'),p);countUp($('#mbox .tcard'))}$('#pmX').onclick=closeModal;const cs=$('#pmCS');if(cs)cs.onclick=()=>{Snd.tap();cardStyleModal(id)}}
 // ---------- NFL Stats page ----------
 let stMode='run';
 function statsScr(){show('stats');const r=SAVE.run&&SAVE.run.ps?SAVE.run:null,lp=SAVE.lastPs;
@@ -795,23 +848,24 @@ function swInit(){if(!('serviceWorker' in navigator)||!(location.protocol==='htt
     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!(V&&V.anim))reg.update().catch(()=>{})})}).catch(()=>{})}
 $('#upd').onclick=()=>{const w=SWR&&SWR.waiting;if(w)w.postMessage('skip');else location.reload()};
 
-function newRunModal(){
-  let diff='pro',mode='full';const K=PK(),L=LGP();
+function newRunModal(NRX){NRX=NRX&&NRX.era?NRX:{};
+  let diff='pro',mode='full',heat=(SAVE.hk.lastHeat||[]).slice();const K=PK(),L=LGP();
   const D=E.DIFF,desc={rookie:'Your D plays at 76, opponents −4.',pro:'Your D plays at 70, opponents as they were.',allpro:'Your D plays at 65, opponents +3.',legend:'Your D plays at 60, opponents +6.',hof:'Your D plays at 56, opponents +9.'};
-  const draw=()=>{modal(`<p class="h" style="font-size:28px">NEW RUN</p>${L.prestige?`<p class="sm ye" style="margin:0">Prestige ${L.prestige}: opponents +${Math.min(8,L.prestige)}, your offense +${(1.5*L.prestige).toFixed(1)}</p>`:''}<p class="k">Difficulty · Legacy Points multiplier</p>`+
+  const draw=()=>{modal(`<p class="h" style="font-size:28px">${NRX.era?esc(NRX.evName.toUpperCase()):'NEW RUN'}</p>${NRX.era?`<p class="sm cy" style="margin:0">Event run: every spin comes from the ${NRX.era}.</p>`:''}${L.prestige?`<p class="sm ye" style="margin:0">Prestige ${L.prestige}: opponents +${Math.min(8,L.prestige)}, your offense +${(1.5*L.prestige).toFixed(1)}</p>`:''}<p class="k">Difficulty · Legacy Points multiplier</p>`+
     Object.keys(D).map(k=>{const lock=k==='hof'&&!K.hof;return`<button class="opt ${k===diff?'on':''}" data-d="${k}" ${lock?'disabled':''}><b>${D[k].label}${lock?' 🔒':''} <span class="gr">×${D[k].pay}</span></b><span>${lock?'Unlocks in the Legacy shop.':desc[k]}</span></button>`}).join('')+
     `<p class="k" style="margin-top:4px">Season</p><button class="opt ${mode==='full'?'on':''}" data-m="full"><b>Full season</b><span>17 games, 10+ wins makes the playoffs, 13+ earns a bye.</span></button><button class="opt ${mode==='quick'?'on':''}" data-m="quick" ${K.quick?'':'disabled'}><b>Quick season${K.quick?'':' 🔒'}</b><span>${K.quick?'8 games + playoffs: 5+ wins gets in, 7+ earns a bye.':'8 games + playoffs. Unlocks in the Legacy shop.'}</span></button>
-    <button class="btn pri" id="go">SPIN THE FIRST TEAM</button>`);
-    $$('[data-d]').forEach(b=>b.onclick=()=>{if(b.disabled)return;diff=b.dataset.d;Snd.tap();draw()});$$('[data-m]').forEach(b=>b.onclick=()=>{if(b.disabled)return;mode=b.dataset.m;Snd.tap();draw()});$('#go').onclick=()=>{closeModal();newRun(diff,mode)}};
+    ${heatHTML(heat)}<button class="btn pri" id="go">SPIN THE FIRST TEAM</button>`);
+    $$('[data-d]').forEach(b=>b.onclick=()=>{if(b.disabled)return;diff=b.dataset.d;Snd.tap();draw()});$$('[data-m]').forEach(b=>b.onclick=()=>{if(b.disabled)return;mode=b.dataset.m;Snd.tap();draw()});$$('[data-ht]').forEach(b=>b.onclick=()=>{const k=b.dataset.ht;heat=heat.includes(k)?heat.filter(x=>x!==k):heat.concat(k);Snd.tap();const sc=$('#mbox').scrollTop;draw();$('#mbox').scrollTop=sc});
+    $('#go').onclick=()=>{closeModal();SAVE.hk.lastHeat=heat;newRun(diff,mode,{heat,era:NRX.era||null,evWk:NRX.evWk||null})}};
   draw();
 }
-function newRun(diff,mode){
-  const seed=(Date.now()^Math.floor(Math.random()*1e9))>>>0,R=gridRng(seed^0x9e3779b9);
+function newRun(diff,mode,opt){opt=opt||{};
+  const seed=opt.daily?GH.dailySeed(opt.daily):(Date.now()^Math.floor(Math.random()*1e9))>>>0,R=gridRng(seed^0x9e3779b9);
   let sched=E.schedule(R,diff).map(o=>({fk:o.ts.fk,s:o.ts.season}));
   if(mode==='quick')sched=sched.filter((_,i)=>i%2);
-  SAVE.run={seed,diff,mode,phase:'draft',spin:null,respins:2+(SAVE.legacy.perks.respin||0),roster:{},sched,res:[],clout:20,chips:0,moves:{},po:null,prestige:SAVE.legacy.prestige||0,draws:0,poWins:0,fscout:PK().fscout?1:0};
+  SAVE.run={seed,diff,mode,phase:'draft',spin:null,respins:2+(SAVE.legacy.perks.respin||0),roster:{},sched,res:[],clout:20,chips:0,moves:{},po:null,prestige:SAVE.legacy.prestige||0,draws:0,poWins:0,fscout:PK().fscout?1:0,heat:opt.daily?[]:(opt.heat||[]),daily:opt.daily||null,era:opt.era||null,evWk:opt.evWk||null,xcard:0,grudge:0};
   if(PP().pscout)LGP().scout=Math.min(scoutCap(),(LGP().scout||0)+PP().pscout);
-  save();draft();
+  runStart(SAVE.run);save();draft();
 }
 
 // ---------- draft ----------
@@ -841,7 +895,7 @@ function draft(landed){
   if(selI<0)selI=0;selI=Math.min(selI,Math.max(0,shown.length-1));
   $('#pool').innerHTML=shown.map((p,i)=>tcard(p,i,landed?'land':'')).join('')||'<div class="empty" style="width:100%"><p>No one here fits your open slots. Use a re-spin.</p></div>';
   if(landed)$$('#pool .tcard').forEach((el,i)=>el.style.animationDelay=Math.min(i,6)*60+'ms');
-  const sc=(SAVE.legacy.scout||0)+(r.fscout||0);
+  const sc=GH.has(r.heat,'blind')?0:(SAVE.legacy.scout||0)+(r.fscout||0);
   $('#spinBtns').innerHTML=`<button class="btn ghost" id="rs" ${r.respins?'':'disabled'}>↻ RE-SPIN</button>${sc?`<button class="btn ghost" id="sct">🔍 SCOUT (${sc})</button>`:''}<button class="btn pri" id="dp">DRAFT</button>`;
   if(sc)$('#sct').onclick=()=>{const p=shown[selI];if(!p||p.scout||!sc)return;Snd.tap();const lo=Math.floor(p.ovr/10)*10;p.scout=lo+'-'+(lo+9);if(r.fscout)r.fscout--;else SAVE.legacy.scout--;save();draft()};
   $('#rs').onclick=()=>{if(!r.respins||spinning)return;r.respins--;r.spin=null;save();doSpin()};
@@ -860,7 +914,7 @@ function rawPool(){const op=openSlots();return spinCards().filter(p=>op.some(s=>
 function poolList(){return rawPool().slice().sort((a,b)=>PORD[a.pos]-PORD[b.pos]||String(a.name).localeCompare(b.name))}
 function attrLine(p){return(E.ATTRS[p.pos]||[]).map(k=>k.toUpperCase()+' '+p[k]).join(' · ')}
 function doSpin(){
-  if(spinning)return;spinning=true;Snd.tap();const r=SAVE.run,R=gridRng(r.seed+1000+(r.draws++)*131);const res=E.spin(R);
+  if(spinning)return;spinning=true;Snd.tap();const r=SAVE.run,R=gridRng(r.seed+1000+(r.draws++)*131);const res=r.era?E.spinEra(R,r.era):E.spin(R);
   r.spin=res;res.cards=E.draftPool(R,res.fk,res.era);save();
   const teams=Object.values(E.DATA.teams).map(t=>t.city),eras=E.ERAS.map(e=>e.id),fast=RM();
   $('#pool').innerHTML='<div class="empty" style="width:100%"><div class="d" style="font-size:24px">SPINNING…</div></div>';$('#spinBtns').innerHTML='';$('#filt').innerHTML='';$('#dots').innerHTML='';$('#fits').textContent='';
@@ -935,12 +989,12 @@ function recordGame(fin,opp,po,seed,my){
   const r=SAVE.run;
   if(po&&fin.tie){fin.won=gridRng(seed+3)()<0.5;fin.tie=false;fin.ot2=true;if(fin.won)fin.me++;else fin.them++}
   const res={me:fin.me,them:fin.them,won:fin.won,tie:fin.tie,opp:opp.name};fin.fr=frAfter(r,fin,po,!po&&marqOf(r)[r.res.length]!=null);
-  const cg=commitGame(r,my,fin,opp.name,po?ROUND[r.po.round]:'Week '+(r.res.length+1));
+  const cg=commitGame(r,my,fin,opp.name,po?ROUND[r.po.round]:'Week '+(r.res.length+1));hkGame(r,fin,po,po?r.po.opp:r.sched[r.res.length]);
   const tk=V.track;r.clout=Math.max(0,Math.min(100,r.clout+(fin.won?6+(fin.me-fin.them>=17?3:0):fin.tie?0:-4)+Math.min(3,tk.stops||0)));
   if(po){r.po.log=r.po.log||[];r.po.log.push({rd:ROUND[r.po.round],opp:opp.name,me:fin.me,them:fin.them,won:fin.won})}else r.res.push(res);
   let next='hub';
   if(po){if(fin.won){r.poWins++;SAVE.legacy.scout=Math.min(scoutCap(),(SAVE.legacy.scout||0)+1);if(r.po.round===3){r.phase='done';r.result='Champion';r.champ=true;next='end'}else{r.po.round++;r.po.opp=null}}else{r.phase='done';r.result='Lost '+ROUND[r.po.round].toLowerCase();next='end'}}
-  else if(r.res.length===r.sched.length){const w=r.res.filter(x=>x.won).length,cut=r.mode==='quick'?5:10,bye=r.mode==='quick'?7:13;
+  else if(r.res.length===r.sched.length){const w=r.res.filter(x=>x.won).length,cut=(r.mode==='quick'?5:10)+(GH.has(r.heat,'cut')?1:0),bye=GH.has(r.heat,'nobye')?99:r.mode==='quick'?7:13;
     if(w>=cut){r.phase='po';r.po={round:w>=bye?1:0,opp:null,log:[]}}else{r.phase='done';r.result='Missed playoffs';next='end'}}
   save();return{next,cg}
 }
@@ -971,15 +1025,15 @@ async function runDrill(week){
 
 // ---------- run end ----------
 function runEnd(){
-  const r=SAVE.run,pay=E.DIFF[r.diff].pay;if(!r.banked){const w=r.res.filter(x=>x.won).length,l=r.res.filter(x=>!x.won&&!x.tie).length,base=Math.round(legacyFor(r,w,r.poWins,r.champ)*lpMul());
+  const r=SAVE.run,pay=E.DIFF[r.diff].pay;if(!r.banked){const w=r.res.filter(x=>x.won).length,l=r.res.filter(x=>!x.won&&!x.tie).length,base=Math.round(legacyFor(r,w,r.poWins,r.champ)*lpMul()*GH.heatMul(r.heat));
     r.meta=runMeta(r);r.base=base;const pts=base+r.meta.lp;
-    r.banked=pts;SAVE.legacy.points+=pts;r.newRecs=commitRun(r);const d=new Date();SAVE.history.unshift({date:(d.getMonth()+1)+'/'+d.getDate(),diffL:E.DIFF[r.diff].label,w,l,rec:recStr(r),result:r.result,champ:!!r.champ,pts});SAVE.history=SAVE.history.slice(0,30);save()}
+    r.banked=pts;SAVE.legacy.points+=pts;r.newRecs=commitRun(r);r.hk=hkRunEnd(r,w);SAVE.legacy.points+=r.hk.lp;r.banked+=r.hk.lp;const d=new Date();SAVE.history.unshift({date:(d.getMonth()+1)+'/'+d.getDate(),diffL:E.DIFF[r.diff].label,w,l,rec:recStr(r),result:r.result,champ:!!r.champ,pts:r.banked});SAVE.history=SAVE.history.slice(0,30);save()}
   const w=r.res.filter(x=>x.won).length,M=r.meta||{goals:[],awards:[],mast:[],perfect:0,lp:0},gl=M.goals.filter(g=>g.done).length;
   if(r.champ&&!r.cheered){r.cheered=1;save();setTimeout(()=>{confetti(220);Snd.fanfare();Snd.crowd(1,3)},250)}
   else if(M.perfect&&!r.cheered){r.cheered=1;save();setTimeout(()=>{confetti(160);Snd.fanfare()},250)}
   modal(`<p class="h ${r.champ?'gr':''}" style="font-size:30px">${r.champ?'CHAMPIONS':'RUN OVER'}</p><p class="li" style="margin:0">${recStr(r)} regular season · ${esc(r.result)} · ${E.DIFF[r.diff].label}</p>
-   <div class="card"><p class="h" style="font-size:18px">+${r.banked} Legacy Points</p><p class="mu sm" style="margin:4px 0 0">${w} wins + ${r.poWins} playoff wins ×5${r.champ?' + 20 for the title':''}, ×${pay} for ${E.DIFF[r.diff].label}${lpMul()>1?', +'+Math.round((lpMul()-1)*100)+'% prestige bonus':''}${r.base!=null?' = '+r.base:''}${gl?` · ${gl} goal${gl>1?'s':''} +${gl*goalPay(r)}`:''}${M.perfect?' · perfect season +'+M.perfect:''}. Total: ${SAVE.legacy.points}.</p></div>
-   ${M.perfect?`<div class="card chase"><p class="h ye" style="font-size:18px">${r.champ?'A PERFECT SEASON':'UNBEATEN REGULAR SEASON'}</p><p class="mu sm" style="margin:4px 0 0">${esc(recStr(r))}${r.champ?' and the title':''}. It's in your Trophy Room.</p></div>`:''}
+   <div class="card"><p class="h" style="font-size:18px">+${r.banked} Legacy Points</p><p class="mu sm" style="margin:4px 0 0">${w} wins + ${r.poWins} playoff wins ×5${r.champ?' + 20 for the title':''}, ×${pay} for ${E.DIFF[r.diff].label}${lpMul()>1?', +'+Math.round((lpMul()-1)*100)+'% prestige bonus':''}${GH.heatPts(r.heat)?', +'+GH.heatPts(r.heat)*10+'% heat':''}${r.base!=null?' = '+r.base:''}${gl?` · ${gl} goal${gl>1?'s':''} +${gl*goalPay(r)}`:''}${M.perfect?' · perfect season +'+M.perfect:''}. Total: ${SAVE.legacy.points}.</p></div>
+   ${hkEndHTML(r)}${M.perfect?`<div class="card chase"><p class="h ye" style="font-size:18px">${r.champ?'A PERFECT SEASON':'UNBEATEN REGULAR SEASON'}</p><p class="mu sm" style="margin:4px 0 0">${esc(recStr(r))}${r.champ?' and the title':''}. It's in your Trophy Room.</p></div>`:''}
    ${M.goals.length?`<div class="card"><p class="h" style="font-size:16px">SEASON GOALS ${gl}/${M.goals.length}</p>${M.goals.map(g=>`<div class="mrow"><span>${g.done?'✓':'✗'} ${esc(g.lab)}</span><b class="${g.done?'gr':'rd'}">${g.cur}/${g.tgt}</b></div>`).join('')}</div>`:''}
    ${M.awards.length?`<div class="nrec">${M.awards.map(x=>`<span class="pill">🏅 ${esc(GM.AWN[x.a])} · ${esc(shortNm(x.p))}</span>`).join('')}</div>`:''}
    ${M.mast.length?`<div class="card"><p class="h" style="font-size:16px">MASTERY</p>${M.mast.map(x=>`<div class="mrow"><span>${x.s} · ${esc(shortNm(x.p))}${x.tierUp?` <span class="pill" style="background:var(--ye);color:#1a1400">${GM.MTN[x.tierUp].toUpperCase()}!</span>`:''}</span><b class="${x.d>=0?'gr':'rd'}">${x.d>=0?'+':''}${x.d} MP</b></div>`).join('')}</div>`:''}
@@ -1248,7 +1302,7 @@ const STAR_COST=[0,4,8];
 const PLANS={auto:['Let the OC call it','He picks the best fit each week.'],balanced:['Balanced','No lean. No fit bonus, no risk.'],air:['Air it out','Pass-heavy with deep shots. Fits a weak secondary.'],ground:['Ground & pound','Run-heavy. Fits a soft run defense.'],quick:['Quick game','Short throws out fast. Fits a nasty pass rush.']};
 const PRACS={protect:['Pass protection','+1 O-line pass block'],routes:['Route running','+1 route for WR/TE'],security:['Ball security','+2 QB IQ, +2 RB hands'],defense:['Defense prep','+2 team D against their main threat'],rest:['Light week','no ratings; +2 chemistry']};
 const FN=['Mike','Bill','Sean','Andy','Kyle','Dan','Pete','Ron','Jim','Matt','Todd','Gus','Hue','Wade','Vic','Lou'],LN=['Reid','Shanahan','Payton','Carroll','Fangio','Ryan','Phillips','Zimmer','Turner','Holmgren','Martz','Coryell','Gibbs','Dungy','Kiffin','Lebeau'];
-function frOf(r){if(!r.fr)r.fr={budget:14,chem:50,hype:20,fac:{train:0,film:0,def:0,fans:0},staff:null,plan:'auto',prac:'protect',cands:null};return r.fr}
+function frOf(r){if(!r.fr)r.fr={budget:GH.has(r.heat,'broke')?8:14,chem:50,hype:20,fac:{train:0,film:0,def:0,fans:0},staff:null,plan:'auto',prac:'protect',cands:null};return r.fr}
 function staffCands(r){const f=frOf(r);if(f.cands)return f.cands;const R=gridRng(r.seed+911),nm=()=>FN[Math.floor(R()*FN.length)]+' '+LN[Math.floor(R()*LN.length)];
   const mk=role=>{const ks=Object.keys(STAFF[role]).sort(()=>R()-.5);return[1,2,3].map((st,i)=>({role,trait:ks[i%ks.length],stars:st,name:nm()}))};
   f.cands={oc:mk('oc'),dc:mk('dc'),st:mk('st')};save();return f.cands}
@@ -1271,7 +1325,7 @@ function frApply(r,my,o){const f=frOf(r),plan=planFor(r,o),fit=planFit(r,o)[plan
     const dc=s.dc.trait;if(dc==='blitz')md.rush+=1;if(dc==='hawk')md.cov+=1;if(dc==='wall')md.rund+=1;if(dc==='shark')opts.handSize=5;
     if(st.trait==='bigleg')opts.kickAdj=.03*st.stars;if(st.trait==='onside')opts.onsideP=.14+.05*st.stars;if(st.trait==='flip')opts.puntAdj=2*st.stars}
   if(f.prac==='defense'){if(o.passRate>=.56)md.cov+=2+pb;else md.rund+=2+pb}
-  opts.myDef=md;return{my,opts,plan,fit}}
+  opts.myDef=md;hkOpts(r,opts);return{my,opts,plan,fit}}
 // after every game: budget, chemistry, hype
 function frAfter(r,fin,po,marq){const f=frOf(r),w=fin.won,t=fin.tie,hm=1+.25*f.fac.fans;
   const inc=(w?3+f.fac.fans:t?2:1)+Math.floor(f.hype/25)+(po&&w?4:0);f.budget+=inc;
@@ -1318,7 +1372,7 @@ const secOf=(n,i)=>{const b=secB(n);for(let k=0;k<4;k++)if(i<b[k+1])return k;ret
 function marqOf(r){if(r.marq)return r.marq;const n=r.sched.length,cap=r.mode==='quick'?3:6,m={},fks=new Set(E.SLOTS.map(s=>r.roster[s]&&r.roster[s].fk));
   const info=r.sched.map((ref,i)=>{const o=oppOf(ref);return{i,str:(o.offRating+o.def.dfn)/2,prime:primeOf(false,o),rev:fks.has(ref.fk)}});
   const add=(i,t)=>{if(m[i]==null&&Object.keys(m).length<cap)m[i]=t};
-  add(n-1,'Season finale');info.filter(x=>x.rev).slice(0,2).forEach(x=>add(x.i,'Rivalry'));
+  add(n-1,'Season finale');info.filter(x=>GH.isRival(SAVE.hk.riv[r.sched[x.i].fk])).slice(0,2).forEach(x=>add(x.i,'Grudge match'));info.filter(x=>x.rev).slice(0,2).forEach(x=>add(x.i,'Rivalry'));
   info.filter(x=>x.prime).sort((a,b)=>b.str-a.str).slice(0,3).forEach(x=>add(x.i,'Prime time'));
   for(let k=0;k<4&&Object.keys(m).length<cap;k++){const b=secB(n);if(Object.keys(m).some(i=>secOf(n,+i)===k))continue;const c=info.slice(b[k],b[k+1]).sort((a,b)=>b.str-a.str)[0];if(c)add(c.i,'Rivalry')}
   r.marq=m;save();return m}
@@ -1554,6 +1608,140 @@ function hudPanel(h){if(!h)return;const y0=H-140,w=W-20,hh=126;const g=cx.create
   const tx=124,cl=(s,y,f,c)=>{cx.save();cx.beginPath();cx.rect(tx,y-16,w-tx,22);cx.clip();cx.font=f;cx.fillStyle=c;cx.fillText(s,tx,y);cx.restore()};
   cl(h.title,y0+32,BCF('italic 800',19),'#fff');if(h.read){cx.font=BCF('800',13);const rw=cx.measureText(h.read.t).width;cx.fillStyle=h.read.c;cx.fillText(h.read.t,Math.max(tx+140,w-rw),y0+31)}
   cl(h.l1,y0+55,'600 13px B,system-ui','#c3cee8');cl(h.l2,y0+78,'700 13px B,system-ui',h.up?'#5cf28a':'#ffd23f');cl(h.l3,y0+101,'600 13px B,system-ui','#8fa0c2')}
+
+// ---------- Build F part 2: heat, daily draft, era event, packs, card effects, rivals, leagues, achievements + XP ----------
+const GH=window.GridHooks;
+function hkInit(h,s){h=h||{};h.packs=Object.assign({std:0,gold:0},h.packs||{});h.pp=h.pp||0;h.fx=h.fx||{};h.frames=h.frames||[];h.dc=h.dc||[];h.cc=h.cc||{};h.xp=h.xp||0;h.ach=h.ach||{};h.riv=h.riv||{};h.lg=h.lg||{};h.daily=h.daily||{};h.evt=h.evt||{};h.xcard=h.xcard||0;
+  if(!h.cnt){const H=s.history||[],P=s.perfect||[];h.cnt={runs:H.length,titles:H.filter(x=>x.champ).length,playoffs:H.filter(x=>x.result&&x.result!=='Missed playoffs').length,perfect:P.length,perfectTitle:P.filter(x=>x.champ).length}}
+  return h}
+const HK=()=>SAVE.hk,CNT=()=>SAVE.hk.cnt;
+const hkInc=(k,v)=>{const c=CNT();c[k]=(c[k]||0)+(v==null?1:v)};
+const hkMax=(k,v)=>{const c=CNT();c[k]=Math.max(c[k]||0,v)};
+const cityOf=fk=>E.DATA.teams[fk]?E.DATA.teams[fk].city:fk;
+const fxName=id=>(GH.FX.find(f=>f.id===id)||{name:id}).name,frName=id=>(GH.FRAMES.find(f=>f.id===id)||{name:id}).name;
+const hkLeft=t=>{const ms=t-Date.now(),d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return d>0?`${d}d ${h}h`:`${Math.max(0,h)}h ${Math.max(0,Math.floor(ms%36e5/6e4))}m`};
+// toasts (queued so a burst stays readable)
+const hkTQ=[];let hkTon=false;
+function hkToast(html){hkTQ.push(html);if(!hkTon)hkToastNext()}
+function hkToastNext(){if(!hkTQ.length){hkTon=false;return}hkTon=true;let h;
+  if(hkTQ.length>2){const L=hkTQ.splice(0);h=L.slice(0,4).map(x=>x.replace(/<span>[\s\S]*<\/span>/,'')).join('')+(L.length>4?`<span>+${L.length-4} more</span>`:'')}else h=hkTQ.shift();const el=document.createElement('div');el.className='hkToast';el.innerHTML=h;document.body.appendChild(el);
+  setTimeout(()=>{el.classList.add('out');setTimeout(()=>{el.remove();hkToastNext()},320)},2400)}
+// XP + profile level: every level is a pack, every 5th a gold pack too
+function hkXP(n){if(!n)return;const h=HK(),a=GH.levelOf(h.xp).lv;h.xp+=Math.round(n);const b=GH.levelOf(h.xp).lv;
+  for(let l=a+1;l<=b;l++){h.packs.std++;if(l%5===0)h.packs.gold++;hkToast(`<b>LEVEL ${l}</b><span>+1 pack${l%5===0?' and a gold pack':''}</span>`)}}
+function hkStats(){const c=CNT(),h=HK(),col=SAVE.col||{},pl=Object.values(SAVE.pl||{}),cc=Object.values(h.cc);let legends=0;Object.values(col).forEach(x=>{if(x.v&&x.v.legend)legends++});
+  const fxU=new Set();let fxMax=0;cc.forEach(c=>Object.entries(c.lv||{}).forEach(([k,l])=>{if(l>0)fxU.add(k);fxMax=Math.max(fxMax,l)}));
+  return Object.assign({},c,{wins:(SAVE.career||{}).wins||0,cards:Object.keys(col).length,legends,mastTop:pl.reduce((m,p)=>Math.max(m,p.mt||0),0),fxOwned:fxU.size,fxMax,dcOwned:h.dc.length,
+    lgBest:h.lg.best||0,prestige:LGP().prestige||0,mvp:(SAVE.awLog||[]).filter(x=>x.a==='mvp').length})}
+function hkAch(){const h=HK(),got=GH.checkAch(hkStats(),h.ach);got.forEach(id=>{const a=GH.ACH.find(x=>x.id===id);h.ach[id]=Date.now();hkToast(`<b>🏆 ${esc(a.name)}</b><span>${esc(a.desc)} · +${a.xp} XP</span>`);hkXP(a.xp)});if(got.length)save();return got}
+function hkEvt(){const ev=GH.eventOf(new Date()),h=HK();if(h.evt.wk!==ev.wk)h.evt={wk:ev.wk,runs:0,best:null,poClaim:0,tClaim:0};return ev}
+function hkRoll(){const h=HK(),L=h.lg,res=GH.leagueRoll(L,new Date());if(!res)return;
+  LGP().points+=res.lp;h.packs.std+=res.packs.std||0;h.packs.gold+=res.packs.gold||0;hkInc('lgWeeks');if(res.move>0)hkInc('lgPromos');if(res.first)hkInc('lgFirsts');L.news=res;save();hkAch()}
+// heat: opponents get +1 per Tough/Brutal, playoff opponents +2 more with Playoff gauntlet (no cap, unlike prestige)
+function heatOpp(o,b){if(!b)return o;const cl=JSON.parse(JSON.stringify(o));for(const k in cl.def)cl.def[k]=Math.min(99,cl.def[k]+b);cl.offRating+=b;for(const s in cl.roster)bumpP(cl.roster[s],b);return cl}
+function runStart(r){const h=HK();if(GH.has(r.heat,'norespin'))r.respins=0;if(GH.has(r.heat,'blind'))r.fscout=0;if(h.xcard>0){h.xcard--;r.xcard=1}
+  if(r.daily)h.daily.started=r.daily;if(r.era){hkEvt();h.evt.runs++;hkInc('eventN')}}
+function hkOpts(r,opts){opts.handSize=Math.max(2,(opts.handSize||4)+(r.xcard?1:0)-(GH.has(r.heat,'shorthand')?1:0));opts.cardPool=E.CARD_IDS.concat(HK().dc)}
+// after every game: XP, rivalries, pack progress
+function hkGame(r,fin,po,ref){const h=HK();hkXP(GH.XP.game+(fin.won?(po?GH.XP.poWin:GH.XP.win):0));
+  if(ref&&ref.fk&&!fin.tie){const rv=h.riv[ref.fk]||(h.riv[ref.fk]={m:0,w:0,l:0}),grudge=!po&&marqOf(r)[r.res.length]==='Grudge match';GH.rivalAfter(rv,fin.won,grudge);
+    if(grudge&&fin.won){r.grudge=(r.grudge||0)+1;hkInc('grudgeW');hkToast(`<b>🔥 PAYBACK</b><span>Grudge match won vs ${esc(cityOf(ref.fk))}</span>`)}
+    if(GH.isRival(rv)&&!rv.ever){rv.ever=1;hkInc('rivals');hkToast(`<b>🔥 NEW RIVAL</b><span>${esc(cityOf(ref.fk))} now get a grudge match when you meet</span>`)}}
+  if(fin.won){if(po)h.packs.std++;else if(++h.pp>=GH.WINS_PER_PACK){h.pp=0;h.packs.std++;hkToast('<b>🎁 PACK EARNED</b><span>Open it from Home → Packs</span>')}
+    if(po&&r.po.round===3)h.packs.gold++}}
+// end of run: heat, daily, event, league points, XP, achievements
+function hkRunEnd(r,w){const h=HK(),pay=E.DIFF[r.diff].pay,hp=GH.heatPts(r.heat),out={lp:0,lg:0,xp:0,heat:hp,packs:{std:0,gold:0},daily:null,ev:null,grudge:r.grudge||0};
+  hkInc('runs');if(r.champ)hkInc('titles');if(r.po)hkInc('playoffs');if(r.meta&&r.meta.perfect){hkInc('perfect');if(r.champ)hkInc('perfectTitle')}
+  if(hp){hkMax('heatRun',hp);if(r.champ)hkMax('heatTitle',hp)}
+  if(r.grudge)out.lp+=Math.round(6*pay*r.grudge);
+  if(r.daily){const d=h.daily,pd=r.res.reduce((a,x)=>a+x.me-x.them,0),sc=GH.dailyScore({w,poWins:r.poWins,champ:r.champ,pd});
+    d.streak=d.last&&GH.daysBetween(d.last,r.daily)===1?(d.streak||0)+1:d.last===r.daily?(d.streak||1):1;d.last=r.daily;d.done=r.daily;d.score=sc;d.best=Math.max(d.best||0,sc);
+    d.hist=[{day:r.daily,sc,rec:recStr(r),champ:!!r.champ}].concat(d.hist||[]).slice(0,14);hkInc('dailyN');hkMax('dailyStreak',d.streak);if(r.champ)hkInc('dailyTitle');out.daily=sc;out.packs[r.champ?'gold':'std']++}
+  if(r.era){const ev=hkEvt(),e=h.evt;if(r.evWk===ev.wk){e.best=Math.max(e.best||0,w);if(r.champ&&!e.tClaim){e.tClaim=1;out.packs.gold+=2;out.ev='title'}else if(r.po&&!e.poClaim){e.poClaim=1;out.packs.std++;out.ev='playoffs'}}if(r.champ)hkInc('eventT')}
+  hkRoll();out.lg=GH.runPts({w,poWins:r.poWins,champ:r.champ},pay,hp,!!r.daily);h.lg.me=(h.lg.me||0)+out.lg;
+  out.xp=GH.XP.run+(r.champ?GH.XP.title:0);hkXP(out.xp);h.packs.std+=out.packs.std;h.packs.gold+=out.packs.gold;
+  if(!r.daily&&!r.era)h.lastHeat=(r.heat||[]).slice();hkAch();return out}
+function hkEndHTML(r){const o=r.hk;if(!o)return'';const pk=o.packs.std+o.packs.gold,T=GH.table(HK().lg,new Date()),rk=T.findIndex(x=>x.me)+1;
+  return`<div class="card"><p class="h" style="font-size:16px">THIS RUN</p>
+   ${o.heat?`<div class="mrow"><span>🔥 Heat ${o.heat}</span><b class="ye">+${o.heat*10}% LP</b></div>`:''}
+   ${o.grudge?`<div class="mrow"><span>Grudge matches won ×${o.grudge}</span><b class="gr">+${o.lp} LP</b></div>`:''}
+   ${o.daily!=null?`<div class="mrow"><span>📅 Daily Draft score</span><b class="ye">${o.daily}</b></div>`:''}
+   ${o.ev?`<div class="mrow"><span>⏳ Event ${o.ev==='title'?'title':'playoff trip'}</span><b class="gr">${o.ev==='title'?'2 gold packs':'a pack'}</b></div>`:''}
+   <div class="mrow"><span>🏟️ League points · ${GH.TIERS[HK().lg.tier]}</span><b class="gr">+${o.lg} · #${rk}</b></div>
+   <div class="mrow"><span>⭐ XP</span><b class="gr">+${o.xp} · LV ${GH.levelOf(HK().xp).lv}</b></div>
+   ${pk?`<div class="mrow"><span>🎁 Packs from this finish</span><b class="gr">${pk}</b></div>`:''}</div>`}
+const heatHTML=H=>`<p class="k" style="margin-top:4px">Heat · ${GH.heatPts(H)} pts · +${GH.heatPts(H)*10}% Legacy Points</p><div class="heatG">${GH.HEAT.map(x=>`<button class="hchip ${H.includes(x.id)?'on':''}" data-ht="${x.id}"><b>${'🔥'.repeat(x.h)} ${esc(x.name)}</b><span>${esc(x.desc)}</span></button>`).join('')}</div>`;
+// ---------- Home: profile level + hook tiles ----------
+function hkHomeHTML(){hkRoll();const h=HK(),lv=GH.levelOf(h.xp),ev=hkEvt(),day=GH.dayKey(new Date()),dd=h.daily.done===day,np=h.packs.std+h.packs.gold,L=h.lg,T=GH.table(L,new Date()),rk=T.findIndex(x=>x.me)+1,rv=Object.values(h.riv).filter(GH.isRival).length;
+  const tile=(id,ic,lab,sub,badge)=>`<button class="glass tile hkTile" id="${id}"><span class="hkIc">${ic}</span>${badge?`<i class="hkBadge">${badge}</i>`:''}<div class="d">${lab}</div><span>${sub}</span></button>`;
+  return`<div class="glass lvBar" id="hkLv"><div class="lvN d">LV ${lv.lv}</div><div style="flex:1;min-width:0"><div class="sec"><span class="k">PROFILE LEVEL</span><span class="c mu sm">${lv.into}/${lv.need} XP · next: a pack</span></div><div class="xpbar"><i style="width:${(lv.into/lv.need*100).toFixed(1)}%"></i></div></div></div>
+   <div class="tiles">${tile('hkDaily','📅','DAILY',dd?`done · ${h.daily.score} pts`:'1 try today',dd?'':'!')}${tile('hkEvent','⏳','EVENT',`${ev.era} week`,'')}${tile('hkLeague','🏟️','LEAGUE',`${GH.TIERS[L.tier]} · #${rk}`,L.news?'!':'')}
+    ${tile('hkPacks','🎁','PACKS',np?`${np} to open`:`${h.pp}/${GH.WINS_PER_PACK} wins`,np||'')}${tile('hkAchB','🏆','AWARDS',`${Object.keys(h.ach).length}/${GH.ACH.length}`,'')}${tile('hkRiv','🔥','RIVALS',`${rv} active`,'')}</div>`}
+function hkHomeWire(){$('#hkDaily').onclick=()=>{Snd.tap();dailyModal()};$('#hkEvent').onclick=()=>{Snd.tap();eventModal()};$('#hkLeague').onclick=()=>{Snd.tap();leagueModal()};
+  $('#hkPacks').onclick=()=>{Snd.tap();packsModal()};$('#hkAchB').onclick=()=>{Snd.tap();achModal()};$('#hkRiv').onclick=()=>{Snd.tap();rivalsModal()};$('#hkLv').onclick=()=>{Snd.tap();achModal()}}
+// leaving a live run for a daily or event run asks first (no Legacy Points for an abandoned run)
+function hkLeave(go){const r=SAVE.run;if(r&&r.phase!=='done'){modal(`<p class="h" style="font-size:24px">Abandon the current run?</p><p class="mu">It will not bank Legacy Points.</p><div class="two"><button class="btn ghost" id="no">Keep it</button><button class="btn pri" id="yes">Abandon</button></div>`);$('#no').onclick=closeModal;$('#yes').onclick=()=>{closeModal();SAVE.run=null;save();go()}}else go()}
+function dailyModal(){const h=HK(),d=h.daily,day=GH.dayKey(new Date()),done=d.done===day,live=SAVE.run&&SAVE.run.phase!=='done'&&SAVE.run.daily===day,used=d.started===day&&!done&&!live;
+  modal(`<p class="h" style="font-size:28px">📅 DAILY DRAFT</p><p class="mu sm" style="margin:0">One seeded Quick Season a day: today's spins, schedule and games are fixed. Pro difficulty, 8 games + playoffs, one try. Your regular runs stay unlimited; this is a bonus run that scores ×1.5 league points and always pays a pack (gold for a title).</p>
+   <div class="stats3"><div><div class="d">${d.streak&&d.last&&GH.daysBetween(d.last,day)<=1?d.streak:0}</div><div class="k">Day streak</div></div><div><div class="d ye">${d.best||0}</div><div class="k">Best score</div></div><div><div class="d">${done?d.score:'–'}</div><div class="k">Today</div></div></div>
+   <p class="mu sm" style="margin:0">Score: 10 a win, 25 a playoff win, 50 for the title, + up to 30 for point differential.</p>
+   ${(d.hist||[]).length?`<div class="sched">${d.hist.map(x=>`<div><span class="mu">${esc(x.day.slice(5))}</span><span>${esc(x.rec)}${x.champ?' · champs':''}</span><span class="ye">${x.sc}</span></div>`).join('')}</div>`:''}
+   ${done?'<button class="btn" disabled>PLAYED TODAY · BACK TOMORROW</button>':live?'<button class="btn pri" id="dyGo">CONTINUE TODAY\'S RUN</button>':used?'<button class="btn" disabled>TODAY\'S TRY IS USED</button>':'<button class="btn pri" id="dyGo">START TODAY\'S DRAFT</button>'}
+   <button class="btn ghost" id="dyX">Close</button>`);
+  $('#dyX').onclick=closeModal;const g=$('#dyGo');if(g)g.onclick=()=>{closeModal();if(live)return resume();hkLeave(()=>newRun('pro','quick',{daily:day}))}}
+function eventModal(){const ev=hkEvt(),e=HK().evt,live=SAVE.run&&SAVE.run.phase!=='done'&&SAVE.run.era;
+  modal(`<p class="h" style="font-size:28px">⏳ ${esc(ev.name.toUpperCase())}</p><p class="mu sm" style="margin:0">Ends in ${hkLeft(ev.ends.getTime())}. Every spin comes from the ${ev.era}: only franchises and players from that decade. Any difficulty, heat allowed. A new decade every Monday.</p>
+   <div class="card"><div class="mrow"><span>First playoff trip this week</span><b class="${e.poClaim||e.tClaim?'gr':'mu'}">${e.poClaim||e.tClaim?'✓ ':''}🎁 pack</b></div><div class="mrow"><span>First event title this week</span><b class="${e.tClaim?'gr':'mu'}">${e.tClaim?'✓ ':''}🎁🎁 2 gold packs</b></div></div>
+   <div class="stats3"><div><div class="d">${e.runs||0}</div><div class="k">Runs</div></div><div><div class="d">${e.best==null?'–':e.best}</div><div class="k">Best wins</div></div><div><div class="d ye">${CNT().eventT||0}</div><div class="k">Event titles</div></div></div>
+   ${live?'<button class="btn pri" id="evC">CONTINUE EVENT RUN</button>':'<button class="btn pri" id="evGo">START AN EVENT RUN</button>'}<button class="btn ghost" id="evX">Close</button>`);
+  $('#evX').onclick=closeModal;if($('#evC'))$('#evC').onclick=()=>{closeModal();resume()};if($('#evGo'))$('#evGo').onclick=()=>{closeModal();hkLeave(()=>newRunModal({era:ev.era,evWk:ev.wk,evName:ev.name}))}}
+function leagueModal(){hkRoll();const L=HK().lg,T=GH.table(L,new Date()),ev=GH.eventOf(new Date()),n=L.news;
+  modal(`<p class="h" style="font-size:28px">🏟️ ${GH.TIERS[L.tier].toUpperCase()} LEAGUE</p><p class="mu sm" style="margin:0">You vs 11 AI GMs, offline. Week ends in ${hkLeft(ev.ends.getTime())}. Top 3 move up, bottom 3 drop. Points come from every finished run: 2 a win, 6 a playoff win, 12 for a title, × difficulty, +10% per heat; Daily Draft runs ×1.5.</p>
+   ${n?`<div class="card" style="border-color:${n.move>0?'#5cf28a66':n.move<0?'#ff5a5a66':'#ffffff22'}"><p class="h" style="font-size:16px">LAST WEEK: #${n.rank} IN ${GH.TIERS[n.tier].toUpperCase()}</p><p class="mu sm" style="margin:4px 0 0">${n.pts} pts · ${n.move>0?'Promoted to '+GH.TIERS[n.tier+1]:n.move<0?'Dropped to '+GH.TIERS[n.tier-1]:'Stayed in '+GH.TIERS[n.tier]} · +${n.lp} LP${n.packs.gold?' · a gold pack':n.packs.std?' · a pack':''}</p></div>`:''}
+   <div class="lgT">${T.map((x,i)=>`<div class="${x.me?'me':''} ${i<3&&L.tier<4?'up':''} ${i>=9&&L.tier>0?'dn':''}"><span>${i+1}</span><span>${esc(x.name)}</span><b>${x.pts}</b></div>`).join('')}</div>
+   <div class="tierL">${GH.TIERS.map((t,i)=>`<span class="${i===L.tier?'on':''}">${t}</span>`).join('')}</div>
+   <p class="mu sm" style="margin:0">Finish 1st-3rd: a gold pack · 4th-6th: a pack · LP for every place, more in higher tiers.</p><button class="btn ghost" id="lgX">Close</button>`);
+  $('#lgX').onclick=()=>{L.news=null;save();closeModal();if($('#home').classList.contains('on'))home()}}
+function packItem(it){if(it.t==='lp')return['💰',`+${it.v} LP`,it.dupe?'duplicate converted':'Legacy Points'];if(it.t==='scout')return['🔍','Scout token',it.cap?'bank full: +5 LP':'for the draft'];
+  if(it.t==='shard')return['✨',`${fxName(it.id)} shard${it.v>1?' ×'+it.v:''}`,'card effect'];if(it.t==='frame')return['🖼️',`${frName(it.id)} frame`,'card frame'];
+  if(it.t==='dc')return['🛡️',E.CARDS[it.id].label,'new Defense Card'];return['🃏','Extra Defense Card','next run: a 5th card']}
+function openPackNow(kind){const h=HK();if(!(h.packs[kind]>0))return;h.packs[kind]--;const R=gridRng((Date.now()^Math.floor(Math.random()*1e9))>>>0),items=GH.openPack(R,kind,{frames:h.frames,dc:h.dc},E.CARD_VAR);
+  items.forEach(it=>{if(it.t==='lp')LGP().points+=it.v;else if(it.t==='scout'){if((LGP().scout||0)>=scoutCap()){it.cap=1;LGP().points+=5}else LGP().scout=(LGP().scout||0)+1}
+    else if(it.t==='shard')h.fx[it.id]=(h.fx[it.id]||0)+it.v;else if(it.t==='frame')h.frames.push(it.id);else if(it.t==='dc')h.dc.push(it.id);else if(it.t==='xcard')h.xcard++});
+  hkInc('packs');save();Snd.fanfare();packsModal(items,kind);hkAch()}
+function packsModal(items,kind){const h=HK(),own=GH.FX.map(f=>`<span class="pill">✨ ${f.name} ${h.fx[f.id]||0}</span>`).join('');
+  modal(`<p class="h" style="font-size:28px">🎁 PACKS</p>${items?`<p class="k">${kind==='gold'?'GOLD PACK':'STANDARD PACK'}</p><div class="pkG">${items.map((it,i)=>{const[ic,t,s]=packItem(it);return`<div class="glass pkI ${kind}" style="animation-delay:${i*220}ms"><span class="hkIc">${ic}</span><b>${esc(t)}</b><span class="mu sm">${esc(s)}</span></div>`}).join('')}</div>`:''}
+   <p class="mu sm" style="margin:0">Packs never hold players: your collection only grows through the draft. Earn one every ${GH.WINS_PER_PACK} wins (${h.pp}/${GH.WINS_PER_PACK}), every playoff win, every level, daily runs and league finishes; a title pays a gold pack.</p>
+   <div class="two"><button class="btn pri" id="pkS" ${h.packs.std?'':'disabled'}>OPEN STANDARD (${h.packs.std})</button><button class="btn" id="pkG" ${h.packs.gold?'':'disabled'} style="border-color:#ffd23f88">OPEN GOLD (${h.packs.gold})</button></div>
+   <p class="k">YOUR STASH</p><div class="hkChips">${own}</div><p class="mu sm" style="margin:0">Spend shards on a player's card: Collection → player → Player page → Card style.</p>
+   <div class="hkChips">${h.frames.map(f=>`<span class="pill">🖼️ ${frName(f)}</span>`).join('')||'<span class="mu sm">No frames yet.</span>'}</div>
+   <div class="hkChips">${E.CARD_VAR.map(d=>`<span class="pill" style="opacity:${h.dc.includes(d)?1:.4}">🛡️ ${E.CARDS[d].label}${h.dc.includes(d)?'':' 🔒'}</span>`).join('')}</div>
+   ${h.xcard?`<p class="sm gr" style="margin:0">🃏 ${h.xcard} extra Defense Card boost${h.xcard>1?'s':''} banked (used one per run).</p>`:''}<button class="btn ghost" id="pkX">Close</button>`);
+  $('#pkX').onclick=()=>{closeModal();if($('#home').classList.contains('on'))home()};$('#pkS').onclick=()=>openPackNow('std');$('#pkG').onclick=()=>openPackNow('gold')}
+function achModal(){const h=HK(),lv=GH.levelOf(h.xp),n=Object.keys(h.ach).length,list=GH.ACH.slice().sort((a,b)=>(h.ach[b.id]?1:0)-(h.ach[a.id]?1:0));
+  modal(`<p class="h" style="font-size:28px">🏆 ACHIEVEMENTS</p><div class="stats3"><div><div class="d">LV ${lv.lv}</div><div class="k">Profile</div></div><div><div class="d ye">${n}/${GH.ACH.length}</div><div class="k">Earned</div></div><div><div class="d">${h.xp.toLocaleString()}</div><div class="k">Total XP</div></div></div>
+   <p class="mu sm" style="margin:0">XP: 10 a game, +10 a win, +25 a playoff win, 40 a finished run, 150 a title, plus each achievement. Every level is a pack; every 5th adds a gold pack.</p>
+   <div class="achL">${list.map(a=>`<div class="${h.ach[a.id]?'on':''}"><span>${h.ach[a.id]?'🏆':'🔒'}</span><span><b>${esc(a.name)}</b><br><span class="mu sm">${esc(a.desc)}</span></span><b class="${h.ach[a.id]?'gr':'mu'}">${a.xp} XP</b></div>`).join('')}</div><button class="btn ghost" id="acX">Close</button>`);$('#acX').onclick=()=>{closeModal();if($('#home').classList.contains('on'))home()}}
+function rivalsModal(){const R=Object.entries(HK().riv).filter(([,v])=>v.w+v.l>0).sort((a,b)=>(b[1].m||0)-(a[1].m||0)||(b[1].l-a[1].l));
+  modal(`<p class="h" style="font-size:28px">🔥 RIVALS</p><p class="mu sm" style="margin:0">Every loss to a franchise heats the rivalry (+2), every win cools it (−1). At ${GH.RIVAL_AT}+ they're a rival: meet them and it's a Grudge match, played live, worth +6 LP × difficulty and −3 heat if you win.</p>
+   ${R.length?`<div class="rvL">${R.slice(0,24).map(([fk,v])=>{const c=TEAMC[fk]||YOU;return`<div class="glass" style="background:linear-gradient(110deg,${c[0]}cc,#0e1730 70%)"><span style="min-width:0"><b>${esc(cityOf(fk))}</b><br><span class="mu sm">${v.w}-${v.l} vs you${v.gw?' · '+v.gw+' grudge win'+(v.gw>1?'s':''):''} · last ${v.last||'–'}</span></span><span style="text-align:right">${GH.isRival(v)?'<span class="pill" style="background:var(--rd)">RIVAL</span>':'<span class="mu sm">cool</span>'}<div class="xpbar heat"><i style="width:${(v.m||0)*10}%"></i></div></span></div>`}).join('')}</div>`:'<p class="mu sm">Play a few games: the teams that beat you show up here.</p>'}
+   <button class="btn ghost" id="rvX">Close</button>`);$('#rvX').onclick=()=>{closeModal();if($('#home').classList.contains('on'))home()}}
+// ---------- card style: effects (shards spent on this card) + frames ----------
+const ccOf=p=>SAVE&&SAVE.hk&&p&&!p.hid?SAVE.hk.cc[GM.pid(p)]:null;
+const ccCls=p=>{const c=ccOf(p);return c&&c.fr?'fr-'+c.fr:''};
+const ccFx=p=>{const c=ccOf(p);if(!c||!c.fx)return'';const l=(c.lv||{})[c.fx]||0;return l?`<i class="cfx fx-${c.fx} l${l}"></i>`:''};
+function cardStyleModal(id){const G=colGroups()[id];if(!G)return;const h=HK(),c=h.cc[id]||(h.cc[id]={fx:null,lv:{},fr:null}),p=G.best;
+  modal(`<p class="h" style="font-size:24px">CARD STYLE · ${esc(shortNm(p))}</p>${tcard(p,0,'big')}
+   <p class="k">EFFECTS · shards are spent on this card only</p>
+   ${GH.FX.map(f=>{const l=c.lv[f.id]||0,cost=GH.FX_COST[l],sh=h.fx[f.id]||0;return`<div class="mrow"><span><b>${f.name}</b>${l?` <span class="pill">LV ${l}</span>`:''}<br><span class="mu sm">${esc(f.desc)} · ${sh} shard${sh===1?'':'s'}</span></span><span class="hkChips" style="justify-content:flex-end">${l?`<button class="chip ${c.fx===f.id?'on':''}" data-eq="${f.id}">${c.fx===f.id?'On':'Equip'}</button>`:''}${l<3?`<button class="chip" data-up="${f.id}" ${sh>=cost?'':'disabled'}>${l?'Lv '+(l+1):'Unlock'} · ${cost}✨</button>`:'<span class="pill ye">MAX</span>'}</span></div>`}).join('')}
+   <button class="chip ${c.fx?'':'on'}" data-eq="">No effect</button>
+   <p class="k">FRAME</p><div class="hkChips"><button class="chip ${c.fr?'':'on'}" data-fr="">Tier frame</button>${h.frames.map(f=>`<button class="chip ${c.fr===f?'on':''}" data-fr="${f}">${frName(f)}</button>`).join('')}</div>${h.frames.length?'':'<p class="mu sm" style="margin:0">Frames come from packs.</p>'}
+   <button class="btn ghost" id="csX">Done</button>`);
+  $('#mbox').classList.add('center');cardArt($('#mbox canvas'),p);
+  $$('#mbox [data-up]').forEach(b=>b.onclick=()=>{const f=b.dataset.up,l=c.lv[f]||0,cost=GH.FX_COST[l];if(l>=3||(h.fx[f]||0)<cost)return;h.fx[f]-=cost;c.lv[f]=l+1;c.fx=f;Snd.fanfare();save();hkAch();cardStyleModal(id)});
+  $$('#mbox [data-eq]').forEach(b=>b.onclick=()=>{c.fx=b.dataset.eq||null;Snd.tap();save();cardStyleModal(id)});
+  $$('#mbox [data-fr]').forEach(b=>b.onclick=()=>{c.fr=b.dataset.fr||null;Snd.tap();save();cardStyleModal(id)});
+  $('#csX').onclick=()=>{Snd.tap();playerModal(id)}}
 
 // test hook for tools/phone_check.py: runs code inside this block so it can reach the game's state
 window.__gr=c=>eval(c);

@@ -34,6 +34,7 @@
     // ---------- draft ----------
     const SLOTS = ['QB', 'RB', 'WR1', 'WR2', 'TE', 'FLEX', 'OL'];
     const slotFits = (slot, pos) => slot === 'OL' ? pos === 'OL' : slot === 'FLEX' ? ['RB', 'WR', 'TE'].includes(pos) : slot.replace(/\d/, '') === pos;
+    function spinEra(R, era) { const fk = pick(R, teamsInEra(era)); return { era, fk, city: DATA.teams[fk].city }; }
     function spin(R) { const era = pick(R, ERAS.filter(e => e.id !== '1990s')).id; const fk = pick(R, teamsInEra(era)); return { era, fk, city: DATA.teams[fk].city }; }
     // pool for a spin: every player-season of that franchise in that decade, plus each season's O-line unit
     function pool(fk, era) {
@@ -188,7 +189,7 @@
     function* game(R, myRoster, opp, opts) {
       opts = opts || {}; const auto = !!opts.auto; const diff = opts.diff || 'pro'; const myDef = Object.assign({ rush: DIFF[diff].d, cov: DIFF[diff].d, rund: DIFF[diff].d }, opts.myDef || {});
       const HR = rng(Math.floor(R() * 4294967295) || 7); const hand = [];
-      for (let i = 0; i < (opts.handSize || 4); i++) hand.push(CARD_IDS[Math.floor(HR() * CARD_IDS.length)]);
+      const CP = opts.cardPool && opts.cardPool.length ? opts.cardPool : CARD_IDS; for (let i = 0; i < (opts.handSize || 4); i++) hand.push(CP[Math.floor(HR() * CP.length)]);
       const g = { me: 0, them: 0, q: 1, clock: 900, poss: R() < 0.5 ? 'me' : 'them', log: [], stats: { me: { yds: 0, plays: 0 }, them: { yds: 0, plays: 0 } }, impact: { pocketGain: 0, sepGain: 0, laneGain: 0, cards: 0, cardStops: 0, calls: 0, callsWon: 0, big: 0 } };
       let half2Receive = g.poss === 'me' ? 'them' : 'me', yl = 25;
       const lead = mine => mine ? g.me - g.them : g.them - g.me;
@@ -381,12 +382,18 @@
       box: { label: 'Stack the Box', desc: '+16 run D, −6 coverage.', rund: 16, cov: -6, vs: { run: 16, short: -6, deep: -6 } },
       robber: { label: 'Robber', desc: '+10 coverage on short throws and 1.5x picks, −4 deep.', shortCov: 10, deepCov: -4, intX: 1.5, vs: { run: 0, short: 12, deep: -4 } },
       spy: { label: 'QB Spy', desc: 'No scrambles or escapes, +10 vs outside runs, +4 rush.', spy: 1, rush: 4, outRun: 10, vs: { run: 5, short: 3, deep: 3 } },
+      // pack variants (Build F part 2): join the hand only once you own them
+      zero: { label: 'Zero Blitz', desc: '+22 pass rush, −14 coverage. Boom or bust against the pass.', rush: 22, cov: -14, blitz: true, vs: { run: 0, short: -8, deep: 10 } },
+      bear: { label: 'Bear Front', desc: '+20 run D, +4 rush, −10 coverage.', rund: 20, rush: 4, cov: -10, vs: { run: 18, short: -8, deep: -8 } },
+      tampa: { label: 'Tampa 2', desc: '+10 deep coverage, +6 short, −6 run D.', deepCov: 10, shortCov: 6, rund: -6, vs: { run: -6, short: 6, deep: 10 } },
+      press: { label: 'Press Man', desc: '+9 short coverage, +5 deep, −4 rush, no QB spy.', shortCov: 9, deepCov: 5, rush: -4, vs: { run: -2, short: 9, deep: 5 } },
+      fire: { label: 'Fire Zone', desc: '+10 pass rush and +4 short coverage, −6 deep.', rush: 10, shortCov: 4, deepCov: -6, blitz: true, vs: { run: 2, short: 5, deep: -2 } },
     };
-    const CARD_IDS = Object.keys(CARDS);
+    const CARD_IDS = ['blitz', 'cover2', 'box', 'robber', 'spy'], CARD_VAR = ['zero', 'bear', 'tampa', 'press', 'fire'];
     const hasA = (p, id) => !!(p && p.abil && p.abil.includes(id));
     const aM = p => p && p.tier === 'legend' ? 1.5 : 1;
 
-    return { DATA, P, ERAS, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, resolvePlay, autoCall, CARDS, CARD_IDS, rng, eraOf, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
+    return { DATA, P, ERAS, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
   root.GridironEngine = Engine; root.gridRng = rng;
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
