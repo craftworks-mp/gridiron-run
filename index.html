@@ -205,6 +205,7 @@ p{margin:0}
     <div style="display:flex;gap:8px"><div class="glass mini"><div class="k">OVR</div><div class="d gr" id="hOvr"></div></div><div class="glass mini"><div class="k">CLOUT</div><div class="d cy" id="hClout"></div></div></div></div>
   <div class="wls" id="hStrip"></div>
   <div id="hNext"></div>
+  <div id="hFr"></div>
   <div id="hLead"></div>
   <div class="sec"><span class="d">YOUR OFFENSE</span><span class="c mu sm">tap for card</span></div>
   <div class="ros" id="hRos"></div>
@@ -263,6 +264,7 @@ p{margin:0}
 .pc em{font:800 italic 11px BC;letter-spacing:.4px;color:var(--ye);text-transform:uppercase;font-style:normal}.pc em.gr{color:var(--gr)}.pc em.rd{color:var(--rd)}.pc em.ye{color:var(--ye)}
 .pc.dc span{font-size:11.5px;line-height:1.3}.ob{display:block;width:100%;height:4px;border-radius:3px;background:#ffffff14;margin-top:4px;overflow:hidden}.ob i{display:block;height:100%}
 .tend{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--li)}.tend b{font:800 italic 15px BC;color:#fff}
+.g3{display:grid;gap:8px}.opt.on{border-color:var(--cy)!important;background:#3fe0e81c!important}.opt.fac{display:grid;gap:6px}.opt.fac .chip{justify-self:start}.opt.fac .chip:disabled{opacity:.4}.frp{padding:14px 14px 12px}.frg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}.frg .k{margin-bottom:4px}.frp .hb{grid-template-columns:repeat(3,minmax(0,1fr))}.frp .hb .btn{min-height:42px;font-size:14px}
 .wls i.sep{flex:none;width:7px}.wls .mq{box-shadow:inset 0 0 0 2px #ffd23f88;color:var(--ye)}.sched .secH{margin:10px 0 4px;font:800 italic 13px BC;letter-spacing:.6px;color:var(--cy)}.pill.mqp{font-size:10px;padding:1px 6px;background:#ffd23f22;color:var(--ye)}
 .pc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:58px;border-radius:13px;border:1px solid #ffffff22;background:linear-gradient(180deg,#1c2b55,#111c3c);box-shadow:inset 0 1px 0 #ffffff1a,0 3px 0 #050914;color:#fff;padding:8px 10px;text-align:left;cursor:pointer;font:inherit}
 .pc:active{transform:translateY(2px)}
@@ -673,6 +675,7 @@ function hub(){
   if(r.phase==='season'&&need){
     $('#hNext').innerHTML=`<div class="glass alert"><span class="pill" style="background:var(--or);color:#1a0800">⚡ Trade deadline</span><div class="d" style="font-size:30px;margin-top:10px">THE BIG MOVE</div><p class="li sm" style="margin:8px 0 12px">Run the 2-Minute Drill: own 25, 2:00 left, every snap is yours against an elite D. A TD earns an elite offer (92-99 OVR), field-goal range earns a solid one (85-91). Clout ${r.clout} gives a ${Math.round(r.clout/1.4)}% shot at a +3 better band. Every trade costs something.</p><div class="hb"><button class="btn ghost" id="pass">PASS</button><button class="btn pri" id="drill">RUN THE DRILL</button></div></div>`;
     $('#pass').onclick=()=>{r.moves[need]='pass';save();hub()};$('#drill').onclick=()=>{Snd.whistle();runDrill(need)};return}
+  $('#hFr').innerHTML=frPanel(r);frWire(r);
   r.secSeen=r.secSeen||0;const secDone=SB.slice(1).filter(b=>done>=b).length;
   if(r.secSeen<secDone&&(r.phase==='season'||r.secSeen<4)&&r.res.length>=SB[r.secSeen+1]){const k=r.secSeen;$('#hNext').innerHTML=sectionRecap(r,k);$('#recapGo').onclick=()=>{Snd.tap();r.secSeen=k+1;save();hub()};return}
   if(r.phase==='done'){$('#hNext').innerHTML=`<div class="glass alert"><div class="d" style="font-size:30px">${r.champ?'CHAMPIONS':'RUN OVER'}</div><p class="li sm" style="margin:6px 0 12px">${esc(r.result)}</p><button class="btn pri" id="seeEnd">SEE THE RUN</button></div>`;$('#seeEnd').onclick=runEnd;return}
@@ -699,8 +702,8 @@ function hub(){
 // ---------- games ----------
 async function playGame(sim){
   const r=SAVE.run,po=r.phase==='po',ref=po?r.po.opp:r.sched[r.res.length];
-  const opp=oppOf(ref),my=myRoster(),seed=po?r.seed+50000+r.po.round*7919:r.seed+(r.res.length+1)*7919;
-  const it=E.game(gridRng(seed),my,opp,{diff:r.diff});
+  const opp=oppOf(ref),my=myRoster(),seed=po?r.seed+50000+r.po.round*7919:r.seed+(r.res.length+1)*7919,FA=frApply(r,my,opp);
+  const it=E.game(gridRng(seed),my,opp,Object.assign({diff:r.diff},FA.opts));
   const env=envFor(r,po?40+r.po.round:r.res.length,primeOf(po,opp));
   setupView(my,opp,po?ROUND[r.po.round]:'WEEK '+(r.res.length+1),ref.fk,env);
   if(sim)V.auto=true;
@@ -713,7 +716,7 @@ async function playGame(sim){
 function recordGame(fin,opp,po,seed,my){
   const r=SAVE.run;
   if(po&&fin.tie){fin.won=gridRng(seed+3)()<0.5;fin.tie=false;fin.ot2=true;if(fin.won)fin.me++;else fin.them++}
-  const res={me:fin.me,them:fin.them,won:fin.won,tie:fin.tie,opp:opp.name};
+  const res={me:fin.me,them:fin.them,won:fin.won,tie:fin.tie,opp:opp.name};fin.fr=frAfter(r,fin,po,!po&&marqOf(r)[r.res.length]!=null);
   const cg=commitGame(r,my,fin,opp.name,po?ROUND[r.po.round]:'Week '+(r.res.length+1));
   const tk=V.track;r.clout=Math.max(0,Math.min(100,r.clout+(fin.won?6+(fin.me-fin.them>=17?3:0):fin.tie?0:-4)+Math.min(3,tk.stops||0)));
   if(po){r.po.log=r.po.log||[];r.po.log.push({rd:ROUND[r.po.round],opp:opp.name,me:fin.me,them:fin.them,won:fin.won})}else r.res.push(res);
@@ -743,7 +746,7 @@ async function runDrill(week){
    <button class="opt" id="payChip" ${r.chips?'':'disabled'}><b>Spend 1 trade chip</b><span>${r.chips?'You have '+r.chips+' (re-spins you saved in the draft).':'No chips: save re-spins in the draft to earn them.'}</span></button>
    <button class="btn ghost" id="decl">Decline</button>`;
   const take=()=>{r.roster[of.slot]=Object.assign({},p);r.clout=Math.max(0,r.clout-5);save();$('#fin').classList.remove('on');hub()};
-  $('#payHit').onclick=()=>{const q=Object.assign({},cs);bumpP(q,-of.cost.ovrHit);q.hit=(cs.hit||0)+of.cost.ovrHit;r.roster[of.cost.slot]=q;take()};
+  $('#payHit').onclick=()=>{const q=Object.assign({},cs);bumpP(q,-of.cost.ovrHit);q.hit=(cs.hit||0)+of.cost.ovrHit;r.roster[of.cost.slot]=q;frOf(r).chem=Math.max(0,frOf(r).chem-6);take()};
   $('#payChip').onclick=()=>{if(!r.chips)return;r.chips--;take()};
   $('#decl').onclick=()=>{$('#fin').classList.remove('on');hub()};
 }
@@ -1001,7 +1004,7 @@ function askCoach(ev){
   return new Promise(res=>{$$('#prompt .pc').forEach(x=>x.onclick=()=>{Snd.tap();$('#prompt').classList.remove('on');res(x.dataset.c)})});
 }
 function askCard(ev){
-  if(V.auto)return Promise.resolve(null);V.skip=false;const st=ev.st,h=ev.hint;setG(ev.g);V.hud=null;V.metric=null;V.ticker='';
+  if(V.auto)return Promise.resolve('auto');V.skip=false;const st=ev.st,h=ev.hint;setG(ev.g);V.hud=null;V.metric=null;V.ticker='';
   V.los=st.yl;V.down=st.down;V.togo=st.togo;V.pose=form(st.yl);V.camT=st.yl-5;
   const pc=x=>Math.round(x*100)+'%',best=Math.max(...ev.fit);
   const fitT=f=>f>=6?['STRONG FIT','gr']:f>=2?['FITS','ye']:['RISKY','rd'];
@@ -1013,6 +1016,78 @@ function askCard(ev){
   $('#prompt').classList.add('on');
   return new Promise(res=>{$$('#prompt [data-c]').forEach(x=>x.onclick=()=>{Snd.tap();$('#prompt').classList.remove('on');res(x.dataset.c||null)})});
 }
+
+// ---------- franchise layer (Build E): staff, game plan + practice, chemistry + hype, facilities + budget ----------
+const FAC={train:{n:'Training Complex',d:'Level 2: +1 to practice gains and +1 to your whole offense. Level 3: +2 offense.'},film:{n:'Film Room',d:'+1 game-plan fit per level (max fit +4); level 2 shows their top playmaker.'},def:{n:'Defensive Facility',d:'+1 to all three team-D ratings per level.'},fans:{n:'Fan Experience',d:'+25% hype gains and +$1M a win per level.'}};
+const FAC_COST=[8,18,30];
+const STAFF={oc:{airraid:['Air Raid','pass-first, more deep shots; +1 route and speed at ★★, +2 at ★★★'],ground:['Ground Game','run-first; +1 RB burst, power and run block at ★★, +2 at ★★★'],whisper:['QB Whisperer','+1 QB accuracy and IQ per ★'],schemer:['Schemer','+1 game-plan fit per ★']},
+  dc:{blitz:['Blitz Happy','+1 pass rush'],hawk:['Ball Hawk','+1 coverage'],wall:['Run Stopper','+1 run D'],shark:['Card Shark','a 5th Defense Card each game']},
+  st:{bigleg:['Big Leg','+3% on field goals per ★'],onside:['Onside Wizard','+5% onside recovery per ★'],flip:['Field Flipper','+2 yds net on punts per ★']}};
+const STAR_COST=[0,4,8];
+const PLANS={auto:['Let the OC call it','He picks the best fit each week.'],balanced:['Balanced','No lean. No fit bonus, no risk.'],air:['Air it out','Pass-heavy with deep shots. Fits a weak secondary.'],ground:['Ground & pound','Run-heavy. Fits a soft run defense.'],quick:['Quick game','Short throws out fast. Fits a nasty pass rush.']};
+const PRACS={protect:['Pass protection','+1 O-line pass block'],routes:['Route running','+1 route for WR/TE'],security:['Ball security','+2 QB IQ, +2 RB hands'],defense:['Defense prep','+2 team D against their main threat'],rest:['Light week','no ratings; +2 chemistry']};
+const FN=['Mike','Bill','Sean','Andy','Kyle','Dan','Pete','Ron','Jim','Matt','Todd','Gus','Hue','Wade','Vic','Lou'],LN=['Reid','Shanahan','Payton','Carroll','Fangio','Ryan','Phillips','Zimmer','Turner','Holmgren','Martz','Coryell','Gibbs','Dungy','Kiffin','Lebeau'];
+function frOf(r){if(!r.fr)r.fr={budget:14,chem:50,hype:20,fac:{train:0,film:0,def:0,fans:0},staff:null,plan:'auto',prac:'protect',cands:null};return r.fr}
+function staffCands(r){const f=frOf(r);if(f.cands)return f.cands;const R=gridRng(r.seed+911),nm=()=>FN[Math.floor(R()*FN.length)]+' '+LN[Math.floor(R()*LN.length)];
+  const mk=role=>{const ks=Object.keys(STAFF[role]).sort(()=>R()-.5);return[1,2,3].map((st,i)=>({role,trait:ks[i%ks.length],stars:st,name:nm()}))};
+  f.cands={oc:mk('oc'),dc:mk('dc'),st:mk('st')};save();return f.cands}
+// how their defense compares with the league (70 = average): the fit of each plan against it
+function planFit(r,o){const f=frOf(r),d=o.def,bon=Math.min(4,1+f.fac.film+(f.staff&&f.staff.oc.trait==='schemer'?f.staff.oc.stars:0));
+  const w={air:70-d.cov,ground:70-d.rund,quick:d.rush-70,balanced:0};const fit={};for(const k in w)fit[k]=k==='balanced'?0:w[k]>=4?bon:w[k]<=-6?-1:0;return fit}
+function planFor(r,o){const f=frOf(r);if(f.plan!=='auto')return f.plan;const fit=planFit(r,o);return['ground','air','quick','balanced'].sort((a,b)=>fit[b]-fit[a])[0]}
+// ratings and game options for one game, from everything above
+function frApply(r,my,o){const f=frOf(r),plan=planFor(r,o),fit=planFit(r,o)[plan]||0,s=f.staff,opts={},add=(slots,keys,b)=>{if(!b)return;slots.forEach(sl=>{const p=my[sl];if(p)keys.forEach(k=>{if(typeof p[k]==='number')p[k]=Math.max(30,Math.min(99,Math.round(p[k]+b)))})})};
+  const OFFS=['QB','RB','WR1','WR2','TE','FLEX','OL'],chem=Math.round((f.chem-50)/25),tr=[0,0,1,2][f.fac.train];
+  OFFS.forEach(sl=>my[sl]&&bumpP(my[sl],chem+tr));
+  const pb=f.fac.train>=2?1:0;
+  if(f.prac==='protect')add(['OL'],['pb'],1+pb);if(f.prac==='routes')add(['WR1','WR2','TE','FLEX'],['route'],1+pb);if(f.prac==='security'){add(['QB'],['iq'],2+pb);add(['RB'],['hands'],2+pb)}
+  if(plan==='air'){opts.myPass=.68;opts.myDeep=.17;add(['WR1','WR2','FLEX'],['route','speed'],fit);add(['QB'],['arm'],fit)}
+  if(plan==='ground'){opts.myPass=.44;add(['RB'],['burst','power'],fit);add(['OL'],['rb'],fit)}
+  if(plan==='quick'){opts.myPass=.62;opts.myDeep=.07;add(['OL'],['pb'],fit);add(['QB'],['acc'],fit)}
+  const dd=E.DIFF[r.diff].d,md={rush:dd,cov:dd,rund:dd},dB=f.fac.def+(s?s.dc.stars:0);for(const k in md)md[k]=Math.round(md[k]+dB);
+  if(s){const o2=s.oc,st=s.st;if(o2.trait==='airraid'){opts.myPass=(opts.myPass||.58)+.06;opts.myDeep=(opts.myDeep||.12)+.03;add(['WR1','WR2','TE','FLEX'],['route','speed'],o2.stars-1)}
+    if(o2.trait==='ground'){opts.myPass=(opts.myPass||.58)-.08;add(['RB'],['burst','power'],o2.stars-1);add(['OL'],['rb'],o2.stars-1)}if(o2.trait==='whisper')add(['QB'],['acc','iq'],o2.stars);
+    const dc=s.dc.trait;if(dc==='blitz')md.rush+=1;if(dc==='hawk')md.cov+=1;if(dc==='wall')md.rund+=1;if(dc==='shark')opts.handSize=5;
+    if(st.trait==='bigleg')opts.kickAdj=.03*st.stars;if(st.trait==='onside')opts.onsideP=.14+.05*st.stars;if(st.trait==='flip')opts.puntAdj=2*st.stars}
+  if(f.prac==='defense'){if(o.passRate>=.56)md.cov+=2+pb;else md.rund+=2+pb}
+  opts.myDef=md;return{my,opts,plan,fit}}
+// after every game: budget, chemistry, hype
+function frAfter(r,fin,po,marq){const f=frOf(r),w=fin.won,t=fin.tie,hm=1+.25*f.fac.fans;
+  const inc=(w?3+f.fac.fans:t?2:1)+Math.floor(f.hype/25)+(po&&w?4:0);f.budget+=inc;
+  const c0=f.chem,h0=f.hype;f.chem=Math.max(0,Math.min(100,f.chem+(w?4:t?0:-3)+(marq&&w?2:0)+(f.prac==='rest'?2:0)));
+  f.hype=Math.max(0,Math.min(100,Math.round(f.hype+(w?(5+(marq||po?3:0))*hm:t?0:-4))));
+  return`+$${inc}M · Chemistry ${f.chem}${f.chem!==c0?` (${f.chem>c0?'+':''}${f.chem-c0})`:''} · Hype ${f.hype}${f.hype!==h0?` (${f.hype>h0?'+':''}${f.hype-h0})`:''}`}
+const barH=(v,c)=>`<div class="bar"><i style="display:block;height:100%;width:${v}%;background:${c}"></i></div>`;
+function frPanel(r){const f=frOf(r);if(r.phase==='done')return'';const o=r.phase==='po'?(r.po.opp?oppOf(r.po.opp):null):r.sched[r.res.length]?oppOf(r.sched[r.res.length]):null;
+  if(!f.staff)return`<div class="glass alert"><span class="pill" style="background:var(--cy);color:#04121a">FRANCHISE</span><div class="d" style="font-size:28px;margin-top:10px">HIRE YOUR STAFF</div><p class="li sm" style="margin:6px 0 12px">An OC, a DC and a special teams coach. Better coaches cost more of your $${f.budget}M budget, and whatever's left goes into facilities.</p><button class="btn pri" id="frHire">MEET THE CANDIDATES</button></div>`;
+  const p=o?planFor(r,o):null,fit=o&&p?planFit(r,o)[p]:0;
+  return`<div class="glass frp"><div class="sec" style="margin:0"><span class="d">FRANCHISE</span><span class="c d ye" style="font-size:20px">$${f.budget}M</span></div>
+    <div class="frg"><div><div class="k">CHEMISTRY ${f.chem}</div>${barH(f.chem,'var(--cy)')}</div><div><div class="k">HYPE ${f.hype}</div>${barH(f.hype,'var(--or)')}</div></div>
+    ${o?`<p class="li sm" style="margin:8px 0 0">Plan vs ${esc(o.short)}: <b>${PLANS[p][0]}</b> ${fit>0?`<span class="gr">fits (+${fit})</span>`:fit<0?`<span class="rd">risky (${fit})</span>`:''} · Practice: <b>${PRACS[f.prac][0]}</b></p>`:''}
+    <div class="hb" style="margin-top:10px"><button class="btn ghost" id="frPlan">GAME PLAN</button><button class="btn ghost" id="frFac">FACILITIES</button><button class="btn ghost" id="frStaff">STAFF</button></div></div>`}
+function frWire(r){const b=id=>$(id);if(b('#frHire'))b('#frHire').onclick=()=>hireModal(r);if(b('#frPlan'))b('#frPlan').onclick=()=>planModal(r);if(b('#frFac'))b('#frFac').onclick=()=>facModal(r);if(b('#frStaff'))b('#frStaff').onclick=()=>staffModal(r)}
+function hireModal(r){const f=frOf(r),C=staffCands(r),pick=f.pick||(f.pick={oc:0,dc:0,st:0}),RL={oc:'OFFENSIVE COORDINATOR',dc:'DEFENSIVE COORDINATOR',st:'SPECIAL TEAMS'};
+  const cost=()=>['oc','dc','st'].reduce((a,k)=>a+STAR_COST[C[k][pick[k]].stars-1],0);
+  const draw=()=>{const left=f.budget-cost();modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">HIRE YOUR STAFF</span><span class="c d ${left<0?'rd':'ye'}">$${left}M left</span></div>
+    ${['oc','dc','st'].map(k=>`<div class="k" style="margin-top:4px">${RL[k]}</div><div class="g3">${C[k].map((c,i)=>`<button class="opt ${pick[k]===i?'on':''}" data-k="${k}" data-i="${i}"><b>${'★'.repeat(c.stars)}<span class="mu">${'★'.repeat(3-c.stars)}</span> ${esc(c.name)}</b><span>${esc(STAFF[k][c.trait][0])}: ${esc(STAFF[k][c.trait][1])}${k==='dc'?` · +${c.stars} team D`:''} · ${STAR_COST[c.stars-1]?'$'+STAR_COST[c.stars-1]+'M':'free'}</span></button>`).join('')}</div>`).join('')}
+    <button class="btn pri" id="hireGo" ${left<0?'disabled':''}>${left<0?'OVER BUDGET':'HIRE THEM'}</button>`);
+    $$('#mbox .opt').forEach(x=>x.onclick=()=>{Snd.tap();pick[x.dataset.k]=+x.dataset.i;draw()});
+    $('#hireGo').onclick=()=>{if(left<0)return;Snd.whistle();f.budget=left;f.staff={oc:C.oc[pick.oc],dc:C.dc[pick.dc],st:C.st[pick.st]};save();closeModal();hub()}};draw()}
+function staffModal(r){const s=frOf(r).staff,RL={oc:'OC',dc:'DC',st:'ST'};modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">YOUR STAFF</span></div>${['oc','dc','st'].map(k=>`<div class="opt"><b>${RL[k]} · ${'★'.repeat(s[k].stars)} ${esc(s[k].name)}</b><span>${esc(STAFF[k][s[k].trait][0])}: ${esc(STAFF[k][s[k].trait][1])}${k==='dc'?` · +${s[k].stars} team D`:''}</span></div>`).join('')}<button class="btn pri" id="cmX">Close</button>`);$('#cmX').onclick=closeModal}
+function facModal(r){const f=frOf(r);const draw=()=>{modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">FACILITIES</span><span class="c d ye">$${f.budget}M</span></div>
+  <p class="mu sm" style="margin:0">Paid from this season's budget: wins earn more, hype adds to every check. Upgrades last the whole run.</p>
+  ${Object.keys(FAC).map(k=>{const lv=f.fac[k],c=FAC_COST[lv];return`<div class="opt fac"><b>${FAC[k].n} <span class="ye">${'■'.repeat(lv)}<span class="mu">${'■'.repeat(3-lv)}</span></span></b><span>${FAC[k].d}</span>${lv<3?`<button class="chip" data-k="${k}" ${f.budget<c?'disabled':''}>UPGRADE · $${c}M</button>`:'<em class="gr">MAXED</em>'}</div>`}).join('')}
+  <button class="btn pri" id="cmX">Done</button>`);
+  $$('#mbox .chip[data-k]').forEach(x=>x.onclick=()=>{const k=x.dataset.k,c=FAC_COST[f.fac[k]];if(f.budget<c)return;Snd.whistle();f.budget-=c;f.fac[k]++;save();draw()});$('#cmX').onclick=()=>{closeModal();hub()}};draw()}
+function planModal(r){const f=frOf(r),po=r.phase==='po',ref=po?r.po.opp:r.sched[r.res.length];if(!ref)return;const o=oppOf(ref),fit=planFit(r,o),d=o.def,lg=v=>v>=76?'gr':v<=64?'rd':'';
+  const star=f.fac.film>=2?Object.values(o.roster).filter(p=>p&&p.pos!=='OL').sort((a,b)=>b.ovr-a.ovr)[0]:null;
+  const draw=()=>{modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">SCOUTING REPORT</span><span class="c mu sm">${esc(o.name)} · ${o.record}</span></div>
+  <div class="m3" style="margin:0"><div><div class="d ${lg(d.rush)}">${d.rush}</div><div class="c">PASS RUSH</div></div><div><div class="d ${lg(d.cov)}">${d.cov}</div><div class="c">COVERAGE</div></div><div><div class="d ${lg(d.rund)}">${d.rund}</div><div class="c">RUN D</div></div></div>
+  <p class="li sm" style="margin:2px 0">Their offense: ${o.offRating} rating, passes ${Math.round(o.passRate*100)}% of the time, ${o.deep>=.14?'likes the deep ball':'mostly underneath'}.${star?` Watch ${esc(star.name)} (${star.pos}, ${star.ovr}).`:''} League average is 70.</p>
+  <div class="k">GAME PLAN</div><div class="g3">${Object.keys(PLANS).map(k=>{const v=k==='auto'?fit[planFor(Object.assign({},r,{fr:Object.assign({},f,{plan:'auto'})}),o)]:fit[k];return`<button class="opt ${f.plan===k?'on':''}" data-p="${k}"><b>${PLANS[k][0]} ${v>0?`<span class="gr">+${v}</span>`:v<0?`<span class="rd">${v}</span>`:''}</b><span>${PLANS[k][1]}</span></button>`}).join('')}</div>
+  <div class="k">PRACTICE FOCUS</div><div class="g3">${Object.keys(PRACS).map(k=>`<button class="opt ${f.prac===k?'on':''}" data-q="${k}"><b>${PRACS[k][0]}</b><span>${PRACS[k][1]}${f.fac.train>=2&&k!=='rest'&&k!=='defense'?' (+1 facility)':''}</span></button>`).join('')}</div>
+  <p class="mu sm" style="margin:0">Your plan and practice carry over week to week, sims included, until you change them.</p><button class="btn pri" id="cmX">Set it</button>`);
+  $$('#mbox [data-p]').forEach(x=>x.onclick=()=>{Snd.tap();f.plan=x.dataset.p;save();draw()});$$('#mbox [data-q]').forEach(x=>x.onclick=()=>{Snd.tap();f.prac=x.dataset.q;save();draw()});$('#cmX').onclick=()=>{closeModal();hub()}};draw()}
 
 // ---------- season sections + marquee games ----------
 const SECN=['OPENING STRETCH','MIDSEASON','DEADLINE','STRETCH RUN'];
@@ -1037,10 +1112,11 @@ function sectionRecap(r,k){const b=secB(r.sched.length),L=r.res.slice(b[k],b[k+1
     <p class="li sm" style="margin:10px 0 12px">${big?`Biggest win: ${big.me}-${big.them} over ${esc(big.opp)}.`:'No wins in this stretch.'} Season so far ${recStr(r)}.</p><button class="btn pri" id="recapGo">${k<3?'ON TO THE '+SECN[k+1]:'TO THE PLAYOFF PICTURE'}</button></div>`}
 // one game with no screen: same seed and same bookkeeping as a watched game
 function simHeadless(){const r=SAVE.run,po=r.phase==='po',ref=po?r.po.opp:r.sched[r.res.length],opp=oppOf(ref),my=myRoster(),seed=po?r.seed+50000+r.po.round*7919:r.seed+(r.res.length+1)*7919;
-  const out=E.playAuto(gridRng(seed),my,opp,{diff:r.diff});V={my,opp,drill:false,auto:true,track:{db:0,pk:0,tg:0,sp:0,rn:0,ln:0,big:0,cards:0,stops:0,att:0,cmp:0,pyd:0,ra:0,ryd:0,to:0,sacks:0,oy:0}};
+  const FA=frApply(r,my,opp),out=E.playAuto(gridRng(seed),my,opp,Object.assign({diff:r.diff},FA.opts));V={my,opp,drill:false,auto:true,track:{db:0,pk:0,tg:0,sp:0,rn:0,ln:0,big:0,cards:0,stops:0,att:0,cmp:0,pyd:0,ra:0,ryd:0,to:0,sacks:0,oy:0}};
   out.events.forEach(e=>{if(e.kind==='play')track(e)});const fin=out.final,rec=recordGame(fin,opp,po,seed,my);V=null;return Object.assign({fin,opp},rec)}
 function simChunk(i,j){const r=SAVE.run,out=[];for(let k=i;k<j&&r.phase==='season'&&r.res.length===k;k++){const wk=k+1,x=simHeadless();out.push({wk,fin:x.fin,opp:x.opp});if(x.next==='end')break}
   Snd.tap();modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">SIMMED ${out.length} GAME${out.length>1?'S':''}</span><span class="c mu sm">${recStr(r)}</span></div>
+    <p class="li sm" style="margin:0">Budget <b class="ye">$${frOf(r).budget}M</b> · Chemistry <b>${frOf(r).chem}</b> · Hype <b>${frOf(r).hype}</b></p>
     <div class="sched" style="width:100%">${out.map(x=>`<div><span class="mu">WK ${x.wk}</span><span>${esc(x.opp.name)}</span><span class="${x.fin.won?'gr':x.fin.tie?'ye':'rd'}">${x.fin.won?'W':x.fin.tie?'T':'L'} ${x.fin.me}-${x.fin.them}</span></div>`).join('')}</div><button class="btn pri" id="cmX">Continue</button>`);
   $('#cmX').onclick=()=>{closeModal();if(r.phase==='done'){hub();runEnd()}else hub()}}
 
@@ -1054,7 +1130,7 @@ function finalPanel(fin,opp,next,cg){
    ${potgHTML(cg)}${hlBtns()}
    <div class="card"><p class="h" style="font-size:18px">WHY IT WENT THAT WAY</p><p class="mu sm" style="margin:2px 0 10px">Your ratings vs theirs, as they showed on the field. White tick = league average.</p><div class="imp">
     ${row('Pocket time per dropback',pk,2.85,4.5,v=>v.toFixed(2)+'s')}${row('Separation per target',sp,2.0,4,v=>v.toFixed(2)+' yd')}${row('Run lane per carry',ln,1.0,2.4,v=>v.toFixed(2)+' yd')}</div>
-    <p class="li sm" style="margin:10px 0 0">Defense Cards: <b>${t.stops||0} stops of ${t.cards||0}</b> · Coach calls: <b>${fin.impact?fin.impact.calls:0}</b> · Big plays: <b>${t.big}</b> · Turnovers: <b>${t.to}</b></p>
+    <p class="li sm" style="margin:10px 0 0">Defense Cards: <b>${t.stops||0} stops of ${t.cards||0}</b> ${V&&V.auto?'':` · Coach calls: <b>${fin.impact?fin.impact.calls:0}</b>`} · Big plays: <b>${t.big}</b> · Turnovers: <b>${t.to}</b></p>${fin.fr?`<p class="li sm" style="margin:4px 0 0">Franchise: <b>${fin.fr}</b></p>`:''}
     <p class="mu sm" style="margin:4px 0 0">Passing ${t.cmp}/${t.att}, ${t.pyd} yds · Rushing ${t.ra} for ${t.ryd} · Sacked ${t.sacks}× · Their offense ${t.oy} yds</p></div>
    <button class="btn pri" id="fc">${next==='end'?'See the run':'Continue'}</button>`;
   $('#fin').classList.add('on');hlWire();

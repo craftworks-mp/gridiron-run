@@ -29,7 +29,14 @@ Nick's NFL run-based draft sim (inspired by 82-0). Spin a Team + Era, draft a 7-
   - Read & React and per-play calls are gone. Inputs pause the game: coach calls with real odds (4th down, PAT or 2-pt from Q3 on, onside kick when trailing late, hurry-up) worked out by replaying the snap 80 times on a side stream; Defense Cards (All-Out Blitz, Cover 2 Shell, Stack the Box, Robber, QB Spy), a hand of 4 a game, playable on their key downs with their likely call shown. Sims use the same AI coach and DC.
   - Real plays: formations (shotgun, singleback, I-form, jumbo, trips, empty), a 4-man rush or a 5-6 man blitz (~25%), O-line engaged with the D-line, a pocket that collapses when pressure wins, a full route tree (slant, out, curl, drag, dig, post, corner, go, seam, flat, wheel) with the target's route drawn, contested catches, cutbacks, broken tackles and gang tackles; a short pre-snap shift into the formation. Players who fire an ability glow (a speed trail for Deep Threat, Home Run, YAC and Seam; a blue ring for line abilities).
   - TDs are 6 + PAT or 2-pt now. Balance (`node tools/draft_sim.js 200 pro`): random 6.46 wins (13.5% playoffs, 1.0% titles), fan 8.19 (33.0%, 2.0%), all-seeing 9.69 (51.0%, 5.5%), within noise of Build C.
-- Next: Nick tests Build D; then E (franchise layer), F (hooks + meta), G (split spin reveal + visual pass).
+- Build E (12/07): franchise layer between games.
+  - Staff: after the draft, hire an OC, DC and special teams coach from 3 candidates each (1★ free, 2★ $4M, 3★ $8M out of a $14M starting budget). OC traits: Air Raid, Ground Game, QB Whisperer, Schemer. The DC adds +1 team D per ★, plus Blitz Happy, Ball Hawk, Run Stopper or Card Shark (5th Defense Card). ST: Big Leg, Onside Wizard, Field Flipper.
+  - Game plan + practice: a scouting report on each opponent (pass rush, coverage, run D vs the league's 70; their pass rate, deep lean, and their top playmaker with Film Room 2). Plans: let the OC call it (best fit), Balanced, Air it out, Ground & pound, Quick game; a plan that fits their weak spot adds +1 to +4 to the matching ratings, a bad fit −1. Practice: pass protection, route running, ball security, defense prep or a light week (+2 chemistry). Both carry over, sims included.
+  - Chemistry (±2 to the whole offense; wins +4, losses −3, a Big Move chemistry trade −6) and hype (raises the budget check each game).
+  - Facilities: Training Complex, Film Room, Defensive Facility, Fan Experience, 3 levels each at $8M/$18M/$30M ($224M for all). Games pay $1-3M plus $1M per 25 hype (+$4M a playoff win), so a great season buys about a third of the tree.
+  - Effect check (40 rosters × 17 Pro games, auto): base 7.95 wins; typical managed boosts (+1 offense, +2 D) 9.88; strong (+3, +5) 11.65.
+  - Watched sims (⏩ SIM on a marquee game) now let the DC play Defense Cards, the same as headless sims.
+- Next: Nick tests Build E; then F (hooks + meta), G (split spin reveal + visual pass).
 - v2 after that: Defense Cards, scouting reports, Legacy shop + prestige.
 
 Saves live in the browser on each device; move them with Home → Save code.
