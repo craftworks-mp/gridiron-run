@@ -13,19 +13,22 @@
   // ---------- data access ----------
   const TC = ['ol', 'pb', 'rb', 'off', 'dfn', 'rush', 'cov', 'rund', 'ppg', 'papg', 'w', 'l', 'passRate', 'deep'];
   const DIFF = { // our defense base, opponent boost, payout multiplier
-    rookie: { d: 76, opp: -4, pay: 0.6, label: 'Rookie' }, pro: { d: 70, opp: 0, pay: 1, label: 'Pro' },
-    allpro: { d: 65, opp: 3, pay: 1.5, label: 'All-Pro' }, legend: { d: 60, opp: 6, pay: 2.2, label: 'Legend' } };
+    rookie: { d: 76, opp: -1, pay: 0.6, label: 'Rookie' }, pro: { d: 70, opp: 3, pay: 1, label: 'Pro' },
+    allpro: { d: 65, opp: 6, pay: 1.5, label: 'All-Pro' }, legend: { d: 60, opp: 9, pay: 2.2, label: 'Legend' } };
   const ERAS = [{ id: '1990s', from: 1999, to: 1999 }, { id: '2000s', from: 2000, to: 2009 }, { id: '2010s', from: 2010, to: 2019 }, { id: '2020s', from: 2020, to: 2029 }];
 
   function Engine(DATA) {
     const teamSeason = (fk, s) => { const t = DATA.teams[fk]; const a = t && t.seasons[s]; if (!a) return null; const o = { fk, season: +s, city: t.city }; TC.forEach((c, i) => o[c] = a[i]); return o; };
-    const P = DATA.players.map(p => { const o = { name: p[0], pos: p[1], season: p[2], fk: p[3], ovr: p[4] }; DATA.attrs[p[1]].forEach((k, i) => o[k] = p[5 + i]); return o; });
+    // Madden-style scale: the data grades each season on a curve (top ~10% at 89+), so ratings above 70 are squeezed:
+    // average starter ~72-76, Pro Bowl season ~84, true elite 88-92. A 99 never comes from a draft alone.
+    const cmp = x => x <= 70 ? x : Math.round(70 + (x - 70) * 0.75);
+    const P = DATA.players.map(p => { const o = { name: p[0], pos: p[1], season: p[2], fk: p[3], ovr: cmp(p[4]) }; DATA.attrs[p[1]].forEach((k, i) => o[k] = cmp(p[5 + i])); return o; });
     const byTeamSeason = {}; P.forEach(p => (byTeamSeason[p.fk + p.season] = byTeamSeason[p.fk + p.season] || []).push(p));
     const allTS = []; Object.keys(DATA.teams).forEach(fk => Object.keys(DATA.teams[fk].seasons).forEach(s => allTS.push(teamSeason(fk, s))));
     const cityOf = (fk, s) => DATA.teams[fk].city + (s ? '' : '');
     const eraOf = s => ERAS.find(e => s >= e.from && s <= e.to).id;
     const teamsInEra = era => { const e = ERAS.find(x => x.id === era); return Object.keys(DATA.teams).filter(fk => Object.keys(DATA.teams[fk].seasons).some(s => s >= e.from && s <= e.to)); };
-    const olUnit = ts => ({ name: ts.city + ' O-Line', pos: 'OL', season: ts.season, fk: ts.fk, ovr: ts.ol, pb: ts.pb, rb: ts.rb });
+    const olUnit = ts => ({ name: ts.city + ' O-Line', pos: 'OL', season: ts.season, fk: ts.fk, ovr: cmp(ts.ol), pb: cmp(ts.pb), rb: cmp(ts.rb) });
 
     // ---------- draft ----------
     const SLOTS = ['QB', 'RB', 'WR1', 'WR2', 'TE', 'FLEX', 'OL'];
@@ -65,7 +68,7 @@
       return picks;
     }
     function playoffOpp(R, diff, round) { // elite team-seasons, tougher each round
-      const min = 72 + round * 4; const pool = allTS.filter(t => (t.dfn + t.off) / 2 >= min && t.w >= 10);
+      const min = 60 + round * 3; const pool = allTS.filter(t => (t.dfn + t.off) / 2 >= min && t.w >= 9 + (round >= 2 ? 1 : 0));
       return opponent(pick(R, pool.length ? pool : allTS), diff);
     }
 
@@ -74,50 +77,70 @@
     const LEAGUE = { pocket: 2.85, sep: 2.0 };
     function resolvePlay(R, off, def, st, call, ctx) {
       ctx = ctx || {}; const ol = off.OL, qb = off.QB, ev = { call, down: st.down, togo: st.togo, yl: st.yl, why: [] };
+      const fired = []; const fire = (p, id) => { fired.push({ who: p.name, id }); return aM(p); }; ev.abil = fired;
+      const tight = st.q >= 4 && Math.abs(st.lead || 0) <= 8;
       const readBonus = ctx.read || 0; // Read & React: + if defense guessed right, - if wrong
       const dRush = def.rush + (ctx.readType === 'pass' ? readBonus : 0), dCov = def.cov + (ctx.readType === 'pass' ? readBonus : 0), dRun = def.rund + (ctx.readType === 'run' ? readBonus : 0);
       if (call === 'run_in' || call === 'run_out') {
         const rb = off.RB.pos === 'RB' ? off.RB : off.RB; ev.type = 'run'; ev.carrier = rb.name;
-        const lane = clamp(1.0 + (ol.rb - dRun) * 0.035 + gauss(R) * 0.45, 0.1, 2.6); // yards of daylight at the line
+        const shortSit = st.togo <= 2 || st.yl >= 95;
+        let lane = 1.0 + (ol.rb - dRun) * 0.035 + gauss(R) * 0.45; // yards of daylight at the line
+        if (hasA(ol, 'grader')) lane += 0.3 * fire(ol, 'grader'); if (shortSit && hasA(ol, 'goalline')) lane += 0.6 * fire(ol, 'goalline');
+        lane = clamp(lane, 0.1, 2.9);
         ev.lane = +lane.toFixed(2);
         const shortYd = st.togo <= 2 && call === 'run_in';
         let base = (call === 'run_in' ? 2.6 : 2.1) + lane * 1.0 + (rb.power - 64) * (shortYd ? 0.04 : 0.015) + (rb.burst - 64) * 0.02;
         let y = base + gauss(R) * 2.6 + (call === 'run_out' ? gauss(R) * 1.4 : 0);
-        const breakaway = sig(-4.2 + (rb.burst - 60) * 0.05 + lane * 0.5) * (call === 'run_out' ? 1.4 : 1);
-        if (R() < breakaway) { y += 10 + R() * 40 * (rb.burst / 80); ev.big = true; }
-        if (R() < 0.08 - (ol.rb - dRun) * 0.0015) { y = -1 - R() * 3; ev.stuff = true; }
+        if (shortSit && hasA(rb, 'workhorse')) y += 1.6 * fire(rb, 'workhorse'); if (tight && hasA(rb, 'clutch')) y += 1.2 * fire(rb, 'clutch');
+        let breakaway = sig(-4.2 + (rb.burst - 60) * 0.05 + lane * 0.5) * (call === 'run_out' ? 1.4 : 1);
+        if (hasA(rb, 'homerun')) breakaway *= 1 + 0.5 * aM(rb);
+        if (R() < breakaway) { y += 10 + R() * 40 * (rb.burst / 80); ev.big = true; if (hasA(rb, 'homerun')) fire(rb, 'homerun'); }
+        if (R() < (0.08 - (ol.rb - dRun) * 0.0015) * (shortSit && hasA(rb, 'workhorse') ? 0.5 : 1)) { y = -1 - R() * 3; ev.stuff = true; }
         ev.yards = Math.round(clamp(y, -6, 100 - st.yl));
-        ev.fumble = R() < 0.008; ev.why.push(lane > 1.3 ? `${ol.name} opened a ${ev.lane}-yd lane` : lane < 0.6 ? `Run D clogged the lane (${ev.lane} yd)` : `${ev.lane}-yd lane`);
+        ev.fumble = !hasA(rb, 'surehands') && R() < 0.008; ev.why.push(lane > 1.3 ? `${ol.name} opened a ${ev.lane}-yd lane` : lane < 0.6 ? `Run D clogged the lane (${ev.lane} yd)` : `${ev.lane}-yd lane`);
         ev.clock = 38;
         return ev;
       }
       ev.type = 'pass';
       const need = { short: 2.1, deep: 3.1, pa: 3.3 }[call];
-      const pocket = clamp(LEAGUE.pocket + (ol.pb - dRush) * 0.022 + (call === 'pa' ? 0.25 : 0) + gauss(R) * 0.45, 1.2, 5);
+      const pocket = clamp(LEAGUE.pocket + (ol.pb - dRush) * 0.022 + (call === 'pa' ? 0.25 : 0) + (hasA(ol, 'wall') ? 0.25 * aM(ol) : 0) + gauss(R) * 0.45, 1.2, 5);
       ev.pocket = +pocket.toFixed(2); ev.need = need;
       // pressure: QB had less time than the route needs
       if (pocket < need) {
-        const short = need - pocket; const sackP = clamp(0.15 + short * 0.32 - (qb.mob - 64) * 0.006 - (qb.iq - 64) * 0.004, 0.05, 0.75);
+        const short = need - pocket; let sackP = clamp(0.15 + short * 0.32 - (qb.mob - 64) * 0.006 - (qb.iq - 64) * 0.004, 0.05, 0.75);
+        if (hasA(qb, 'escape') && R() < 0.5 * aM(qb)) { sackP = 0; fire(qb, 'escape'); }
         if (R() < sackP) { ev.result = 'sack'; ev.yards = -Math.round(4 + R() * 6); ev.fumble = R() < 0.06; ev.clock = 35; ev.why.push(`Pocket held ${ev.pocket}s, route needed ${need}s`); return ev; }
         if (R() < 0.18 + (qb.mob - 64) * 0.008) { ev.result = 'scramble'; ev.carrier = qb.name; ev.yards = Math.round(clamp(2 + (qb.mob - 60) * 0.12 + gauss(R) * 3, -2, 25)); ev.clock = 35; ev.why.push(`${qb.name} escaped pressure`); return ev; }
         ev.pressured = true;
       }
       // target: routes that suit the call, weighted by route + ovr
       const cands = call === 'short' ? ['WR1', 'WR2', 'TE', 'FLEX', 'RB'] : ['WR1', 'WR2', 'TE', 'FLEX'];
-      const w = cands.map(s => { const p = off[s]; const r = (p.route || p.hands || 64); const d = call === 'short' ? 0 : (p.speed || 60) - 64; return Math.exp((r - 64) * 0.04 + d * 0.03 + (p.ovr - 70) * 0.02) * (s === 'RB' ? 0.45 : s === 'TE' && call !== 'short' ? 0.6 : 1); });
+      const rz = st.yl >= 80;
+      const w = cands.map(s => { const p = off[s]; const boost = (rz && hasA(p, 'redzone') ? 2 : 1) * (ev.pressured && call === 'short' && hasA(p, 'valve') ? 2 : 1); const r = (p.route || p.hands || 64); const d = call === 'short' ? 0 : (p.speed || 60) - 64; return Math.exp((r - 64) * 0.04 + d * 0.03 + (p.ovr - 70) * 0.02) * (s === 'RB' ? 0.45 : s === 'TE' && call !== 'short' ? 0.6 : 1) * boost; });
       const slot = wpick(R, cands, w), tg = off[slot]; ev.target = tg.name; ev.slot = slot;
       const depth = call === 'short' ? 3 + R() * 5 : call === 'deep' ? 15 + R() * 20 : 9 + R() * 13; ev.depth = Math.round(depth);
       const sep = clamp(LEAGUE.sep + ((tg.route || 62) - dCov) * 0.05 + (call !== 'short' ? ((tg.speed || 60) - dCov) * 0.03 : 0) + (call === 'pa' ? 0.5 : 0) + gauss(R) * 0.9, 0, 6);
-      ev.sep = +sep.toFixed(2);
+      let sepB = 0, lg = 0;
+      if (call !== 'short' && hasA(tg, 'deepthreat')) sepB += 0.5 * fire(tg, 'deepthreat');
+      if (call !== 'short' && hasA(tg, 'seam')) sepB += 0.5 * fire(tg, 'seam');
+      if (st.down >= 3 && hasA(qb, 'general')) sepB += 0.4 * fire(qb, 'general');
+      const sep2 = clamp(sep + sepB, 0, 6); ev.sep = +sep2.toFixed(2);
+      if (call !== 'short' && hasA(qb, 'deepball')) lg += 0.35 * fire(qb, 'deepball');
+      if (tight && hasA(qb, 'clutch')) lg += 0.35 * fire(qb, 'clutch');
+      if (tight && hasA(tg, 'clutch')) lg += 0.3 * fire(tg, 'clutch');
+      if (st.down >= 3 && hasA(tg, 'possession')) lg += 0.4 * fire(tg, 'possession');
+      if (rz && hasA(tg, 'redzone')) lg += 0.5 * fire(tg, 'redzone');
+      if (ev.pressured && hasA(tg, 'valve')) lg += 0.5 * fire(tg, 'valve');
       const armPen = call === 'short' ? 0 : (70 - qb.arm) * 0.03;
-      const pC = sig(0.55 + sep * 0.45 + (qb.acc - 64) * 0.04 + ((tg.hands || 64) - 64) * 0.025 - depth * 0.055 - armPen - (ev.pressured ? 0.6 : 0));
+      const pC = sig(0.55 + sep2 * 0.45 + (qb.acc - 64) * 0.04 + ((tg.hands || 64) - 64) * 0.025 - depth * 0.055 - armPen - (ev.pressured ? 0.6 : 0) + lg);
       ev.pComp = +pC.toFixed(2);
-      const pInt = clamp(0.021 + (2.0 - sep) * 0.013 - (qb.iq - 64) * 0.0011 + (ev.pressured ? 0.02 : 0) + (call === 'deep' ? 0.012 : 0), 0.004, 0.12);
+      const pInt = clamp(0.021 + (2.0 - sep2) * 0.013 - (qb.iq - 64) * 0.0011 + (ev.pressured ? 0.02 : 0) + (call === 'deep' ? 0.012 : 0), 0.004, 0.12);
       const x = R();
       if (x < pInt) { ev.result = 'int'; ev.yards = 0; ev.clock = 8; ev.why.push(`Only ${ev.sep} yd of separation on ${tg.name}`); return ev; }
       if (x < pInt + pC * (1 - pInt)) {
         const yacTk = ((tg.yac || 62) - (dCov + dRun) / 2);
-        let yac = Math.max(0, 1.4 + yacTk * 0.05 + sep * 0.45 + gauss(R) * 2); if (R() < sig(-4.3 + sep * 0.45 + ((tg.speed || 60) - 64) * 0.04)) { yac += 12 + R() * 35; ev.big = true; }
+        const yA = hasA(tg, 'yac') ? aM(tg) : 0;
+        let yac = Math.max(0, 1.4 + yacTk * 0.05 + sep2 * 0.45 + yA * 2.5 + gauss(R) * 2); if (R() < sig(-4.3 + sep2 * 0.45 + ((tg.speed || 60) - 64) * 0.04) * (1 + yA * 0.4)) { yac += 12 + R() * 35; ev.big = true; if (yA) fire(tg, 'yac'); }
         ev.result = 'complete'; ev.yac = Math.round(yac); ev.yards = Math.round(clamp(depth + yac, 0, 100 - st.yl)); ev.clock = 36; ev.fumble = R() < 0.006;
         ev.why.push(`${ev.sep} yd open, ${Math.round(pC * 100)}% catch odds`);
       } else { ev.result = 'incomplete'; ev.yards = 0; ev.clock = 7; ev.why.push(`${Math.round(pC * 100)}% throw, broke up`); }
@@ -219,9 +242,9 @@
     // offer: tier from drill + clout (0-100 raises the odds of the better band)
     function offer(R, tier, clout, roster) {
       if (tier === 'none') return null;
-      const lo = tier === 'elite' ? 92 : 85, hi = tier === 'elite' ? 99 : 91; const bump = R() < clout / 140 ? 3 : 0;
+      const lo = tier === 'elite' ? 87 : 81, hi = tier === 'elite' ? 93 : 86; const bump = R() < clout / 140 ? 3 : 0;
       const slots = SLOTS.filter(s => s !== 'OL'); const slot = pick(R, slots); const cur = roster[slot];
-      const cands = P.filter(p => slotFits(slot, p.pos) && p.ovr >= Math.min(lo + bump, 97) && p.ovr <= hi + bump && p.ovr > cur.ovr);
+      const cands = P.filter(p => slotFits(slot, p.pos) && p.ovr >= Math.min(lo + bump, 91) && p.ovr <= hi + bump && p.ovr > cur.ovr);
       if (!cands.length) return null; const p = pick(R, cands);
       // the cost: a different slot takes a hit, or you lose a re-spin
       const costSlot = pick(R, SLOTS.filter(s => s !== slot));
@@ -261,7 +284,38 @@
       return { key: cardKey(p), tier, arch: Math.floor(R() * 3) };
     }
 
-    return { DATA, P, ERAS, SLOTS, DIFF, spin, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, resolvePlay, autoCall, rng, eraOf, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
+    // ---------- draft pool v2 (Build C) ----------
+    // A spin shows each real contributor of that franchise-decade ONCE. Who shows is weighted by tenure (not rating), and
+    // each card carries hidden rolls: which of his seasons there, and its tier. Nothing is shown until you draft it.
+    const POOL_N = { QB: 2, RB: 4, WR: 5, TE: 3 };
+    const ABIL = {
+      QB: [['clutch', 'Clutch', '4th quarter, one-score game: sharper reads and throws'], ['deepball', 'Deep Ball', 'Deep shots land more often'], ['escape', 'Escape Artist', 'Slips about half the sacks'], ['general', 'Field General', 'Finds the open man on 3rd down']],
+      RB: [['workhorse', 'Workhorse', 'Moves the chains in short yardage'], ['homerun', 'Home Run', 'Breakaway runs come more often'], ['surehands', 'Sure Hands', 'Never fumbles'], ['clutch', 'Clutch', 'Extra push in a tight 4th quarter']],
+      WR: [['deepthreat', 'Deep Threat', 'Gets behind the defense on deep calls'], ['possession', 'Possession', 'Reliable catches on 3rd down'], ['yac', 'YAC Monster', 'More yards after the catch'], ['redzone', 'Red Zone Threat', 'Wins near the goal line'], ['clutch', 'Clutch', 'Extra edge in a tight 4th quarter']],
+      TE: [['seam', 'Seam Stretcher', 'Splits the safeties on deep calls'], ['valve', 'Safety Valve', 'QB\'s outlet under pressure'], ['redzone', 'Red Zone Threat', 'Wins near the goal line'], ['possession', 'Possession', 'Reliable catches on 3rd down']],
+      OL: [['wall', 'Pass-Pro Wall', 'Longer pocket on every dropback'], ['grader', 'Road Graders', 'Wider run lanes'], ['goalline', 'Goal-Line Push', 'Big push in short yardage and at the goal line']] };
+    const ABIL_BY = {}; Object.values(ABIL).forEach(L => L.forEach(([id, label, desc]) => ABIL_BY[id] = { id, label, desc }));
+    // tier odds per card (hidden). Big seasons earn honors more often, like the real Pro Bowl.
+    // honors follow the real season: no Pro Bowl below 70, no All-Pro below 78, Legends only from 82+ seasons
+    function rollTier(R, ovr) { const u = R();
+      if (ovr >= 82 && u < 0.03) return 'legend'; if (ovr >= 78 && u < 0.11) return 'allpro'; if (ovr >= 70 && u < (ovr >= 78 ? 0.33 : 0.16)) return 'probowl'; return null; }
+    function rollAbil(R, pos, tier) { const n = tier === 'probowl' ? 1 : tier ? 2 : 0; const L = ABIL[pos].map(a => a[0]); const out = [];
+      while (out.length < n && out.length < L.length) { const a = pick(R, L); if (!out.includes(a)) out.push(a); } return out; }
+    function draftPool(R, fk, era) {
+      const e = ERAS.find(x => x.id === era); const seasons = Object.keys(DATA.teams[fk].seasons).filter(s => s >= e.from && s <= e.to);
+      const byP = {}; seasons.forEach(s => (byTeamSeason[fk + s] || []).forEach(p => { const k = p.pos + '|' + p.name; (byP[k] = byP[k] || []).push(p); }));
+      const out = [];
+      Object.keys(POOL_N).forEach(pos => {
+        let c = Object.values(byP).filter(L => L[0].pos === pos); const n = Math.min(POOL_N[pos], c.length);
+        for (let i = 0; i < n; i++) { const L = wpick(R, c, c.map(L => Math.pow(L.length, 1.5))); c = c.filter(x => x !== L); out.push(pick(R, L)); }
+      });
+      if (seasons.length) out.push(olUnit(teamSeason(fk, pick(R, seasons))));
+      return out.map(p => { const tier = rollTier(R, p.ovr); return Object.assign({}, p, { tier, abil: rollAbil(R, p.pos, tier), hid: 1 }); });
+    }
+    const hasA = (p, id) => !!(p && p.abil && p.abil.includes(id));
+    const aM = p => p && p.tier === 'legend' ? 1.5 : 1;
+
+    return { DATA, P, ERAS, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, resolvePlay, autoCall, rng, eraOf, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
   root.GridironEngine = Engine; root.gridRng = rng;
   if (typeof module !== 'undefined') module.exports = { Engine, rng };

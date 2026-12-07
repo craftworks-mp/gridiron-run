@@ -119,6 +119,10 @@ p{margin:0}
 .tcard .fn{font-size:15px;color:var(--tt,#c9ced6)}.tcard .ln{font-size:28px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tcard .at{display:grid;grid-template-columns:42px minmax(0,1fr) 22px;gap:5px 8px;align-items:center;margin-top:8px;font:700 12px BC;letter-spacing:.6px}
 .tcard .at .bar i{width:0;transition:width .7s cubic-bezier(.2,.8,.2,1)}
+.tcard .ab{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}.tcard .ab span{font:800 italic 10.5px BC;letter-spacing:.5px;padding:2px 7px;border-radius:999px;background:#ffd23f22;color:var(--ye);border:1px solid #ffd23f55;text-transform:uppercase}
+.tcard.myst{--f:linear-gradient(160deg,#5a6684,#2a3350 40%,#6f7c9c 60%,#2a3350)}.tcard.myst .ovr{background:#ffffff14!important;color:#c9ced6!important}
+.tcard .mq{margin-top:12px;font:600 12.5px/1.35 B;color:var(--mu,#8a93a8)}.tcard .mq b{display:block;font:800 italic 22px BC;color:var(--cy);letter-spacing:.5px;margin-bottom:2px}
+.flip{animation:flip .9s cubic-bezier(.3,1.3,.4,1)}@keyframes flip{0%{transform:perspective(800px) rotateY(180deg) scale(.8);filter:brightness(2)}60%{filter:brightness(1.4)}100%{transform:none;filter:none}}
 .tcard .sheen{position:absolute;left:0;right:0;top:0;height:60%;background:linear-gradient(115deg,#0000 40%,#ffffff18 48%,#0000 56%);pointer-events:none}
 .tcard .tier{position:absolute;left:50%;top:10px;transform:translateX(-50%);font:800 italic 12px BC;letter-spacing:1px;padding:3px 9px;border-radius:999px;background:#000a;white-space:nowrap;text-transform:uppercase}
 .tcard .fx{position:absolute;right:12px;bottom:10px;font:700 11px BC;letter-spacing:.6px;color:var(--li);text-transform:uppercase}
@@ -470,25 +474,32 @@ const kitFor=fk=>kitC(TEAMC[fk]||YOU);
 // ---------- trading cards ----------
 const ALAB={acc:'ACC',arm:'ARM',iq:'IQ',mob:'MOB',burst:'BURST',power:'POWER',hands:'HANDS',route:'ROUTE',speed:'SPEED',yac:'YAC',pb:'P.BLOCK',rb:'R.BLOCK'};
 const TIERL={probowl:'Pro Bowl',allpro:'All-Pro',legend:'★ Legend'};
+const abChips=p=>p.abil&&p.abil.length?`<div class="ab">${p.abil.map(a=>`<span>⚡ ${esc((E.ABIL_BY[a]||{label:a}).label)}</span>`).join('')}</div>`:'';
 const bcol=v=>v>=85?'var(--gr)':v>=75?'var(--cy)':'var(--ye)';
 const nmSplit=p=>{if(p.pos==='OL')return[E.DATA.teams[p.fk].city,'O-LINE'];const w=String(p.name).split(' ');return[w.length>1?w[0]:'',w.length>1?w.slice(1).join(' '):w[0]]};
 const shortNm=p=>p.pos==='OL'?p.fk+' O-LINE':(()=>{const[f,l]=nmSplit(p);return(f?f[0]+'. ':'')+l})();
 function tcard(p,i,extra){const c=TEAMC[p.fk]||YOU,[fn,ln]=nmSplit(p),A=E.ATTRS[p.pos]||[];
+  if(p.hid)return`<button class="tcard myst ${extra||''}" data-i="${i}" style="--c0:${c[0]};--c1:${shade(c[0],30)};--tt:${lum(c[1])>70?c[1]:'#c9ced6'}" aria-label="${esc(p.name)}, ${p.pos}, ratings hidden"><div class="in">
+   <canvas width="452" height="380" data-art="${i}"></canvas>
+   <div class="tl"><div class="ovr" style="font-size:26px">?</div><div class="c">${p.pos}</div></div>
+   <div class="tr"><div class="d" style="font-size:22px">'??</div><div class="c" style="font-size:11px;letter-spacing:1px">${esc(p.fk)}</div></div>
+   <div class="bot"><div class="d fn">${esc(fn)}</div><div class="d ln">${esc(ln)}</div>
+    <div class="mq">${p.scout?`<b>SCOUTED: OVR ${esc(p.scout)}</b>`:''}Season, tier and ratings stay hidden until you draft him.</div></div><div class="sheen"></div></div></button>`;
   return`<button class="tcard ${p.tier?'t-'+p.tier:''} ${extra||''}" data-i="${i}" style="--c0:${c[0]};--c1:${shade(c[0],30)};--tt:${lum(c[1])>70?c[1]:'#c9ced6'}" aria-label="${esc(p.name)}, ${p.pos}, ${p.ovr} overall"><div class="in">
    <canvas width="452" height="380" data-art="${i}"></canvas>
    <div class="tl"><div class="ovr ${ovc(p.ovr)}" data-n="${p.ovr}">${p.ovr}</div><div class="c">${p.pos}</div></div>
    <div class="tr"><div class="d" style="font-size:22px">${yy(p.season)}</div><div class="c" style="font-size:11px;letter-spacing:1px">${esc(p.fk)}</div></div>
    ${p.tier?`<div class="tier">${esc(p.tier==='arch'?p.arch:TIERL[p.tier])}</div>`:''}
    <div class="bot"><div class="d fn">${esc(fn)}</div><div class="d ln">${esc(ln)}</div>
-    <div class="at">${A.map(k=>`<span class="mu">${ALAB[k]}</span><div class="bar"><i data-w="${p[k]}" style="background:${bcol(p[k])}"></i></div><span data-n="${p[k]}">${p[k]}</span>`).join('')}</div></div>
+    <div class="at">${A.map(k=>`<span class="mu">${ALAB[k]}</span><div class="bar"><i data-w="${p[k]}" style="background:${bcol(p[k])}"></i></div><span data-n="${p[k]}">${p[k]}</span>`).join('')}</div>${abChips(p)}</div>
    ${p.hit?`<div class="fx rd">Chemistry −${p.hit}</div>`:''}<div class="sheen"></div></div></button>`}
 const CPOSE={QB:'throw',RB:'carry',WR:'catch',TE:'catch',OL:'stance'};
 function cardArt(cv,p){if(!cv||cv.dataset.done)return;cv.dataset.done=1;const x=cv.getContext('2d');x.scale(2,2);
   const g=x.createRadialGradient(150,70,0,150,70,140);g.addColorStop(0,'#ffffff33');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,226,190);
   for(let i=0;i<9;i++){x.strokeStyle='#ffffff0e';x.lineWidth=10;x.beginPath();x.moveTo(-40+i*36,190);x.lineTo(60+i*36,0);x.stroke()}
-  if(p.tier==='legend'){const r=x.createRadialGradient(150,110,0,150,110,90);r.addColorStop(0,'#ffd23f55');r.addColorStop(1,'#0000');x.fillStyle=r;x.fillRect(0,0,226,190)}
+  if(p.tier==='legend'&&!p.hid){const r=x.createRadialGradient(150,110,0,150,110,90);r.addColorStop(0,'#ffd23f55');r.addColorStop(1,'#0000');x.fillStyle=r;x.fillRect(0,0,226,190)}
   const k=kitFor(p.fk),pose=CPOSE[p.pos];fig(x,150,178,3,Object.assign({},k,{tag:'',face:1,arm:pose,sp:pose==='carry'?.9:0,ph:1.2,dir:-1,ball:true}))}
-function cardModal(p){modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">${esc(p.slot||p.pos)}</span><span class="c mu sm">${esc(E.DATA.teams[p.fk].city)} · ${p.season}</span></div>${tcard(p,0,'big')}<p class="mu sm" style="text-align:center">${p.tier?esc(p.tier==='arch'?p.arch+' archetype: a real season reshaped toward one style.':TIERL[p.tier]+' card.'):'Base card: the real season.'}</p><button class="btn ghost" id="cmX">Close</button>`);
+function cardModal(p){modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">${esc(p.slot||p.pos)}</span><span class="c mu sm">${esc(E.DATA.teams[p.fk].city)} · ${p.season}</span></div>${tcard(p,0,'big')}<p class="mu sm" style="text-align:center">${p.tier==='arch'?esc(p.arch+' archetype (old card).'):p.tier?esc(TIERL[p.tier]+' card: the real season'+(p.abil&&p.abil.length?', plus '+p.abil.map(a=>(E.ABIL_BY[a]||{}).label+' ('+(E.ABIL_BY[a]||{}).desc+')').join(' and '):'')+'.'):'Base card: the real season.'}</p><button class="btn ghost" id="cmX">Close</button>`);
   $('#mbox').classList.add('center');cardArt($('#mbox canvas'),p);countUp($('#mbox .tcard'));$('#cmX').onclick=closeModal}
 
 // ---------- tabs ----------
@@ -591,7 +602,7 @@ function draft(landed){
   $('#dInfo').innerHTML=`↻ ${r.respins} re-spin${r.respins===1?'':'s'}`;
   if(!r.spin){$('#draft').style.setProperty('--tc','#1a2a55');$('#slots').innerHTML=slotsHTML(openSlots()[0]);reelSet($('#rEra'),'?');reelSet($('#rFr'),'SPIN');$('#rFrC').style.background='';
     $('#fits').textContent='';$('#filt').innerHTML='';$('#dots').innerHTML='';
-    $('#pool').innerHTML=`<div class="empty" style="width:100%"><div><div class="d" style="font-size:26px;color:#fff">SPIN FOR A TEAM + ERA</div><p class="sm" style="margin-top:8px">Pick one player from that team's seasons for an open slot. One card per spin can come up special: Pro Bowl, All-Pro, an archetype, or a rare Legend.</p></div></div>`;
+    $('#pool').innerHTML=`<div class="empty" style="width:100%"><div><div class="d" style="font-size:26px;color:#fff">SPIN FOR A TEAM + ERA</div><p class="sm" style="margin-top:8px">Each player shows once. His season, tier (Pro Bowl, All-Pro, rare Legend, each with abilities) and ratings are hidden until you draft him, so know your football.</p></div></div>`;
     $('#spinBtns').innerHTML=`<button class="btn ghost" id="dHome">Home</button><button class="btn pri" id="sp">SPIN</button>`;$('#sp').onclick=doSpin;$('#dHome').onclick=()=>{Snd.tap();home()};return}
   const c=TEAMC[r.spin.fk]||YOU;$('#draft').style.setProperty('--tc',c[0]);
   if(!spinning){reelSet($('#rEra'),r.spin.era);reelSet($('#rFr'),r.spin.city)}
@@ -601,10 +612,12 @@ function draft(landed){
   $$('[data-f]').forEach(b=>b.onclick=()=>{posF=b.dataset.f;selI=0;Snd.tap();draft()});
   shown=list.filter(p=>posF==='ALL'||p.pos===posF);
   $('#fits').textContent=list.length+' fit'+(list.length===1?'':'s');
-  if(selI<0){selI=Math.max(0,shown.findIndex(p=>p.tier))}selI=Math.min(selI,Math.max(0,shown.length-1));
+  if(selI<0)selI=0;selI=Math.min(selI,Math.max(0,shown.length-1));
   $('#pool').innerHTML=shown.map((p,i)=>tcard(p,i,landed?'land':'')).join('')||'<div class="empty" style="width:100%"><p>No one here fits your open slots. Use a re-spin.</p></div>';
   if(landed)$$('#pool .tcard').forEach((el,i)=>el.style.animationDelay=Math.min(i,6)*60+'ms');
-  $('#spinBtns').innerHTML=`<button class="btn ghost" id="rs" ${r.respins?'':'disabled'}>↻ RE-SPIN</button><button class="btn pri" id="dp">DRAFT</button>`;
+  const sc=SAVE.legacy.scout||0;
+  $('#spinBtns').innerHTML=`<button class="btn ghost" id="rs" ${r.respins?'':'disabled'}>↻ RE-SPIN</button>${sc?`<button class="btn ghost" id="sct">🔍 SCOUT (${sc})</button>`:''}<button class="btn pri" id="dp">DRAFT</button>`;
+  if(sc)$('#sct').onclick=()=>{const p=shown[selI];if(!p||p.scout||!SAVE.legacy.scout)return;Snd.tap();const lo=Math.floor(p.ovr/10)*10;p.scout=lo+'-'+(lo+9);SAVE.legacy.scout--;save();draft()};
   $('#rs').onclick=()=>{if(!r.respins||spinning)return;r.respins--;r.spin=null;save();doSpin()};
   $('#dp').onclick=()=>{const p=shown[selI];if(p)pickP(p)};
   const pool=$('#pool'),cards=$$('#pool .tcard');
@@ -614,22 +627,28 @@ function draft(landed){
     $('#dots').innerHTML=shown.length<=12?shown.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join(''):`<span class="c mu sm">${i+1} / ${shown.length}</span>`;if(anim)countUp(cards[i])};
   let st=0;pool.onscroll=()=>{clearTimeout(st);st=setTimeout(()=>{const m=pool.scrollLeft+pool.clientWidth/2;let b=0,bd=1e9;cards.forEach((el,j)=>{const d=Math.abs(el.offsetLeft+el.offsetWidth/2-m);if(d<bd){bd=d;b=j}});if(b!==selI){setSel(b,true);Snd.tick()}},70)};
   if(cards[selI]){pool.scrollLeft=cards[selI].offsetLeft+cards[selI].offsetWidth/2-pool.clientWidth/2;setSel(selI,false);setTimeout(()=>countUp(cards[selI]),landed?380:0)}else $('#slots').innerHTML=slotsHTML(openSlots()[0]);
-  if(landed){const sp=shown.find(p=>p.tier);if(sp&&(sp.tier==='legend'||sp.tier==='allpro')){setTimeout(()=>{Snd.fanfare();if(sp.tier==='legend')confetti(90)},300)}}
 }
-function rawPool(){const r=SAVE.run,op=openSlots();return E.pool(r.spin.fk,r.spin.era).filter(p=>op.some(s=>E.slotFits(s,p.pos)))}
-function poolList(){const sp=SAVE.run.spin.special;return rawPool().map(p=>sp&&E.cardKey(p)===sp.key?E.cardVariant(p,sp):p).sort((a,b)=>b.ovr-a.ovr)}
+const PORD={QB:0,RB:1,WR:2,TE:3,OL:4};
+function spinCards(){const r=SAVE.run;if(!r.spin.cards){r.spin.cards=E.draftPool(gridRng(r.seed+5000+(r.draws||0)*17),r.spin.fk,r.spin.era);save()}return r.spin.cards}
+function rawPool(){const op=openSlots();return spinCards().filter(p=>op.some(s=>E.slotFits(s,p.pos)))}
+function poolList(){return rawPool().slice().sort((a,b)=>PORD[a.pos]-PORD[b.pos]||String(a.name).localeCompare(b.name))}
 function attrLine(p){return(E.ATTRS[p.pos]||[]).map(k=>k.toUpperCase()+' '+p[k]).join(' · ')}
 function doSpin(){
   if(spinning)return;spinning=true;Snd.tap();const r=SAVE.run,R=gridRng(r.seed+1000+(r.draws++)*131);const res=E.spin(R);
-  r.spin=res;res.special=E.rollSpecial(R,rawPool());save();
+  r.spin=res;res.cards=E.draftPool(R,res.fk,res.era);save();
   const teams=Object.values(E.DATA.teams).map(t=>t.city),eras=E.ERAS.map(e=>e.id),fast=RM();
   $('#pool').innerHTML='<div class="empty" style="width:100%"><div class="d" style="font-size:24px">SPINNING…</div></div>';$('#spinBtns').innerHTML='';$('#filt').innerHTML='';$('#dots').innerHTML='';$('#fits').textContent='';
   const tk=fast?0:setInterval(()=>Snd.tick(),80),k=r.draws;
   reelSpin($('#rEra'),Array.from({length:12},(_,i)=>eras[(i+k)%eras.length]),res.era,fast?0:900,()=>Snd.land());
   reelSpin($('#rFr'),Array.from({length:22},(_,i)=>teams[(i*7+k*3)%teams.length]),res.city,fast?0:1500,()=>{clearInterval(tk);Snd.land();spinning=false;posF='ALL';selI=-1;draft(true)});
 }
-function pickP(p){const r=SAVE.run,s=slotFor(p);if(!s)return;Snd.pick();r.roster[s]=Object.assign({},p);r.spin=null;selI=0;
-  if(!openSlots().length){r.phase='season';r.chips=r.respins;save();hub();return}save();draft()}
+function pickP(p){const r=SAVE.run,s=slotFor(p);if(!s)return;Snd.pick();const q=Object.assign({},p);delete q.hid;delete q.scout;r.roster[s]=q;r.spin=null;selI=0;
+  const done=!openSlots().length;if(done){r.phase='season';r.chips=r.respins}save();done?hub():draft();
+  // the reveal: the card flips to show the real season, tier and ratings
+  modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">DRAFTED TO ${esc(s)}</span><span class="c mu sm">${esc(E.DATA.teams[q.fk].city)} · ${q.season}</span></div>${tcard(q,0,'big flip')}<p class="mu sm" style="text-align:center">${q.tier?esc(TIERL[q.tier]+' card'+(q.abil&&q.abil.length?': '+q.abil.map(a=>(E.ABIL_BY[a]||{}).desc).join('. '):'')+'.'):'Base card: the real '+q.season+' season.'}</p><button class="btn pri" id="cmX">${done?'TO THE SEASON':'NEXT SPIN'}</button>`);
+  $('#mbox').classList.add('center');cardArt($('#mbox canvas'),q);setTimeout(()=>countUp($('#mbox .tcard')),500);
+  if(q.tier==='legend'||q.tier==='allpro')setTimeout(()=>{Snd.fanfare();if(q.tier==='legend')confetti(90)},450);
+  $('#cmX').onclick=closeModal}
 
 // ---------- hub ----------
 function hub(){
@@ -685,7 +704,7 @@ async function playGame(sim){
   const tk=V.track;r.clout=Math.max(0,Math.min(100,r.clout+(fin.won?6+(fin.me-fin.them>=17?3:0):fin.tie?0:-4)+tk.right));
   if(po){r.po.log=r.po.log||[];r.po.log.push({rd:ROUND[r.po.round],opp:opp.name,me:fin.me,them:fin.them,won:fin.won})}else r.res.push(res);
   let next='hub';
-  if(po){if(fin.won){r.poWins++;if(r.po.round===3){r.phase='done';r.result='Champion';r.champ=true;next='end'}else{r.po.round++;r.po.opp=null}}else{r.phase='done';r.result='Lost '+ROUND[r.po.round].toLowerCase();next='end'}}
+  if(po){if(fin.won){r.poWins++;SAVE.legacy.scout=Math.min(5,(SAVE.legacy.scout||0)+1);if(r.po.round===3){r.phase='done';r.result='Champion';r.champ=true;next='end'}else{r.po.round++;r.po.opp=null}}else{r.phase='done';r.result='Lost '+ROUND[r.po.round].toLowerCase();next='end'}}
   else if(r.res.length===r.sched.length){const w=r.res.filter(x=>x.won).length,cut=r.mode==='quick'?5:10,bye=r.mode==='quick'?7:13;
     if(w>=cut){r.phase='po';r.po={round:w>=bye?1:0,opp:null,log:[]}}else{r.phase='done';r.result='Missed playoffs';next='end'}}
   save();finalPanel(fin,opp,next,cg);
@@ -762,7 +781,8 @@ function buildAnim(ev){
   const off=ev.mine?V.my:(V.opp.roster||{}),olN=(off.OL&&off.OL.name)||'O-Line';
   const D=ev.mine?V.opp.def:{rush:E.DIFF[SAVE.run.diff].d,cov:E.DIFF[SAVE.run.diff].d,rund:E.DIFF[SAVE.run.diff].d};
   const dN=ev.mine?(V.drill?'deadline D':V.opp.short):'your D',rb=ev.ctx&&ev.ctx.readType==='run'?ev.ctx.read:0,pr=ev.ctx&&ev.ctx.readType==='pass'?ev.ctx.read:0;
-  const readL=ev.ctx&&ev.ctx.guess?{t:`YOUR READ: ${ev.ctx.guess.toUpperCase()} ${ev.ctx.right?'✓ +15':'✗ −5'}`,c:ev.ctx.right?'#5cf28a':'#ff5a5a'}:null;
+  const abL=ev.abil&&ev.abil.length?{t:'⚡ '+ev.abil.map(a=>(E.ABIL_BY[a.id]||{label:a.id}).label.toUpperCase()+' · '+a.who.split(' ').slice(-1)[0]).join('  ⚡ '),c:'#ffd23f'}:null;
+  const readL0=ev.ctx&&ev.ctx.guess?{t:`YOUR READ: ${ev.ctx.guess.toUpperCase()} ${ev.ctx.right?'✓ +15':'✗ −5'}`,c:ev.ctx.right?'#5cf28a':'#ff5a5a'}:null,readL=readL0||abL;
   if(ev.type==='run'){
     const inside=ev.call==='run_in',gx=inside?C+side*1.05:C+side*9.5,ty=end,rbT=Math.min(4.6,.95+Math.max(.6,Math.abs(ev.yards)*.075));dur=rbT+.35;
     const lane=ev.lane;
