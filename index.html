@@ -628,7 +628,7 @@ function hudPanel(h){if(!h)return;const y0=H-112,w=W-20;cx.fillStyle='#0b1430d8'
   cl(h.title,y0+26,'900 italic 15px system-ui','#fff');if(h.read){cx.font='800 11px system-ui';const rw=cx.measureText(h.read.t).width;cx.fillStyle=h.read.c;cx.fillText(h.read.t,Math.max(tx+130,w+2-rw),y0+26)}
   cl(h.l1,y0+46,'600 12px system-ui','#b9c6e4');cl(h.l2,y0+68,'700 12px system-ui',h.up?'#5cf28a':'#ffd23f');cl(h.l3,y0+88,'600 12px system-ui','#9fb0cc')}
 boot();
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </div></body></html>
