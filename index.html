@@ -558,7 +558,7 @@ function legacy(){show('legacy');const H=SAVE.history,best=H.reduce((m,h)=>Math.
   const RC=SAVE.rec||{};$('#lgRec').innerHTML=REC_O.filter(k=>RC[k]).map(k=>`<div class="rrow"><div style="min-width:0"><div class="sm li">${REC_L[k]}</div><div class="mu sm">${esc(RC[k].who)} · ${esc(RC[k].ctx)}</div></div><b class="d ye">${RC[k].v}</b></div>`).join('')||'<p class="mu sm">Play a game to start the book.</p>';
   const CA=SAVE.career||{games:0,wins:0,pyd:0,ryd:0,reyd:0,td:0};$('#lgCar').innerHTML=`<div><div class="d">${CA.wins}/${CA.games}</div><div class="k">Wins / games</div></div><div><div class="d">${(CA.pyd+CA.ryd+CA.reyd).toLocaleString()}</div><div class="k">Total yds</div></div><div><div class="d">${CA.td}</div><div class="k">TDs</div></div>`}
 function hofModal(h){cardModal(Object.assign({},h.p,{slot:'HALL OF FAME'}));$('#cmX').insertAdjacentHTML('beforebegin',`<p class="li sm" style="text-align:center;margin:0">Champion ${h.titles}× · first title ${esc(h.date)} (${esc(h.diffL)}, ${esc(h.rec)})${h.line?'<br><span class="mu">'+esc(h.line)+'</span>':''}</p>`)}
-const VER='Build D · broadcast';
+const VER='Build E · franchise';
 function settings(){show('settings');const S=SAVE.set;
   const tg=(id,k)=>{const b=$(id);b.classList.toggle('on',!!S[k]);b.setAttribute('aria-pressed',!!S[k]);b.onclick=()=>{S[k]=!S[k];save();Snd.tap();settings()}};
   tg('#sSnd','sound');tg('#sShk','shake');tg('#sFull','full');
