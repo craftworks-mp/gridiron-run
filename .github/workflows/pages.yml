@@ -1,0 +1,28 @@
+name: Deploy to GitHub Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the engine still runs
+        run: node -e "const {Engine,rng}=require('./engine.js');const E=Engine(require('./data.json'));const R=rng(1);const s=E.schedule(R,'pro');if(s.length!==17)process.exit(1);console.log('engine ok')"
+      - name: Stage site
+        run: mkdir _site && cp -r index.html engine.js data.json sw.js manifest.webmanifest icons _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+      - id: deployment
+        uses: actions/deploy-pages@v4
