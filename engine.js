@@ -14,7 +14,8 @@
   const TC = ['ol', 'pb', 'rb', 'off', 'dfn', 'rush', 'cov', 'rund', 'ppg', 'papg', 'w', 'l', 'passRate', 'deep'];
   const DIFF = { // our defense base, opponent boost, payout multiplier
     rookie: { d: 76, opp: -1, pay: 0.6, label: 'Rookie' }, pro: { d: 70, opp: 3, pay: 1, label: 'Pro' },
-    allpro: { d: 65, opp: 6, pay: 1.5, label: 'All-Pro' }, legend: { d: 60, opp: 9, pay: 2.2, label: 'Legend' } };
+    allpro: { d: 65, opp: 6, pay: 1.5, label: 'All-Pro' }, legend: { d: 60, opp: 9, pay: 2.2, label: 'Legend' },
+    hof: { d: 56, opp: 12, pay: 3, label: 'Hall of Fame' } };
   const ERAS = [{ id: '1990s', from: 1999, to: 1999 }, { id: '2000s', from: 2000, to: 2009 }, { id: '2010s', from: 2010, to: 2019 }, { id: '2020s', from: 2020, to: 2029 }];
 
   function Engine(DATA) {

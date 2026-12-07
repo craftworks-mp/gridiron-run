@@ -7,9 +7,12 @@ Nick's NFL run-based draft sim (inspired by 82-0). Spin a Team + Era, draft a 7-
 ## Files
 - `index.html`: the game (draft, hub, broadcast game view, trade deadline, saves)
 - `engine.js`: the sim engine (pure logic, also runs in Node)
+- `meta.js`: Build F meta logic (per-player stat tracking, mastery, season awards, season goals), shared by the game and `tools/meta_sim.js`
 - `data.json`: nflverse regular-season ratings, 1999-2026 (35 franchises, 8,228 player-seasons)
 - `sw.js`, `manifest.webmanifest`, `icons/`: installable app + offline cache (bump `VERSION` in sw.js when the file list changes)
 - `tools/build_data.py`: rebuilds data.json from nflverse; `tools/calib.js`: engine calibration (`node tools/calib.js 7`)
+- `tools/phone_check.py`: one-command phone check (`python3 tools/phone_check.py [--out DIR] [--quick] [--no-live]`): plays a seeded run end to end in a phone-sized browser (shop perks, draft, Training Camp, staff, one live game answering every prompt, the rest as sims, run end, Legacy, shop, collection, player pages, NFL Stats, prestige), saves ~18 screenshots and prints errors + counts. Uses the page's `window.__gr` test hook.
+- `tools/meta_sim.js`: award, mastery, goal and Training Camp calibration (`node tools/meta_sim.js 100 pro`)
 
 ## Status
 - v1 (12/06): playable and live on Pages. Legacy Points bank per run; prestige math and Quick Season are wired but off until the v2 Legacy shop.
@@ -36,7 +39,17 @@ Nick's NFL run-based draft sim (inspired by 82-0). Spin a Team + Era, draft a 7-
   - Facilities: Training Complex, Film Room, Defensive Facility, Fan Experience, 3 levels each at $8M/$18M/$30M ($224M for all). Games pay $1-3M plus $1M per 25 hype (+$4M a playoff win), so a great season buys about a third of the tree.
   - Effect check (40 rosters × 17 Pro games, auto): base 7.95 wins; typical managed boosts (+1 offense, +2 D) 9.88; strong (+3, +5) 11.65.
   - Watched sims (⏩ SIM on a marquee game) now let the DC play Defense Cards, the same as headless sims.
-- Next: Nick tests Build E; then F (hooks + meta), G (split spin reveal + visual pass).
-- v2 after that: Defense Cards, scouting reports, Legacy shop + prestige.
+- Build F part 1 (12/07): hooks + meta.
+  - Collection (Legacy → Collection): every drafted card is saved, variations stacked by tier; filter by position, tier or franchise; each franchise is a set (every player who suited up for it, 1999-2026, plus its O-line).
+  - Player pages: every card owned, accolades (titles, Player of the Game, season awards), lifetime stats with you and a line for each run.
+  - Mastery: each player earns mastery points from usage and production every run, minus turnovers, drops, sacks allowed, poor efficiency and an expected baseline, so a poor run loses points (about 6-10% of starters on fan drafts). Tiers (10/30/65/115/190/300 MP): Bronze, Silver (foil), Gold (shine sweep), Platinum (holo), Diamond (prism border), Legendary (full-art glow + signature stripe). A tier you reach is never lost; form arrows show the last 3 runs. Cosmetic only.
+  - Season awards at run end: MVP, Offensive Player of the Year, All-Pro, Pro Bowl (thresholds tuned to this sim's stat levels, `node tools/meta_sim.js 100 pro`: QB Pro Bowl 17%, All-Pro 13%, MVP 6%).
+  - Legacy shop: extra re-spin (3 levels), scout bank +1 (2), advance scout (a free scout every draft), Training Camp (+1 one player / +2 one / +2 two; worth +0.09 to +0.23 wins a season), Quick Season, Hall of Fame difficulty (D 56, opponents +9 vs Pro, LP ×3), and field + uniform themes (Retro turf, Snow bowl, Prime-time lights, Neon night; Era throwbacks, Color rush, Chrome).
+  - Prestige (Legacy → Prestige): needs a title since your last prestige and 400 LP; resets the draft and camp perks, keeps modes, cosmetics, collection, mastery, stats and trophies; opponents +1 per level (cap +8), your offense +1.5. Each level gives a prestige point: +15% LP (×3), +1 starting scout (×2), a 4th season goal, Gold Legacy field, Black + gold uniforms.
+  - Season goals: 3 a run (4 with the perk), picked at the end of the draft, live progress on the Run tab, +10 LP each × difficulty.
+  - Perfect-season chase: a banner from 8-0 (4-0 in Quick Season); an unbeaten regular season pays 25 LP × difficulty, doubled with the title, and goes in the Trophy Room.
+  - NFL Stats (Legacy → NFL Stats): this run / career / awards; passing (C/ATT, PCT, YDS, Y/A, TD, INT, rating, long, sacks), rushing (CAR, YDS, AVG, TD, long, fumbles), receiving (REC, targets, YDS, AVG, TD, long, catch %), blocking (team carries, rush yds, YPC, sacks allowed), ability plays and Player of the Game.
+  - Saves from Build E keep working (new fields start empty).
+- Next: Nick tests Build F part 1; then F part 2 (heat modifiers, daily draft, packs, rivals, weekly era event, AI-rival leagues, achievements + XP), G (split spin reveal + visual pass).
 
 Saves live in the browser on each device; move them with Home → Save code.
