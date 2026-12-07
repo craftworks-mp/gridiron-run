@@ -13,7 +13,8 @@ Nick's NFL run-based draft sim (inspired by 82-0). Spin a Team + Era, draft a 7-
 
 ## Status
 - v1 (12/06): playable and live on Pages. Legacy Points bank per run; prestige math and Quick Season are wired but off until the v2 Legacy shop.
-- Next, Build A (Desk card 20261206-side-gridiron-polish, approved): restyle every screen to the locked stills in `design/polish-r1/` (Barlow fonts in `fonts/`), illustrated 2D players with 6 animations, special draft cards (Pro Bowl / All-Pro / archetypes / Legend, tuned with `tools/card_sim.js`), update-ready banner, sound with mute, screen shake with an off toggle (no vibration), juicy moments, Settings tab.
+- Build A (12/06, this PR): every screen restyled to the locked stills (Barlow fonts, 4-tab bar Home / Run / Legacy / Settings), illustrated 2D players on the field and on cards (stance, run, throw, catch, tackle, dive, plus a TD celebration), slot-machine draft reel, trading cards with count-up rating bars, special draft cards, sound with mute, screen shake with an off toggle (no vibration), TD + title confetti, and an Update ready banner (a new version waits until you tap it).
+- Special cards: one roll per spin, at most one special card in the pool. Odds per spin: Legend 1/24 (~1 per 3 drafts), All-Pro 1/12, Pro Bowl 1/8, archetype 1/8. Pro Bowl +2 to every rating, All-Pro +4, archetypes reshape a real season (e.g. WR Deep Threat speed +7, route +3, hands -3), Legend lifts two signature ratings (QB 84, OL 80, WR 89, TE 91, RB 93) and the rest +2. `node tools/card_tiers_sim.js 80 legend` (12/06): a Legend adds +2.5 to +2.9 wins per 17 on an average Pro roster (QB +2.94, WR +2.54, RB +2.80, OL +2.70; TE not simmed).
 - Then Build B: highlight replays, weather + night games, stat cards + records, pregame intro, stadium themes, Hall of Fame. Nick tests after Build B.
 - v2 after that: Defense Cards, scouting reports, Legacy shop + prestige.
 
