@@ -1,0 +1,277 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:BC;src:url(../../fonts/barlow-condensed-latin-700-normal.woff2);font-weight:700}
+@font-face{font-family:BC;src:url(../../fonts/barlow-condensed-latin-800-normal.woff2);font-weight:800}
+@font-face{font-family:BC;src:url(../../fonts/barlow-condensed-latin-800-italic.woff2);font-weight:800;font-style:italic}
+@font-face{font-family:BC;src:url(../../fonts/barlow-condensed-latin-700-italic.woff2);font-weight:700;font-style:italic}
+@font-face{font-family:BC;src:url(../../fonts/barlow-condensed-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:B;src:url(../../fonts/barlow-latin-500-normal.woff2);font-weight:500}
+@font-face{font-family:B;src:url(../../fonts/barlow-latin-600-normal.woff2);font-weight:600}
+@font-face{font-family:B;src:url(../../fonts/barlow-latin-700-normal.woff2);font-weight:700}
+:root{--bg:#070b16;--pn:#0e1730;--pn2:#14213f;--ln:#24345a;--or:#ff7a1a;--or2:#ffb347;--cy:#3fe0e8;--gr:#5cf28a;--ye:#ffd23f;--rd:#ff5a5a;--mu:#8fa0c2;--li:#c3cee8}
+*{box-sizing:border-box;margin:0}
+body{background:#1b1f2a;display:flex;gap:28px;padding:28px;width:max-content;font:500 15px/1.35 B,system-ui;color:#fff}
+.ph{width:390px;height:844px;border-radius:44px;overflow:hidden;position:relative;background:var(--bg);box-shadow:0 0 0 10px #000,0 30px 60px #0008}
+.lab{position:absolute;top:-24px;left:8px;font:700 14px B;color:#9aa}
+.wrap{position:relative}
+.d{font-family:BC;font-weight:800;font-style:italic;letter-spacing:.3px;line-height:.95;text-transform:uppercase}
+.c{font-family:BC;font-weight:700}
+.sb{height:34px}
+/* shared */
+.glass{background:linear-gradient(180deg,#16244aee,#0c1430ee);border:1px solid #ffffff1a;border-radius:18px;box-shadow:inset 0 1px 0 #ffffff14,0 8px 24px #0006}
+.btnP{height:58px;border-radius:16px;background:linear-gradient(180deg,#ffa24a,#ff7a1a 55%,#e8600a);box-shadow:inset 0 1px 0 #fff6,0 6px 0 #9b3d04,0 12px 24px #ff7a1a44;display:flex;align-items:center;justify-content:center;font:800 italic 26px BC;color:#1a0800;letter-spacing:.5px;position:relative;overflow:hidden}
+.btnP::after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,#0000,#fff5,#0000);transform:skewX(-20deg)}
+.btnS{height:50px;border-radius:14px;background:linear-gradient(180deg,#1c2b55,#111c3c);border:1px solid #ffffff22;box-shadow:inset 0 1px 0 #ffffff1a,0 4px 0 #050914;display:flex;align-items:center;justify-content:center;font:800 italic 20px BC;letter-spacing:.4px}
+.tab{position:absolute;left:0;right:0;bottom:0;height:78px;background:linear-gradient(180deg,#0b1229f2,#060a16);border-top:1px solid #ffffff14;display:grid;grid-template-columns:repeat(4,1fr);padding:8px 10px 18px}
+.tab div{display:flex;flex-direction:column;align-items:center;gap:3px;font:700 12px BC;letter-spacing:.6px;color:#6f7fa3;text-transform:uppercase}
+.tab div.on{color:var(--or)}
+.tab svg{width:24px;height:24px}
+.ovr{display:grid;place-items:center;width:46px;height:52px;clip-path:polygon(50% 0,100% 18%,100% 70%,50% 100%,0 70%,0 18%);font:800 italic 24px BC}
+.g90{background:linear-gradient(160deg,#9dffc0,#26c464)}.g80{background:linear-gradient(160deg,#9af4f8,#1fb4c4)}.g70{background:linear-gradient(160deg,#ffe58a,#e0a812)}
+.g90,.g80,.g70{color:#04140a}
+.bar{height:6px;border-radius:4px;background:#ffffff18;overflow:hidden}.bar i{display:block;height:100%;border-radius:4px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font:700 13px BC;letter-spacing:.6px;text-transform:uppercase}
+</style></head><body>
+
+<!-- ============ HOME ============ -->
+<div class="wrap"><div class="lab">1 · HOME</div><div class="ph" id="home">
+ <canvas id="heroC" width="780" height="900" style="position:absolute;left:0;top:0;width:390px;height:450px"></canvas>
+ <div style="position:absolute;left:0;right:0;top:0;height:450px;background:linear-gradient(180deg,#0000 55%,var(--bg))"></div>
+ <div style="position:absolute;left:22px;top:70px">
+  <div class="d" style="font-size:66px;text-shadow:0 4px 0 #000,0 0 30px #3a6dff66">GRIDIRON</div>
+  <div class="d" style="font-size:84px;margin-top:-6px;background:linear-gradient(180deg,#ffd08a,#ff7a1a 50%,#c4480a);-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #000)">RUN</div>
+  <div class="pill" style="background:#ffffff14;border:1px solid #ffffff22;margin-top:10px;color:var(--li)">Season 1 · 1999–2026 rosters</div>
+ </div>
+ <div style="position:absolute;left:16px;right:16px;top:300px;display:grid;gap:12px">
+  <div class="glass" style="padding:14px 16px;border-color:#ff7a1a66;background:linear-gradient(120deg,#2a1406f0,#0e1730f0 60%)">
+   <div style="display:flex;justify-content:space-between;align-items:center"><span class="pill" style="background:var(--or);color:#1a0800">● Run in progress</span><span class="c" style="color:var(--mu);font-size:14px">PRO · WEEK 8</span></div>
+   <div style="display:flex;align-items:end;justify-content:space-between;margin-top:10px">
+    <div><div class="d" style="font-size:44px">6-1</div><div style="color:var(--mu);font-size:13px">Next: '07 New England (16-0)</div></div>
+    <div style="text-align:right"><div class="c" style="color:var(--mu);font-size:12px;letter-spacing:.8px">TEAM OVR</div><div class="d" style="font-size:40px;color:var(--gr)">91</div></div>
+   </div>
+   <div style="display:flex;gap:4px;margin-top:10px">
+    <i style="flex:1;height:6px;border-radius:3px;background:var(--gr)"></i><i style="flex:1;height:6px;border-radius:3px;background:var(--gr)"></i><i style="flex:1;height:6px;border-radius:3px;background:var(--rd)"></i><i style="flex:1;height:6px;border-radius:3px;background:var(--gr)"></i><i style="flex:1;height:6px;border-radius:3px;background:var(--gr)"></i><i style="flex:1;height:6px;border-radius:3px;background:var(--gr)"></i><i style="flex:1;height:6px;border-radius:3px;background:var(--gr)"></i>
+    <i style="flex:1;height:6px;border-radius:3px;background:#ffffff1c"></i><i style="flex:1;height:6px;border-radius:3px;background:#ffffff1c"></i><i style="flex:1;height:6px;border-radius:3px;background:#ffffff1c"></i><i style="flex:1;height:6px;border-radius:3px;background:#ffffff1c"></i><i style="flex:1;height:6px;border-radius:3px;background:#ffffff1c"></i><i style="flex:1;height:6px;border-radius:3px;background:#ffffff1c"></i><i style="flex:1;height:6px;border-radius:3px;background:#ffffff1c"></i><i style="flex:1;height:6px;border-radius:3px;background:#ffffff1c"></i><i style="flex:1;height:6px;border-radius:3px;background:#ffffff1c"></i><i style="flex:1;height:6px;border-radius:3px;background:#ffffff1c"></i>
+   </div>
+  </div>
+  <div class="btnP">CONTINUE RUN</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+   <div class="glass" style="padding:12px 10px;text-align:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3fe0e8" stroke-width="2"><path d="M4 12a8 8 0 1 0 8-8"/><path d="M12 4v4M4 4l5 5"/></svg><div class="d" style="font-size:18px;margin-top:4px">NEW RUN</div><div style="font-size:11px;color:var(--mu)">17 games</div></div>
+   <div class="glass" style="padding:12px 10px;text-align:center;opacity:.6"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8fa0c2" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><div class="d" style="font-size:18px;margin-top:4px">QUICK</div><div style="font-size:11px;color:var(--mu)">8 games · shop</div></div>
+   <div class="glass" style="padding:12px 10px;text-align:center"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M12 13v4M8 20h8M7 6H4a3 3 0 0 0 3 3M17 6h3a3 3 0 0 1-3 3"/></svg><div class="d" style="font-size:18px;margin-top:4px">LEGACY</div><div style="font-size:11px;color:var(--ye)">13 pts banked</div></div>
+  </div>
+  <div class="glass" style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center">
+   <div><div class="c" style="font-size:12px;color:var(--mu);letter-spacing:.8px">BEST RUN</div><div class="d" style="font-size:22px">13-4 · Divisional</div></div>
+   <div style="text-align:right"><div class="c" style="font-size:12px;color:var(--mu);letter-spacing:.8px">TITLES</div><div class="d" style="font-size:22px;color:var(--ye)">0</div></div>
+  </div>
+ </div>
+ <div class="tab"><div class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 11l9-7 9 7v9H3z"/></svg>Home</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><ellipse cx="12" cy="12" rx="9" ry="5.5" transform="rotate(-30 12 12)"/><path d="M9 12h6M10 10.5v3M12 10v4M14 10.5v3"/></svg>Run</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M12 13v5M8 20h8"/></svg>Legacy</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Settings</div></div>
+</div></div>
+
+<!-- ============ DRAFT ============ -->
+<div class="wrap"><div class="lab">2 · DRAFT (spin landed)</div><div class="ph" id="draft" style="background:radial-gradient(120% 50% at 50% 0,#002c5f 0,#070b16 60%)">
+ <div class="sb"></div>
+ <div style="padding:6px 16px 0;display:flex;justify-content:space-between;align-items:center"><div class="d" style="font-size:30px">THE DRAFT</div><span class="pill" style="background:#ffffff14;color:var(--li)">↻ 2 re-spins</span></div>
+ <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:12px 16px 0">
+  <div class="glass" style="border-radius:10px;padding:5px 0;text-align:center;border-color:#5cf28a88"><div class="c" style="font-size:11px;color:var(--mu)">QB</div><div class="d" style="font-size:19px;color:var(--gr)">99</div></div>
+  <div class="glass" style="border-radius:10px;padding:5px 0;text-align:center;border-color:#5cf28a88"><div class="c" style="font-size:11px;color:var(--mu)">RB</div><div class="d" style="font-size:19px;color:var(--gr)">94</div></div>
+  <div class="glass" style="border-radius:10px;padding:5px 0;text-align:center;border:2px solid var(--or);box-shadow:0 0 14px #ff7a1a66"><div class="c" style="font-size:11px;color:var(--or)">WR1</div><div class="d" style="font-size:19px;color:#fff6">—</div></div>
+  <div class="glass" style="border-radius:10px;padding:5px 0;text-align:center"><div class="c" style="font-size:11px;color:var(--mu)">WR2</div><div class="d" style="font-size:19px;color:#fff4">—</div></div>
+  <div class="glass" style="border-radius:10px;padding:5px 0;text-align:center"><div class="c" style="font-size:11px;color:var(--mu)">TE</div><div class="d" style="font-size:19px;color:#fff4">—</div></div>
+  <div class="glass" style="border-radius:10px;padding:5px 0;text-align:center"><div class="c" style="font-size:11px;color:var(--mu)">FLEX</div><div class="d" style="font-size:19px;color:#fff4">—</div></div>
+  <div class="glass" style="border-radius:10px;padding:5px 0;text-align:center;border-color:#5cf28a88"><div class="c" style="font-size:11px;color:var(--mu)">OL</div><div class="d" style="font-size:19px;color:var(--gr)">88</div></div>
+ </div>
+ <!-- slot machine reel -->
+ <div style="margin:14px 16px 0;height:96px;border-radius:20px;background:linear-gradient(180deg,#1a1a1a,#000);padding:6px;box-shadow:0 0 0 2px #ff7a1a,0 0 30px #ff7a1a55;display:grid;grid-template-columns:110px 1fr;gap:6px;position:relative">
+  <div style="border-radius:14px;background:linear-gradient(180deg,#0e1730,#1b2a55 50%,#0e1730);display:grid;place-items:center;text-align:center"><div><div class="c" style="font-size:11px;color:var(--mu);letter-spacing:1px">ERA</div><div class="d" style="font-size:34px;color:var(--ye)">2000s</div></div></div>
+  <div style="border-radius:14px;background:linear-gradient(180deg,#001b3d,#002c5f 50%,#001b3d);display:grid;place-items:center;text-align:center;position:relative;overflow:hidden"><div><div class="c" style="font-size:11px;color:#a2aaad;letter-spacing:1px">FRANCHISE</div><div class="d" style="font-size:34px">INDIANAPOLIS</div></div><div style="position:absolute;inset:0;background:linear-gradient(180deg,#0008,#0000 30%,#0000 70%,#0008)"></div></div>
+  <div style="position:absolute;left:-7px;right:-7px;top:50%;height:2px;background:linear-gradient(90deg,var(--or),#0000 10%,#0000 90%,var(--or))"></div>
+ </div>
+ <div style="padding:14px 16px 6px;display:flex;justify-content:space-between;align-items:baseline"><span class="d" style="font-size:20px">PICK ONE FOR AN OPEN SLOT</span><span class="c" style="color:var(--mu);font-size:13px">31 fits</span></div>
+ <!-- featured trading card -->
+ <div style="display:flex;gap:12px;padding:0 16px;overflow:hidden">
+  <div style="flex:none;width:232px;height:318px;border-radius:20px;padding:3px;background:linear-gradient(160deg,#ffe9a8,#c99a2e 30%,#fff3c4 50%,#b8861f 75%,#ffe9a8)">
+   <div style="height:100%;border-radius:17px;overflow:hidden;position:relative;background:linear-gradient(170deg,#0a3d7a,#002c5f 45%,#00152f)">
+    <canvas id="card1" width="452" height="380" style="position:absolute;left:0;top:0;width:226px;height:190px"></canvas>
+    <div style="position:absolute;left:12px;top:12px"><div class="ovr g90">99</div><div class="c" style="text-align:center;font-size:13px;margin-top:2px;letter-spacing:1px">WR</div></div>
+    <div style="position:absolute;right:12px;top:14px;text-align:right"><div class="d" style="font-size:22px;color:#a2aaad">'02</div><div class="c" style="font-size:11px;color:#a2aaad;letter-spacing:1px">IND</div></div>
+    <div style="position:absolute;left:0;right:0;top:172px;padding:0 14px">
+     <div class="d" style="font-size:15px;color:#a2aaad">MARVIN</div><div class="d" style="font-size:30px">HARRISON</div>
+     <div style="display:grid;grid-template-columns:38px 1fr 26px;gap:5px 8px;align-items:center;margin-top:8px;font:700 12px BC;letter-spacing:.6px">
+      <span style="color:var(--mu)">ROUTE</span><div class="bar"><i style="width:84%;background:var(--gr)"></i></div><span>84</span>
+      <span style="color:var(--mu)">HANDS</span><div class="bar"><i style="width:78%;background:var(--cy)"></i></div><span>78</span>
+      <span style="color:var(--mu)">SPEED</span><div class="bar"><i style="width:63%;background:var(--ye)"></i></div><span>63</span>
+      <span style="color:var(--mu)">YAC</span><div class="bar"><i style="width:64%;background:var(--ye)"></i></div><span>64</span>
+     </div>
+    </div>
+    <div style="position:absolute;left:0;right:0;top:0;height:60%;background:linear-gradient(115deg,#0000 40%,#ffffff18 48%,#0000 56%)"></div>
+   </div>
+  </div>
+  <div style="flex:none;width:232px;height:318px;border-radius:20px;padding:3px;background:linear-gradient(160deg,#c8d3e6,#7b8aa6 40%,#e8eef8 60%,#7b8aa6);opacity:.75;transform:scale(.94);transform-origin:left center">
+   <div style="height:100%;border-radius:17px;background:linear-gradient(170deg,#0a3d7a,#002c5f 45%,#00152f);position:relative;overflow:hidden">
+    <canvas id="card2" width="452" height="380" style="position:absolute;left:0;top:0;width:226px;height:190px"></canvas>
+    <div style="position:absolute;left:12px;top:12px"><div class="ovr g90">97</div><div class="c" style="text-align:center;font-size:13px;margin-top:2px">RB</div></div>
+   </div>
+  </div>
+ </div>
+ <div style="display:flex;justify-content:center;gap:6px;margin-top:10px"><i style="width:18px;height:6px;border-radius:3px;background:var(--or)"></i><i style="width:6px;height:6px;border-radius:3px;background:#ffffff33"></i><i style="width:6px;height:6px;border-radius:3px;background:#ffffff33"></i><i style="width:6px;height:6px;border-radius:3px;background:#ffffff33"></i><i style="width:6px;height:6px;border-radius:3px;background:#ffffff33"></i></div>
+ <div style="position:absolute;left:16px;right:16px;bottom:26px;display:grid;grid-template-columns:1fr 1.6fr;gap:10px">
+  <div class="btnS">↻ RE-SPIN</div><div class="btnP" style="font-size:22px">DRAFT TO WR1</div>
+ </div>
+</div></div>
+
+<!-- ============ HUB ============ -->
+<div class="wrap"><div class="lab">3 · SEASON HUB</div><div class="ph" id="hub">
+ <div class="sb"></div>
+ <div style="padding:4px 16px 0;display:flex;justify-content:space-between;align-items:center">
+  <div><div class="c" style="color:var(--mu);font-size:13px;letter-spacing:1px">REGULAR SEASON · PRO</div><div class="d" style="font-size:52px">6-1</div></div>
+  <div style="display:flex;gap:8px">
+   <div class="glass" style="padding:6px 10px;text-align:center;border-radius:12px"><div class="c" style="font-size:11px;color:var(--mu)">OVR</div><div class="d" style="font-size:26px;color:var(--gr)">91</div></div>
+   <div class="glass" style="padding:6px 10px;text-align:center;border-radius:12px"><div class="c" style="font-size:11px;color:var(--mu)">CLOUT</div><div class="d" style="font-size:26px;color:var(--cy)">48</div></div>
+  </div>
+ </div>
+ <div style="display:flex;gap:4px;padding:6px 16px 0">
+  <b style="flex:1;height:22px;border-radius:6px;background:#5cf28a26;color:var(--gr);font:800 italic 13px BC;display:grid;place-items:center">W</b><b style="flex:1;height:22px;border-radius:6px;background:#5cf28a26;color:var(--gr);font:800 italic 13px BC;display:grid;place-items:center">W</b><b style="flex:1;height:22px;border-radius:6px;background:#ff5a5a26;color:var(--rd);font:800 italic 13px BC;display:grid;place-items:center">L</b><b style="flex:1;height:22px;border-radius:6px;background:#5cf28a26;color:var(--gr);font:800 italic 13px BC;display:grid;place-items:center">W</b><b style="flex:1;height:22px;border-radius:6px;background:#5cf28a26;color:var(--gr);font:800 italic 13px BC;display:grid;place-items:center">W</b><b style="flex:1;height:22px;border-radius:6px;background:#5cf28a26;color:var(--gr);font:800 italic 13px BC;display:grid;place-items:center">W</b><b style="flex:1;height:22px;border-radius:6px;background:#ff7a1a33;color:var(--or);font:800 italic 13px BC;display:grid;place-items:center">⚡</b><b style="flex:1;height:22px;border-radius:6px;border:2px solid var(--or);color:#fff;font:800 italic 13px BC;display:grid;place-items:center">7</b>
+  <b style="flex:1;height:22px;border-radius:6px;background:#ffffff10"></b><b style="flex:1;height:22px;border-radius:6px;background:#ffffff10"></b><b style="flex:1;height:22px;border-radius:6px;background:#ffffff10"></b><b style="flex:1;height:22px;border-radius:6px;background:#ffffff10"></b>
+ </div>
+ <!-- matchup broadcast card -->
+ <div style="margin:14px 16px 0;border-radius:22px;overflow:hidden;position:relative;box-shadow:0 12px 30px #0008;border:1px solid #ffffff22">
+  <div style="height:150px;position:relative;background:linear-gradient(105deg,#0c1d4a 0 49.6%,#002244 50.4% 100%)">
+   <div style="position:absolute;inset:0;background:linear-gradient(105deg,#0000 0 49%,#c60c30 49% 51%,#0000 51%)"></div>
+   <div style="position:absolute;inset:0;background:radial-gradient(60% 80% at 25% 0,#3a6dff44,#0000),radial-gradient(60% 80% at 75% 0,#c60c3044,#0000)"></div>
+   <div style="position:absolute;left:0;right:0;top:12px;text-align:center"><span class="pill" style="background:#000a;color:var(--ye)">★ Week 8 · Prime time</span></div>
+   <div style="position:absolute;left:18px;bottom:16px"><div class="c" style="font-size:12px;color:#c9ced6;letter-spacing:1px">YOUR RUN</div><div class="d" style="font-size:44px">YOU</div><div class="c" style="font-size:14px;color:var(--li)">6-1 · OVR 91</div></div>
+   <div style="position:absolute;right:18px;bottom:16px;text-align:right"><div class="c" style="font-size:12px;color:#c9ced6;letter-spacing:1px">2007 · 16-0</div><div class="d" style="font-size:30px">NEW<br>ENGLAND</div><div class="c" style="font-size:14px;color:var(--li)">OFF 99 · DEF 84</div></div>
+   <div class="d" style="position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:22px;background:#000c;border:2px solid #ffffff44;border-radius:50%;width:44px;height:44px;display:grid;place-items:center">VS</div>
+  </div>
+  <div style="background:linear-gradient(180deg,#0e1730,#0a1124);padding:12px 16px 14px">
+   <div class="c" style="font-size:12px;color:var(--mu);letter-spacing:1px;text-align:center;margin-bottom:8px">TALE OF THE TAPE</div>
+   <div style="display:grid;grid-template-columns:30px 1fr 96px 1fr 30px;gap:6px;align-items:center;font:700 14px BC">
+    <span style="color:var(--gr)">87</span><div class="bar" style="direction:rtl"><i style="width:87%;background:var(--gr)"></i></div><span style="text-align:center;color:var(--li);font-size:12px">PASS BLOCK · RUSH</span><div class="bar"><i style="width:90%;background:var(--rd)"></i></div><span style="color:var(--rd)">90</span>
+    <span style="color:var(--gr)">84</span><div class="bar" style="direction:rtl"><i style="width:84%;background:var(--gr)"></i></div><span style="text-align:center;color:var(--li);font-size:12px">ROUTE · COVERAGE</span><div class="bar"><i style="width:80%;background:#c9ced6"></i></div><span>80</span>
+    <span style="color:var(--gr)">81</span><div class="bar" style="direction:rtl"><i style="width:81%;background:var(--gr)"></i></div><span style="text-align:center;color:var(--li);font-size:12px">RUN BLOCK · RUN D</span><div class="bar"><i style="width:58%;background:#c9ced6"></i></div><span>58</span>
+   </div>
+   <div style="display:flex;justify-content:space-around;margin-top:12px;text-align:center">
+    <div><div class="d" style="font-size:22px;color:var(--ye)">~2.78s</div><div class="c" style="font-size:11px;color:var(--mu)">POCKET</div></div>
+    <div><div class="d" style="font-size:22px;color:var(--gr)">+0.6</div><div class="c" style="font-size:11px;color:var(--mu)">SEPARATION</div></div>
+    <div><div class="d" style="font-size:22px;color:var(--gr)">~1.8 yd</div><div class="c" style="font-size:11px;color:var(--mu)">RUN LANES</div></div>
+   </div>
+  </div>
+ </div>
+ <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px;margin:14px 16px 0"><div class="btnS">⏩ SIM</div><div class="btnP">KICK OFF</div></div>
+ <div style="padding:16px 16px 0;display:flex;justify-content:space-between;align-items:baseline"><span class="d" style="font-size:20px">YOUR OFFENSE</span><span class="c" style="color:var(--mu);font-size:13px">tap for card</span></div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 16px">
+  <div class="glass" style="border-radius:14px;padding:8px 10px;display:flex;gap:10px;align-items:center;background:linear-gradient(110deg,#002c5f,#0e1730 70%)"><div class="ovr g90" style="width:36px;height:40px;font-size:19px">99</div><div style="min-width:0"><div class="c" style="font-size:11px;color:var(--cy)">QB · '06 IND</div><div class="d" style="font-size:18px;white-space:nowrap">P. MANNING</div></div></div>
+  <div class="glass" style="border-radius:14px;padding:8px 10px;display:flex;gap:10px;align-items:center;background:linear-gradient(110deg,#101820,#0e1730 70%)"><div class="ovr g90" style="width:36px;height:40px;font-size:19px">94</div><div style="min-width:0"><div class="c" style="font-size:11px;color:var(--cy)">RB · '14 PIT</div><div class="d" style="font-size:18px">L. BELL</div></div></div><div class="glass" style="border-radius:14px;padding:8px 10px;display:flex;gap:10px;align-items:center;background:linear-gradient(110deg,#002c5f,#0e1730 70%)"><div class="ovr g90" style="width:36px;height:40px;font-size:19px">99</div><div style="min-width:0"><div class="c" style="font-size:11px;color:var(--cy)">WR1 · '02 IND</div><div class="d" style="font-size:18px;white-space:nowrap">M. HARRISON</div></div></div><div class="glass" style="border-radius:14px;padding:8px 10px;display:flex;gap:10px;align-items:center;background:linear-gradient(110deg,#5a1414,#0e1730 70%)"><div class="ovr g80" style="width:36px;height:40px;font-size:19px">88</div><div style="min-width:0"><div class="c" style="font-size:11px;color:var(--cy)">WR2 · '16 WAS</div><div class="d" style="font-size:18px;white-space:nowrap">P. GARÇON</div></div></div><div class="glass" style="border-radius:14px;padding:8px 10px;display:flex;gap:10px;align-items:center;background:linear-gradient(110deg,#101820,#0e1730 70%)"><div class="ovr g90" style="width:36px;height:40px;font-size:19px">92</div><div style="min-width:0"><div class="c" style="font-size:11px;color:var(--cy)">TE · '12 PIT</div><div class="d" style="font-size:18px;white-space:nowrap">H. MILLER</div></div></div><div class="glass" style="border-radius:14px;padding:8px 10px;display:flex;gap:10px;align-items:center;background:linear-gradient(110deg,#002244,#0e1730 70%)"><div class="ovr g80" style="width:36px;height:40px;font-size:19px">86</div><div style="min-width:0"><div class="c" style="font-size:11px;color:var(--cy)">OL · '07 NE</div><div class="d" style="font-size:18px;white-space:nowrap">NE O-LINE</div></div></div>
+ </div>
+ <div class="tab"><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 11l9-7 9 7v9H3z"/></svg>Home</div><div class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><ellipse cx="12" cy="12" rx="9" ry="5.5" transform="rotate(-30 12 12)"/><path d="M9 12h6"/></svg>Run</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M12 13v5M8 20h8"/></svg>Legacy</div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Settings</div></div>
+</div></div>
+
+<!-- ============ GAME ============ -->
+<div class="wrap"><div class="lab">4 · GAME VIEW (C2, polished)</div><div class="ph" id="game"><canvas id="gc" width="780" height="1688" style="width:390px;height:844px"></canvas></div></div>
+
+<script>
+const NAVY='#0c1d4a',SIL='#c9ced6',NEB='#002244',NER='#c60c30';
+// ---------- hero stadium ----------
+(function(){const c=document.getElementById('heroC'),x=c.getContext('2d');x.scale(2,2);const W=390,H=450;
+ const sky=x.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#03060f');sky.addColorStop(.5,'#0a1740');sky.addColorStop(1,'#0b1a3a');x.fillStyle=sky;x.fillRect(0,0,W,H);
+ // light towers
+ [[38,40],[352,40]].forEach(([lx,ly])=>{const g=x.createRadialGradient(lx,ly,0,lx,ly,170);g.addColorStop(0,'#fff8e0');g.addColorStop(.08,'#ffe9a888');g.addColorStop(.4,'#3a6dff22');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.fillStyle='#1a2340';x.fillRect(lx-2,ly,4,140);for(let i=0;i<4;i++)for(let j=0;j<3;j++){x.fillStyle='#fffbe8';x.fillRect(lx-14+i*7,ly-8+j*5,5,3)}
+  x.globalAlpha=.08;x.fillStyle='#fff';x.beginPath();x.moveTo(lx,ly);x.lineTo(lx<200?380:10,H);x.lineTo(lx<200?150:240,H);x.fill();x.globalAlpha=1});
+ // crowd bowl
+ for(let row=0;row<26;row++){const y=150+row*5.2;for(let i=0;i<120;i++){const px=(i*3.3+(row%2)*1.6);const h=((i*73+row*31)%97)/97;x.fillStyle=h<.12?'#ff7a1a':h<.2?'#c60c30':h<.28?'#3fe0e8':h<.4?'#e8e2d2':h<.65?'#2b3a66':'#18213f';x.globalAlpha=.55+row*.012;x.fillRect(px,y,2.2,2.6)}}
+ x.globalAlpha=1;
+ // field
+ const H0=275,P=(fx,fy)=>{const t=fy/40,y=H-(H-H0)*(1-1/(1+t*1.4))*1.3;const w=520-300*(H-y)/(H-H0);return[195+(fx-26.65)/53.3*w,y]};
+ x.beginPath();[[0,0],[53.3,0],[53.3,60],[0,60]].forEach((p,i)=>{const q=P(...p);i?x.lineTo(...q):x.moveTo(...q)});x.closePath();const fg=x.createLinearGradient(0,H0,0,H);fg.addColorStop(0,'#1b5e33');fg.addColorStop(1,'#2e9a52');x.fillStyle=fg;x.fill();
+ for(let yd=0;yd<60;yd+=5){x.strokeStyle=yd%10?'#ffffff30':'#ffffff70';x.lineWidth=yd%10?1:1.6;x.beginPath();x.moveTo(...P(0,yd));x.lineTo(...P(53.3,yd));x.stroke()}
+ x.fillStyle='#ffffff14';x.fillRect(0,H0-2,W,2);
+})();
+// ---------- player figure (polished) ----------
+function fig(x,px,py,s,body,helm,trim,num,run,facing){
+ x.save();x.translate(px,py);x.scale(s,s);
+ x.fillStyle='#0007';x.beginPath();x.ellipse(0,1,12,4,0,0,7);x.fill();
+ // legs (run cycle)
+ const a=run||0;x.fillStyle='#e8e8e8';x.strokeStyle='#111';x.lineWidth=0;
+ x.save();x.translate(-3.5,-11);x.rotate(a);x.fillStyle=trim==='#fff'?'#ddd':'#f0f0f0';x.beginPath();x.roundRect(-3,0,6,9,2);x.fill();x.fillStyle='#111';x.fillRect(-3,8,6,3);x.restore();
+ x.save();x.translate(3.5,-11);x.rotate(-a);x.fillStyle='#f0f0f0';x.beginPath();x.roundRect(-3,0,6,9,2);x.fill();x.fillStyle='#111';x.fillRect(-3,8,6,3);x.restore();
+ // torso with shoulder pads
+ const g=x.createLinearGradient(-10,-30,10,-10);g.addColorStop(0,body);g.addColorStop(1,shade(body,-35));x.fillStyle=g;
+ x.beginPath();x.moveTo(-11,-27);x.quadraticCurveTo(0,-33,11,-27);x.lineTo(8,-11);x.lineTo(-8,-11);x.closePath();x.fill();
+ x.fillStyle=trim;x.fillRect(-11,-26,3,4);x.fillRect(8,-26,3,4);
+ if(num){x.fillStyle=trim;x.font='800 italic 9px BC';x.textAlign='center';x.fillText(num,0,-15);}
+ // arms
+ x.fillStyle=body;x.beginPath();x.roundRect(-13,-26,4,11,2);x.fill();x.beginPath();x.roundRect(9,-26,4,11,2);x.fill();
+ // helmet
+ const hg=x.createRadialGradient(-2,-38,1,0,-35,8);hg.addColorStop(0,shade(helm,50));hg.addColorStop(1,helm);x.fillStyle=hg;x.beginPath();x.arc(0,-35,7.2,0,7);x.fill();
+ x.fillStyle=trim;x.fillRect(-1,-42,2,8);
+ x.strokeStyle='#d9d9d9';x.lineWidth=1.3;x.beginPath();facing>0?(x.moveTo(2,-36),x.lineTo(6,-36),x.moveTo(2,-33),x.lineTo(6,-33),x.moveTo(6,-37),x.lineTo(6,-31)):(x.moveTo(-6,-36),x.lineTo(-2,-36),x.moveTo(-6,-33),x.lineTo(-2,-33),x.moveTo(-6,-37),x.lineTo(-6,-31));x.stroke();
+ x.restore()}
+function shade(h,a){const n=parseInt(h.slice(1),16);let r=(n>>16)+a,g=(n>>8&255)+a,b=(n&255)+a;const c=v=>Math.max(0,Math.min(255,v));return'#'+((1<<24)+(c(r)<<16)+(c(g)<<8)+c(b)).toString(16).slice(1)}
+// trading card art
+function cardArt(id,body,helm,trim){const c=document.getElementById(id),x=c.getContext('2d');x.scale(2,2);
+ const g=x.createRadialGradient(150,70,0,150,70,140);g.addColorStop(0,'#3a7bd5aa');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,226,190);
+ for(let i=0;i<9;i++){x.strokeStyle='#ffffff10';x.lineWidth=10;x.beginPath();x.moveTo(-40+i*36,190);x.lineTo(60+i*36,0);x.stroke()}
+ const g2=x.createRadialGradient(150,120,0,150,120,80);g2.addColorStop(0,'#ffffff30');g2.addColorStop(1,'#0000');x.fillStyle=g2;x.fillRect(0,0,226,190);fig(x,148,176,3.1,body,helm,trim,'88',0.35,1)}
+cardArt('card1','#002c5f','#f2f4f8','#ffffff');cardArt('card2','#002c5f','#f2f4f8','#ffffff');
+// ---------- game view ----------
+(function(){const c=document.getElementById('gc'),x=c.getContext('2d');x.scale(2,2);const W=390,H=844;
+ const bg=x.createLinearGradient(0,0,0,300);bg.addColorStop(0,'#02040b');bg.addColorStop(1,'#0a1740');x.fillStyle=bg;x.fillRect(0,0,W,H);
+ // crowd + lights
+ for(let row=0;row<30;row++){const y=96+row*4.4;for(let i=0;i<140;i++){const h=((i*53+row*29)%97)/97;x.fillStyle=h<.15?NER:h<.25?'#e8e2d2':h<.35?'#3fe0e8':h<.6?'#2b3a66':'#141c36';x.globalAlpha=.45+row*.015;x.fillRect(i*2.8+(row%2),y,2,2.4)}}x.globalAlpha=1;
+ [60,330].forEach(lx=>{const g=x.createRadialGradient(lx,90,0,lx,90,150);g.addColorStop(0,'#fff6d888');g.addColorStop(.3,'#3a6dff22');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,W,400)});
+ const H0=230,B=870,P=(fx,fy)=>{fy+=8;const t=fy/32;const y=B-(B-H0)*(1-1/(1+t*.9))*1.75;const w=W*1.436-W*.846*(B-y)/(B-H0);return[195+(fx-26.65)/53.3*w,y]};
+ x.beginPath();[[0,-12],[53.3,-12],[53.3,46],[0,46]].forEach((p,i)=>{const q=P(...p);i?x.lineTo(...q):x.moveTo(...q)});x.closePath();
+ const fg=x.createLinearGradient(0,H0,0,B);fg.addColorStop(0,'#1a5a31');fg.addColorStop(1,'#2e9a52');x.fillStyle=fg;x.fill();
+ // mowing stripes
+ for(let yd=-10;yd<46;yd+=5){if(((yd+10)/5)%2)continue;x.beginPath();[[0,yd],[53.3,yd],[53.3,yd+5],[0,yd+5]].forEach((p,i)=>{const q=P(...p);i?x.lineTo(...q):x.moveTo(...q)});x.fillStyle='#ffffff09';x.fill()}
+ for(let yd=-10;yd<=45;yd+=5){x.strokeStyle=yd%10?'#ffffff40':'#ffffff90';x.lineWidth=yd%10?1:2;x.beginPath();x.moveTo(...P(0,yd));x.lineTo(...P(53.3,yd));x.stroke()}
+ for(let yd=-9;yd<45;yd++){if(yd%5===0)continue;[23.6,29.7].forEach(h=>{const a=P(h-.4,yd),b=P(h+.4,yd);x.strokeStyle='#ffffff40';x.lineWidth=1;x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke()})}
+ x.fillStyle='#ffffff70';x.font='800 italic 22px BC';x.textAlign='center';[[0,'4 0'],[10,'3 0'],[20,'2 0']].forEach(([yd,n])=>{const[a,b]=P(4,yd),[c2]=P(49.3,yd);x.fillText(n,a,b-3);x.fillText(n,c2,b-3)});
+ const los=3,ltg=10;x.shadowColor='#4aa3ff';x.shadowBlur=8;x.strokeStyle='#4aa3ff';x.lineWidth=3;x.beginPath();x.moveTo(...P(0,los));x.lineTo(...P(53.3,los));x.stroke();x.shadowColor='#ffd23f';x.strokeStyle='#ffd23f';x.beginPath();x.moveTo(...P(0,ltg));x.lineTo(...P(53.3,ltg));x.stroke();x.shadowBlur=0;
+ // pocket shield
+ x.fillStyle='#4aa3ff1c';x.strokeStyle='#4aa3ff88';x.lineWidth=2;x.beginPath();[[20,3.6],[33.3,3.6],[30.5,-3.6],[22.8,-3.6]].map(p=>P(...p)).forEach((p,i)=>i?x.lineTo(...p):x.moveTo(...p));x.closePath();x.fill();x.stroke();
+ const sc=py=>(0.75+0.95*(py-H0)/(B-H0))*1.05;
+ const put=(fx,fy,b,h,t,num,run,dir)=>{const[px,py]=P(fx,fy);fig(x,px,py,sc(py),b,h,t,num,run,dir||1)};
+ const D=[];const _w='#eef1f6';
+ // defense (NE)
+ [[22.5,4.8],[25.4,4.2],[28.2,4.2],[31,4.9]].forEach(p=>D.push([...p,'#eef1f6','#c0c5cc',NEB,'',.3]));
+ D.push([14,12,'#eef1f6','#c0c5cc',NEB,'',.4]);D.push([27,9.5,'#eef1f6','#c0c5cc',NEB,'',.2]);D.push([39,11,'#eef1f6','#c0c5cc',NEB,'',.4]);
+ D.push([9.6,26.8,'#eef1f6','#c0c5cc',NEB,'',.5]);D.push([46,22,'#eef1f6','#c0c5cc',NEB,'',.4]);D.push([20,34,'#eef1f6','#c0c5cc',NEB,'',.3]);D.push([35,33,'#eef1f6','#c0c5cc',NEB,'',.3]);
+ const O=[];[[22.5,2.4],[24.6,2.1],[26.65,2],[28.7,2.1],[30.8,2.4]].forEach(p=>O.push([...p,NAVY,SIL,'#fff','',.05]));
+ O.push([26.65,-3,NAVY,SIL,'#fff','QB',0]);O.push([29.5,-1.5,NAVY,SIL,'#fff','RB',.2]);O.push([8,26,NAVY,SIL,'#fff','WR',.45]);O.push([44,19,NAVY,SIL,'#fff','WR',.45]);O.push([34,9,NAVY,SIL,'#fff','TE',.4]);O.push([16,14,NAVY,SIL,'#fff','FX',.45]);
+ [...D,...O].sort((a,b)=>b[1]-a[1]).forEach(p=>put(p[0],p[1],p[2],p[3],p[4],p[5],p[6]));
+ // motion trail behind WR
+ const [wx,wy]=P(8,26);x.strokeStyle='#ffffff30';x.lineWidth=6;x.lineCap='round';x.beginPath();x.moveTo(wx-4,wy+40);x.lineTo(wx,wy+4);x.stroke();
+ // separation ring + throw arc + ball
+ x.strokeStyle='#5cf28a';x.lineWidth=3;x.shadowColor='#5cf28a';x.shadowBlur=14;x.beginPath();x.ellipse(wx,wy-2,22,8,0,0,7);x.stroke();x.shadowBlur=0;
+ const[qx,qy]=P(26.65,-3);x.setLineDash([6,6]);x.strokeStyle='#ffffffcc';x.lineWidth=2;x.beginPath();x.moveTo(qx,qy-44);x.quadraticCurveTo((qx+wx)/2,wy-120,wx+6,wy-36);x.stroke();x.setLineDash([]);
+ const bx=(qx+wx)/2+40,by=wy-40;x.save();x.translate(bx,by);x.rotate(-.6);x.fillStyle='#8b4a1d';x.beginPath();x.ellipse(0,0,8,5,0,0,7);x.fill();x.strokeStyle='#fff';x.lineWidth=1.2;x.beginPath();x.moveTo(-3,0);x.lineTo(3,0);x.stroke();x.restore();
+ // chip
+ const chip=(cx,cy,w,t1,t2,col)=>{x.fillStyle='#08112ae8';x.strokeStyle=col;x.lineWidth=1.5;x.beginPath();x.roundRect(cx,cy,w,44,11);x.fill();x.stroke();x.fillStyle=col;x.font='800 italic 19px BC';x.textAlign='left';x.fillText(t1,cx+11,cy+20);x.fillStyle='#c3cee8';x.font='600 11px B';x.fillText(t2,cx+11,cy+35)};
+ chip(wx+30,wy-70,176,'2.6 YD OPEN','Harrison route 84 vs cov 80','#5cf28a');
+ // scorebug
+ x.fillStyle='#000a';x.beginPath();x.roundRect(8,42,374,70,14);x.fill();
+ const sg=(xx,w,c1,c2,label,score,poss)=>{const g=x.createLinearGradient(xx,0,xx+w,0);g.addColorStop(0,c1);g.addColorStop(1,shade(c1,-20));x.fillStyle=g;x.fillRect(xx,46,w,30);x.fillStyle=c2;x.fillRect(xx,76,w,3);x.fillStyle='#fff';x.font='800 italic 20px BC';x.textAlign='left';x.fillText(label,xx+8,68);x.textAlign='right';x.font='800 italic 24px BC';x.fillText(score,xx+w-8,70);if(poss){x.fillStyle='#ffd23f';x.beginPath();x.arc(xx+w-40,61,3.5,0,7);x.fill()}};
+ x.save();x.beginPath();x.roundRect(12,46,366,62,10);x.clip();
+ sg(12,118,NAVY,SIL,'YOU','17',1);sg(132,118,NEB,NER,"'07 NE",'14',0);
+ x.fillStyle='#0d1636';x.fillRect(252,46,126,33);x.fillStyle='#3fe0e8';x.font='800 italic 21px BC';x.textAlign='center';x.fillText('3RD & 7',315,70);
+ x.fillStyle='#070c1d';x.fillRect(12,79,366,29);x.fillStyle='#c3cee8';x.font='700 14px BC';x.textAlign='left';x.fillText('Q3  ·  4:12',22,99);x.fillText('OPP 37',112,99);
+ x.fillStyle='#5cf28a';x.textAlign='right';x.font='800 italic 18px BC';x.fillText('71%',368,100);x.fillStyle='#8fa0c2';x.font='700 12px BC';x.fillText('CATCH ODDS',333,99);x.restore();
+ x.strokeStyle='#ff7a1a';x.lineWidth=2;x.beginPath();x.roundRect(10,44,370,66,12);x.stroke();
+ // control chips
+ [['1x',1],['2x',0],['3x',0],['▸▸',0],['≡',0]].forEach(([t,on],i)=>{const xx=180+i*40;x.fillStyle=on?'#3fe0e8':'#0b1430cc';x.strokeStyle='#ffffff26';x.beginPath();x.roundRect(xx,120,34,30,9);x.fill();x.stroke();x.fillStyle=on?'#04121a':'#fff';x.font='800 italic 14px BC';x.textAlign='center';x.fillText(t,xx+17,140)});
+ // HUD
+ const y0=H-150;const hg=x.createLinearGradient(0,y0,0,y0+120);hg.addColorStop(0,'#16244aee');hg.addColorStop(1,'#0a1228f2');x.fillStyle=hg;x.beginPath();x.roundRect(10,y0,370,118,20);x.fill();x.strokeStyle='#ffffff1f';x.lineWidth=1;x.stroke();
+ const cx2=66,cy2=y0+59;x.lineWidth=10;x.strokeStyle='#ffffff18';x.beginPath();x.arc(cx2,cy2,38,0,7);x.stroke();
+ const gr=x.createLinearGradient(30,cy2-38,100,cy2+38);gr.addColorStop(0,'#5cf28a');gr.addColorStop(1,'#ffd23f');x.strokeStyle=gr;x.lineCap='round';x.beginPath();x.arc(cx2,cy2,38,-Math.PI/2,-Math.PI/2+2*Math.PI*2.31/4);x.stroke();x.lineCap='butt';
+ const na=-Math.PI/2+2*Math.PI*3.1/4;x.strokeStyle='#ff5a5a';x.lineWidth=3;x.beginPath();x.moveTo(cx2+29*Math.cos(na),cy2+29*Math.sin(na));x.lineTo(cx2+47*Math.cos(na),cy2+47*Math.sin(na));x.stroke();
+ x.fillStyle='#fff';x.font='800 italic 22px BC';x.textAlign='center';x.fillText('2.31s',cx2,cy2+8);
+ x.textAlign='left';x.fillStyle='#fff';x.font='800 italic 19px BC';x.fillText('POCKET CLOCK',122,y0+30);
+ x.fillStyle='#c3cee8';x.font='600 13px B';x.fillText('Deep pass needs 3.1s · you get 2.84s',122,y0+52);
+ x.fillStyle='#ffd23f';x.font='700 13px B';x.fillText('▼ Pass block 87 vs NE rush 90',122,y0+74);
+ x.fillStyle='#8fa0c2';x.font='600 13px B';x.fillText('Pressure in 0.5s → get it out',122,y0+96);
+ // ticker
+ x.fillStyle='#0b1430d0';x.beginPath();x.roundRect(10,y0-38,250,28,9);x.fill();x.fillStyle='#c3cee8';x.font='600 12px B';x.fillText('Last: James 7-yd run · 1.9-yd lane',22,y0-19);
+})();
+</script></body></html>
