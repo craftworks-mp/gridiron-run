@@ -481,10 +481,10 @@ const shortNm=p=>p.pos==='OL'?p.fk+' O-LINE':(()=>{const[f,l]=nmSplit(p);return(
 function tcard(p,i,extra){const c=TEAMC[p.fk]||YOU,[fn,ln]=nmSplit(p),A=E.ATTRS[p.pos]||[];
   if(p.hid)return`<button class="tcard myst ${extra||''}" data-i="${i}" style="--c0:${c[0]};--c1:${shade(c[0],30)};--tt:${lum(c[1])>70?c[1]:'#c9ced6'}" aria-label="${esc(p.name)}, ${p.pos}, ratings hidden"><div class="in">
    <canvas width="452" height="380" data-art="${i}"></canvas>
-   <div class="tl"><div class="ovr" style="font-size:26px">?</div><div class="c">${p.pos}</div></div>
-   <div class="tr"><div class="d" style="font-size:22px">'??</div><div class="c" style="font-size:11px;letter-spacing:1px">${esc(p.fk)}</div></div>
+   <div class="tl">${p.scout?`<div class="ovr ${ovc(p.ovr)}">${p.ovr}</div>`:'<div class="ovr" style="font-size:26px">?</div>'}<div class="c">${p.pos}</div></div>
+   <div class="tr"><div class="d" style="font-size:22px">${yy(p.season)}</div><div class="c" style="font-size:11px;letter-spacing:1px">${esc(p.fk)}</div></div>
    <div class="bot"><div class="d fn">${esc(fn)}</div><div class="d ln">${esc(ln)}</div>
-    <div class="mq">${p.scout?`<b>SCOUTED: OVR ${esc(p.scout)}</b>`:''}Season, tier and ratings stay hidden until you draft him.</div></div><div class="sheen"></div></div></button>`;
+    <div class="mq">${p.scout?`<b>SCOUTED: ${p.ovr} OVR</b>Tier and abilities flip into view when you draft him.`:'Ratings and tier stay hidden until you draft him.'}</div></div><div class="sheen"></div></div></button>`;
   return`<button class="tcard ${p.tier?'t-'+p.tier:''} ${extra||''}" data-i="${i}" style="--c0:${c[0]};--c1:${shade(c[0],30)};--tt:${lum(c[1])>70?c[1]:'#c9ced6'}" aria-label="${esc(p.name)}, ${p.pos}, ${p.ovr} overall"><div class="in">
    <canvas width="452" height="380" data-art="${i}"></canvas>
    <div class="tl"><div class="ovr ${ovc(p.ovr)}" data-n="${p.ovr}">${p.ovr}</div><div class="c">${p.pos}</div></div>
@@ -602,7 +602,7 @@ function draft(landed){
   $('#dInfo').innerHTML=`↻ ${r.respins} re-spin${r.respins===1?'':'s'}`;
   if(!r.spin){$('#draft').style.setProperty('--tc','#1a2a55');$('#slots').innerHTML=slotsHTML(openSlots()[0]);reelSet($('#rEra'),'?');reelSet($('#rFr'),'SPIN');$('#rFrC').style.background='';
     $('#fits').textContent='';$('#filt').innerHTML='';$('#dots').innerHTML='';
-    $('#pool').innerHTML=`<div class="empty" style="width:100%"><div><div class="d" style="font-size:26px;color:#fff">SPIN FOR A TEAM + ERA</div><p class="sm" style="margin-top:8px">Each player shows once. His season, tier (Pro Bowl, All-Pro, rare Legend, each with abilities) and ratings are hidden until you draft him, so know your football.</p></div></div>`;
+    $('#pool').innerHTML=`<div class="empty" style="width:100%"><div><div class="d" style="font-size:26px;color:#fff">SPIN FOR A TEAM + ERA</div><p class="sm" style="margin-top:8px">Each player shows once. You see his name and season; his ratings and tier (Pro Bowl, All-Pro, rare Legend, each with abilities) stay hidden until you draft him. Know your football, or spend a Scout to see every rating on the spin.</p></div></div>`;
     $('#spinBtns').innerHTML=`<button class="btn ghost" id="dHome">Home</button><button class="btn pri" id="sp">SPIN</button>`;$('#sp').onclick=doSpin;$('#dHome').onclick=()=>{Snd.tap();home()};return}
   const c=TEAMC[r.spin.fk]||YOU;$('#draft').style.setProperty('--tc',c[0]);
   if(!spinning){reelSet($('#rEra'),r.spin.era);reelSet($('#rFr'),r.spin.city)}
@@ -615,9 +615,9 @@ function draft(landed){
   if(selI<0)selI=0;selI=Math.min(selI,Math.max(0,shown.length-1));
   $('#pool').innerHTML=shown.map((p,i)=>tcard(p,i,landed?'land':'')).join('')||'<div class="empty" style="width:100%"><p>No one here fits your open slots. Use a re-spin.</p></div>';
   if(landed)$$('#pool .tcard').forEach((el,i)=>el.style.animationDelay=Math.min(i,6)*60+'ms');
-  const sc=SAVE.legacy.scout||0;
-  $('#spinBtns').innerHTML=`<button class="btn ghost" id="rs" ${r.respins?'':'disabled'}>↻ RE-SPIN</button>${sc?`<button class="btn ghost" id="sct">🔍 SCOUT (${sc})</button>`:''}<button class="btn pri" id="dp">DRAFT</button>`;
-  if(sc)$('#sct').onclick=()=>{const p=shown[selI];if(!p||p.scout||!SAVE.legacy.scout)return;Snd.tap();const lo=Math.floor(p.ovr/10)*10;p.scout=lo+'-'+(lo+9);SAVE.legacy.scout--;save();draft()};
+  const sc=SAVE.legacy.scout||0,scd=r.spin.cards&&r.spin.cards.some(p=>p.scout);
+  $('#spinBtns').innerHTML=`<button class="btn ghost" id="rs" ${r.respins?'':'disabled'}>↻ RE-SPIN</button>${sc&&!scd?`<button class="btn ghost" id="sct">🔍 SCOUT (${sc})</button>`:''}<button class="btn pri" id="dp">DRAFT</button>`;
+  if(sc&&!scd)$('#sct').onclick=()=>{if(!SAVE.legacy.scout)return;Snd.tap();spinCards().forEach(p=>p.scout=1);SAVE.legacy.scout--;save();draft()};
   $('#rs').onclick=()=>{if(!r.respins||spinning)return;r.respins--;r.spin=null;save();doSpin()};
   $('#dp').onclick=()=>{const p=shown[selI];if(p)pickP(p)};
   const pool=$('#pool'),cards=$$('#pool .tcard');

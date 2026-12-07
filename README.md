@@ -19,9 +19,9 @@ Nick's NFL run-based draft sim (inspired by 82-0). Spin a Team + Era, draft a 7-
 - Build C (12/07): draft + balance overhaul after Nick's first phone test (every team ended up 95-99s).
   - Ratings use a Madden-style scale: anything above 70 is squeezed (x0.75), so an average starter is ~72-76, a Pro Bowl season ~84, true elite 88-92. A 99 never comes from the draft alone.
   - Each spin shows every real contributor of that franchise-decade once (2 QB, 4 RB, 5 WR, 3 TE, 1 O-Line), picked by tenure, not rating. Each card has hidden rolls for which of his seasons there and its tier.
-  - Blind draft: cards show only name, position and team. Season, tier and ratings flip into view after you draft.
+  - Blind draft (82-0 style): cards show name, position, team and season. Ratings and tier flip into view after you draft.
   - Tiers are abilities now, not rating boosts. Pro Bowl (70+ season) = 1 ability, All-Pro (78+) = 2, Legend (82+, 3%) = 2 at 1.5x strength. Abilities fire in their situations (Clutch, Deep Ball, Escape Artist, Workhorse, Red Zone Threat, Pass-Pro Wall...) with a callout on the play.
-  - Scout tokens: +1 per playoff win, banked across runs (max 5). One token shows a card's OVR range before you draft.
+  - Scout tokens: +1 per playoff win, banked across runs (max 5). One token shows every card's OVR on that spin (tier stays hidden).
   - Balance (`node tools/draft_sim.js 200 pro`, 200 runs): a drafter with no knowledge averages 6.59 wins (12.5% playoffs, 1.0% titles); a fan who knows each player's average there gets 8.40 (33.5%, 2.0%); seeing every hidden card (what v1 allowed) gets 9.97 (57.5%, 7.5%). Pro opponents +3 (all difficulties shifted the same); playoff opponents eased so a title is winnable.
 - Next: Nick tests Build C on his phone; then Build D (2-min games, coach calls + Defense Cards replace reads, real formations and blocking).
 - v2 after that: Defense Cards, scouting reports, Legacy shop + prestige.
