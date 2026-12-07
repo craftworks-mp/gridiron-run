@@ -216,7 +216,7 @@
           st.q = g.q; st.clock = g.clock; st.lead = lead(mine);
           let forced = null;
           if (st.down === 4) {
-            const fgDist = 100 - st.yl + 17, pK = kickP(fgDist), late4 = st.q >= 4 && st.lead < 0 && g.clock < 300;
+            const fgDist = 100 - st.yl + 17, pK = clamp(kickP(fgDist) + (mine ? opts.kickAdj || 0 : 0), 0.3, 0.995), late4 = st.q >= 4 && st.lead < 0 && g.clock < 300;
             const aiGo = (st.togo <= 1 && st.yl > 45) || late4 || (st.togo <= 3 && st.yl >= 60 && st.yl < 70);
             let dec = aiGo ? 'go' : fgDist <= 56 ? 'fg' : 'punt';
             if (mine && !auto && (late4 || (st.yl >= 40 && st.togo <= 2) || (st.yl >= 55 && st.togo <= 5) || (st.yl >= 60 && fgDist <= 60))) {
@@ -227,14 +227,15 @@
               dec = yield* coach('fourth', o, dec, { st: Object.assign({}, st) }); if (dec === 'go') forced = bg.call;
             }
             if (dec === 'fg') { const ok = R() < pK; g.clock -= 5; result = ok ? 'FG' : 'missed FG'; if (ok) { mine ? g.me += 3 : g.them += 3; } yield { kind: 'kick', mine, dist: fgDist, ok, g: snap(g) }; break; }
-            if (dec === 'punt') { const net = Math.round(clamp(40 + gauss(R) * 6, 25, 60)); yl = clamp(100 - (st.yl + net), 5, 40); if (st.yl + net >= 100) yl = 20; g.clock -= 8; result = 'punt'; yield { kind: 'punt', mine, net, g: snap(g) }; g.poss = mine ? 'them' : 'me'; break; }
+            if (dec === 'punt') { const net = Math.round(clamp(40 + gauss(R) * 6 + (mine ? opts.puntAdj || 0 : 0), 25, 64)); yl = clamp(100 - (st.yl + net), 5, 40); if (st.yl + net >= 100) yl = 20; g.clock -= 8; result = 'punt'; yield { kind: 'punt', mine, net, g: snap(g) }; g.poss = mine ? 'them' : 'me'; break; }
           }
-          let call = forced || (mine ? autoCall(R, st, off, hurry ? 0.8 : undefined) : autoCall(R, st, off, hurry ? Math.max(0.8, opp.passRate) : opp.passRate, opp.deep));
+          let call = forced || (mine ? autoCall(R, st, off, hurry ? 0.8 : opts.myPass, opts.myDeep) : autoCall(R, st, off, hurry ? Math.max(0.8, opp.passRate) : opp.passRate, opp.deep));
           const ctx = { hurry };
           if (!mine && keyMoment(st) && hand.length) {
             const hint = sitHint(st, opp.passRate, opp.deep); let pc = null;
-            if (auto) { if ((st.down === 3 && st.togo >= 5) || st.yl >= 85 || (st.q >= 4 && st.clock <= 120)) { const b = hand.slice().sort((x, y) => cardFit(y, hint) - cardFit(x, hint))[0]; if (cardFit(b, hint) > 3) pc = b; } }
-            else pc = yield { kind: 'dcard', st: Object.assign({}, st), hint, hand: hand.slice(), fit: hand.map(id => +cardFit(id, hint).toFixed(1)), g: snap(g) };
+            const aiPick = () => { if ((st.down === 3 && st.togo >= 5) || st.yl >= 85 || (st.q >= 4 && st.clock <= 120)) { const b = hand.slice().sort((x, y) => cardFit(y, hint) - cardFit(x, hint))[0]; if (cardFit(b, hint) > 3) return b; } return null; };
+            if (auto) pc = aiPick();
+            else { pc = yield { kind: 'dcard', st: Object.assign({}, st), hint, hand: hand.slice(), fit: hand.map(id => +cardFit(id, hint).toFixed(1)), g: snap(g) }; if (pc === 'auto') pc = aiPick(); }
             if (pc && hand.includes(pc)) { hand.splice(hand.indexOf(pc), 1); ctx.card = pc; g.impact.cards++; }
           }
           const ev = resolvePlay(R, off, def, st, call, ctx); ev.kind = 'play'; ev.mine = mine; ev.team = mine ? 'You' : opp.short; ev.ctx = ctx; ev.hurry = hurry;
@@ -271,8 +272,8 @@
         // kickoff after a score: the trailing team can try an onside kick late
         if ((result === 'TD' || result === 'FG') && g.clock > 0) {
           const lk = lead(mine); const aiOn = g.q >= 4 && lk < 0 && lk >= -16 && g.clock <= 150; let ko = aiOn ? 'onside' : 'deep';
-          if (mine && !auto && g.q >= 4 && lk < 0 && g.clock <= 360) ko = yield* coach('kickoff', [{ id: 'onside', label: 'Onside kick', sub: '~14% to recover near midfield', odds: 0.14 }, { id: 'deep', label: 'Kick deep', sub: 'they start at their 25' }], ko, { lead: lk });
-          if (ko === 'onside') { const rec = R() < 0.14; g.poss = rec === mine ? 'me' : 'them'; yl = rec ? 46 : 56; g.clock -= 4; yield { kind: 'onside', mine, rec, g: snap(g) }; }
+          if (mine && !auto && g.q >= 4 && lk < 0 && g.clock <= 360) ko = yield* coach('kickoff', [{ id: 'onside', label: 'Onside kick', sub: `~${Math.round((opts.onsideP || 0.14) * 100)}% to recover near midfield`, odds: opts.onsideP || 0.14 }, { id: 'deep', label: 'Kick deep', sub: 'they start at their 25' }], ko, { lead: lk });
+          if (ko === 'onside') { const rec = R() < (mine ? opts.onsideP || 0.14 : 0.14); g.poss = rec === mine ? 'me' : 'them'; yl = rec ? 46 : 56; g.clock -= 4; yield { kind: 'onside', mine, rec, g: snap(g) }; }
         }
         if (result === 'clock' && g.q === 2) { g.clock = 0; }
       }
