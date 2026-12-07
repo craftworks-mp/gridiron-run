@@ -228,7 +228,40 @@
       return { slot, current: cur, player: p, cost: { slot: costSlot, ovrHit: tier === 'elite' ? 6 : 3, altRespin: 1 } };
     }
 
-    return { DATA, P, ERAS, SLOTS, DIFF, spin, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, resolvePlay, autoCall, rng, eraOf, allTS };
+    // ---------- special draft cards ----------
+    // One roll per spin: at most one card in the pool turns special. Odds per spin: Legend 1/24 (~1 per 3 drafts),
+    // All-Pro 1/12, Pro Bowl 1/8, archetype 1/8 (so ~1 in 4 spins shows a Pro Bowl or archetype). Tuned with tools/card_sim.js.
+    const ATTRS = { QB: ['acc', 'arm', 'iq', 'mob'], RB: ['burst', 'power', 'hands'], WR: ['route', 'hands', 'speed', 'yac'], TE: ['route', 'hands', 'speed', 'yac'], OL: ['pb', 'rb'] };
+    const ARCH = {
+      QB: [['Gunslinger', { arm: 8, iq: 2, acc: -3 }], ['Field General', { iq: 8, acc: 3, mob: -4 }], ['Dual Threat', { mob: 10, acc: -1, arm: -2 }]],
+      RB: [['Bruiser', { power: 8, hands: 1, burst: -2 }], ['Scat Back', { burst: 7, hands: 4, power: -4 }]],
+      WR: [['Deep Threat', { speed: 7, route: 3, hands: -3 }], ['Possession', { hands: 7, route: 4, speed: -4 }], ['YAC Monster', { yac: 8, speed: 3, route: -3 }]],
+      TE: [['Seam Stretcher', { speed: 6, route: 4, hands: -2 }], ['Safety Valve', { hands: 7, route: 3, speed: -3 }]],
+      OL: [['Pass-Pro Wall', { pb: 7, rb: -3 }], ['Road Graders', { rb: 8, pb: -3 }]] };
+    const LEG_SIG = { QB: ['acc', 'iq'], RB: ['burst', 'power'], WR: ['route', 'speed'], TE: ['route', 'hands'], OL: ['pb', 'rb'] };
+    const LEG_TOP = { QB: 84, OL: 80, RB: 93, WR: 89, TE: 91 };
+    const TIER_ODDS = [['legend', 1 / 24], ['allpro', 1 / 12], ['probowl', 1 / 8], ['arch', 1 / 8]];
+    const cardKey = p => p.pos + '|' + p.name + '|' + p.season;
+    function cardVariant(p, v) {
+      if (!v || !ATTRS[p.pos]) return p; const q = Object.assign({}, p), A = ATTRS[p.pos]; let d = 0;
+      const add = (k, x) => { const o = q[k]; q[k] = clamp(Math.round(o + x), 30, 99); d += q[k] - o; };
+      if (v.tier === 'probowl') A.forEach(k => add(k, 2));
+      else if (v.tier === 'allpro') A.forEach(k => add(k, 4));
+      else if (v.tier === 'arch') { const a = ARCH[p.pos][(v.arch || 0) % ARCH[p.pos].length]; Object.keys(a[1]).forEach(k => add(k, a[1][k])); q.arch = a[0]; }
+      else if (v.tier === 'legend') A.forEach(k => LEG_SIG[p.pos].includes(k) ? add(k, Math.max(0, LEG_TOP[p.pos] - q[k])) : add(k, 2));
+      else return p;
+      q.ovr = v.tier === 'legend' ? Math.min(99, Math.max(p.ovr + 4, 93)) : clamp(p.ovr + Math.round(d / A.length), 30, 99);
+      q.tier = v.tier; return q;
+    }
+    function rollSpecial(R, list) {
+      if (!list.length) return null; const u = R(); let tier = null, c = 0;
+      for (const [k, w] of TIER_ODDS) { c += w; if (u < c) { tier = k; break; } }
+      if (!tier) return null; const top = list.slice().sort((a, b) => b.ovr - a.ovr).slice(0, Math.max(1, Math.ceil(list.length * 0.6)));
+      const p = top[Math.floor(R() * top.length)];
+      return { key: cardKey(p), tier, arch: Math.floor(R() * 3) };
+    }
+
+    return { DATA, P, ERAS, SLOTS, DIFF, spin, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, resolvePlay, autoCall, rng, eraOf, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
   root.GridironEngine = Engine; root.gridRng = rng;
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
