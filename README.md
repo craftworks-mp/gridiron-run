@@ -27,3 +27,6 @@ Nick's NFL run-based draft sim (inspired by 82-0). Spin a Team + Era, draft a 7-
 - v2 after that: Defense Cards, scouting reports, Legacy shop + prestige.
 
 Saves live in the browser on each device; move them with Home → Save code.
+
+## Wrap log
+- 12/07 02:08 ET: Build C (PR #3) built and pushed; Builds D-G carded (20261207-side-gridiron-build-d..g, open for Nick's tap). Usage: 54 requests; top 3: instructions 60.1%, shell commands 15.7%, Nick's messages 10.0%. Lesson: Rating curves: the data grades each season against that year's players, so the top 10% always land near 90-99 no matter the era. Squeezing everything above 70 (Madden-style) keeps stars special without letting them run the table.
