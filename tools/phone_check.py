@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""One-command phone check for Gridiron Run.
+
+Serves the repo, opens it in a phone-sized Chromium and plays a seeded run end to end:
+shop perks + cosmetics, the draft (one spin screenshot), Training Camp, staff hire, one live
+game (answering every coach call and Defense Card), the rest of the season and playoffs as sims,
+the run-end screen, then the Legacy tab, shop, collection, a player page, NFL Stats and prestige.
+Prints page errors and a few counts; saves screenshots.
+
+  python3 tools/phone_check.py [--out DIR] [--quick] [--no-live]
+"""
+import argparse, functools, http.server, os, socket, sys, threading, time
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ap = argparse.ArgumentParser()
+ap.add_argument('--out', default='/tmp/gr-check')
+ap.add_argument('--quick', action='store_true', help='Quick Season run')
+ap.add_argument('--no-live', action='store_true', help='skip the live game (sims only)')
+A = ap.parse_args()
+os.makedirs(A.out, exist_ok=True)
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+
+def serve():
+    s = socket.socket(); s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]; s.close()
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(Quiet, directory=ROOT))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, port
+
+
+errors, shots, n = [], [], [0]
+
+
+def shot(pg, name):
+    n[0] += 1; f = os.path.join(A.out, f'{n[0]:02d}-{name}.png'); pg.screenshot(path=f); shots.append(f)
+
+
+def ev(pg, code):
+    """Run code inside the game's script block through its test hook (window.__gr), so it reaches SAVE, E, V and friends."""
+    r = pg.evaluate("c=>{try{return window.__gr(c)}catch(e){return{__err:String(e&&e.stack||e)}}}", "(()=>{" + code + "})()")
+    if isinstance(r, dict) and '__err' in r: raise RuntimeError(r['__err'][:500])
+    return r
+
+
+def ex(pg, expr): return ev(pg, "return (" + expr + ")")
+
+
+def wait(pg, expr, t=15):
+    t0 = time.time()
+    while time.time() - t0 < t:
+        if ex(pg, expr): return True
+        time.sleep(.15)
+    raise TimeoutError(expr)
+
+
+srv, port = serve()
+try:
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        ctx = b.new_context(viewport={'width': 412, 'height': 915}, device_scale_factor=2, is_mobile=True, has_touch=True, reduced_motion='reduce')
+        pg = ctx.new_page()
+        pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
+        pg.on('console', lambda m: m.type == 'error' and errors.append('console: ' + m.text))
+        pg.goto(f'http://127.0.0.1:{port}/index.html', wait_until='domcontentloaded')
+        pg.wait_for_selector('#home.on', timeout=60000); time.sleep(.3)
+        mode = 'quick' if A.quick else 'full'
+        ev(pg, "const L=SAVE.legacy;L.points=3000;Object.assign(L.perks,{camp:2,quick:1,fscout:1,respin:1});L.cos.own.push('field:retro','uni:rush');L.cos.field='retro';L.cos.uni='rush';applyCos();SAVE.speed=3;save();newRun('pro','" + mode + "')")
+        # draft: spin, pick the first fit until all 7 slots are full
+        first = True
+        for _ in range(40):
+            if ex(pg, "!openSlots().length"): break
+            ev(pg, "if(!SAVE.run.spin)doSpin()")
+            wait(pg, "!spinning")
+            if first: shot(pg, 'draft-pool'); first = False
+            last = ex(pg, "openSlots().length===1&&shown.length>0")
+            ok = ev(pg, "if(!shown.length){SAVE.run.spin=null;return false}pickP(shown[0]);return true")
+            if ok and last:
+                shot(pg, 'draft-reveal-last'); pg.click('#cmX'); break
+            if ok: ev(pg, "closeModal()")
+        pg.wait_for_selector('#modal.on #cpGo', timeout=5000)
+        pg.click('#mbox [data-s="QB"]'); shot(pg, 'training-camp'); pg.click('#cpGo')
+        pg.wait_for_selector('#hub.on'); shot(pg, 'hub-start')
+        if pg.query_selector('#frHire'):
+            pg.click('#frHire'); pg.click('#hireGo')
+        shot(pg, 'hub-staff')
+        games = 0
+        if not A.no_live:
+            pg.click('#play'); t0 = time.time(); mid = False
+            while time.time() - t0 < 300:
+                if ex(pg, "$('#fin').classList.contains('on')"): break
+                if ex(pg, "$('#prompt').classList.contains('on')"):
+                    ev(pg, "const b=[...$$('#prompt button')].find(x=>!x.disabled);b&&b.click()")
+                if not mid and time.time() - t0 > 8: shot(pg, 'game'); mid = True
+                time.sleep(.4)
+            else:
+                errors.append('live game did not finish in 300 s')
+            shot(pg, 'game-final'); games += 1
+            ev(pg, "V=null;hub()")
+        # the rest as sims (trade deadline: pass)
+        games += ev(pg, """const r=SAVE.run;let g=0,guard=0;while(r.phase!=='done'&&guard++<40){
+            if(r.phase==='season'){const bm=r.mode==='quick'?[3,6]:[6,12],need=bm.find(b=>b===r.res.length&&!r.moves[b]);if(need){r.moves[need]='pass';continue}}
+            if(r.phase==='po'&&!r.po.opp){const R=gridRng(r.seed+70000+r.po.round*977),o=E.playoffOpp(R,r.diff,r.po.round);r.po.opp={fk:o.ts.fk,s:o.ts.season}}
+            simHeadless();g++;if(r.res.length===8&&r.phase==='season'){r.secSeen=9;hub()}}save();return g""")
+        ev(pg, "SAVE.run.secSeen=9;hub()"); shot(pg, 'hub-season-over')
+        ev(pg, "runEnd()"); shot(pg, 'run-end')
+        ev(pg, "$('#mbox').scrollTop=9999"); shot(pg, 'run-end-bottom')
+        ev(pg, "closeModal();const r=SAVE.run;SAVE.run=null;save();window.__last=r;legacy()"); shot(pg, 'legacy')
+        ev(pg, "shop()"); shot(pg, 'shop')
+        ev(pg, "collection()"); shot(pg, 'collection')
+        # player page, with the top player bumped to Legendary to see the deluxe frame
+        ev(pg, "const id=Object.keys(SAVE.pl)[0];SAVE.pl[id].mt=6;SAVE.pl[id].mp=320;playerModal(id)"); shot(pg, 'player-page-legendary')
+        ev(pg, "const ids=Object.keys(SAVE.pl);if(ids[1]){SAVE.pl[ids[1]].mt=4;SAVE.pl[ids[1]].mp=130;playerModal(ids[1])}"); shot(pg, 'player-page-platinum')
+        ev(pg, "closeModal();statsScr()"); shot(pg, 'stats-run')
+        ev(pg, "stMode='car';statsScr()"); shot(pg, 'stats-career')
+        ev(pg, "SAVE.legacy.tsp=1;prestigeModal()"); shot(pg, 'prestige')
+        info = ev(pg, """const r=window.__last,M=r.meta||{};return{record:recStr(r),result:r.result,banked:r.banked,goals:(M.goals||[]).map(g=>g.lab+' '+(g.done?'OK':'no')),awards:(M.awards||[]).length,
+            mastery:(M.mast||[]).map(x=>x.s+(x.d>=0?' +':' ')+x.d).join(', '),col:Object.keys(SAVE.col).length,pl:Object.keys(SAVE.pl).length,camp:JSON.stringify(r.camp||{})}""")
+        b.close()
+finally:
+    srv.shutdown()
+print('games', games, '| record', info['record'], '|', info['result'], '| LP', info['banked'], '| camp', info['camp'])
+print('goals:', '; '.join(info['goals']) or '-', '| awards', info['awards'], '| collection', info['col'], '| players', info['pl'])
+print('mastery:', info['mastery'])
+print('screenshots:', len(shots), 'in', A.out)
+print('errors:', len(errors)); [print('  ' + e[:300]) for e in errors[:20]]
+sys.exit(1 if errors else 0)
