@@ -1,0 +1,34 @@
+name: Pull PFR seasons
+# One-time pull of 1960-98 season pages (tools/pull_pfr.py) into data/pfr/, committed back to this branch.
+# Runs on a push to pull-pfr that touches the puller; resumes where it stopped if run again.
+on:
+  push:
+    branches: [pull-pfr]
+    paths: [tools/pull_pfr.py, .github/workflows/pfr.yml]
+permissions:
+  contents: write
+concurrency:
+  group: pfr
+  cancel-in-progress: false
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install lxml
+        timeout-minutes: 3
+        run: pip install -q lxml
+      - name: Pull
+        timeout-minutes: 50
+        run: python3 -u tools/pull_pfr.py 1960 1998
+      - name: Commit
+        if: always()
+        timeout-minutes: 3
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add data/pfr
+          git diff --cached --quiet && exit 0
+          git commit -qm "data/pfr: PFR season pages $(ls data/pfr | wc -l) files"
+          for i in 1 2 3 4; do git pull --rebase --autostash -q && git push -q && exit 0; sleep $((i * 10)); done; exit 1
