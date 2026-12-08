@@ -1,7 +1,7 @@
 // Offline cache. Serves the cached copy right away and refreshes it in the background.
 // A new version takes over right away (code is network-first, so nothing stale can mix in); the
 // page also stamps each code file (?v=) and reloads once if they don't match. Bump VERSION when the file list changes.
-const VERSION = 'gr-v13';
+const VERSION = 'gr-v14';
 const FONTS = ['barlow-condensed-latin-600-normal', 'barlow-condensed-latin-700-normal', 'barlow-condensed-latin-800-normal',
   'barlow-condensed-latin-700-italic', 'barlow-condensed-latin-800-italic', 'barlow-latin-500-normal', 'barlow-latin-600-normal', 'barlow-latin-700-normal']
   .map(f => 'fonts/' + f + '.woff2');

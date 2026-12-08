@@ -1,0 +1,105 @@
+"""Frame strips of chosen play outcomes, for checking animations without a phone.
+
+python3 tools/anim_strip.py [--out DIR] [--how overthrow,drop,...]
+Starts a run, plays the first live game, forces the next passes to each outcome in --how,
+freezes the clock and shoots 6 frames around the throw and the catch point, one strip PNG per outcome.
+Outcomes: overthrow, underthrow, drop, breakup, batted, throwaway, complete, sack, run.
+"""
+import argparse, functools, http.server, os, socket, subprocess, sys, tempfile, threading, time
+from playwright.sync_api import sync_playwright
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ap = argparse.ArgumentParser()
+ap.add_argument('--out', default='/tmp/gr-strips')
+ap.add_argument('--how', default='overthrow,underthrow,drop,breakup,batted,throwaway,complete')
+A = ap.parse_args()
+os.makedirs(A.out, exist_ok=True)
+SITE = tempfile.mkdtemp(prefix='gr-site-')
+subprocess.run(['sh', os.path.join(ROOT, 'tools', 'stage_site.sh'), SITE], check=True)
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+
+
+s = socket.socket(); s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]; s.close()
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(Quiet, directory=SITE))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+errors = []
+
+
+def ev(pg, code):
+    r = pg.evaluate("c=>{try{return window.__gr(c)}catch(e){return{__err:String(e&&e.stack||e)}}}", "(()=>{" + code + "})()")
+    if isinstance(r, dict) and '__err' in r: raise RuntimeError(r['__err'][:500])
+    return r
+
+
+def ex(pg, expr): return ev(pg, "return (" + expr + ")")
+
+
+def wait(pg, expr, t=20):
+    t0 = time.time()
+    while time.time() - t0 < t:
+        if ex(pg, expr): return True
+        time.sleep(.1)
+    raise TimeoutError(expr)
+
+
+# forces the next play of yours into one outcome; the engine's own numbers stay, only the result changes
+FORCE = r"""
+if(!window.__ba0){window.__ba0=buildAnim;buildAnim=function(e){const f=window.__force;if(f&&e.mine&&!window.__done){
+  if(f==='run'){if(e.type==='run')window.__done=1}
+  else if(e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.yards=f==='complete'?Math.max(9,e.yards||0):0;e.td=false;e.fumble=false;
+    if(f==='sack'){e.result='sack';e.yards=-6}else if(f==='complete'){e.result='complete';e.yac=4;e.broken=0;e.big=false}
+    else{e.result='incomplete';e.how=f;if(f==='throwaway'){e.pressured=true}}}}
+  return window.__ba0(e)}}
+"""
+
+with sync_playwright() as p:
+    b = p.chromium.launch()
+    pg = b.new_context(viewport={'width': 412, 'height': 915}, device_scale_factor=1, is_mobile=True, has_touch=True).new_page()
+    pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
+    pg.on('console', lambda m: m.type == 'error' and errors.append('console: ' + m.text))
+    pg.goto(f'http://127.0.0.1:{port}/index.html', wait_until='domcontentloaded')
+    pg.wait_for_selector('#home.on', timeout=60000); time.sleep(.3)
+    ev(pg, "SAVE.speed=3;save();newRun('pro','full',{})")
+    for _ in range(40):
+        if ex(pg, "!openSlots().length"): break
+        ev(pg, "if(!SAVE.run.spin)doSpin()"); wait(pg, "!spinning")
+        last = ex(pg, "openSlots().length===1&&shown.length>0")
+        ok = ev(pg, "if(!shown.length){SAVE.run.spin=null;return false}pickP(shown[0]);return true")
+        if ok and last: pg.click('#cmX'); break
+        if ok: ev(pg, "closeModal()")
+    try: pg.wait_for_selector('#modal.on #cpGo', timeout=3000); pg.click('#cpGo')
+    except Exception: pass
+    pg.wait_for_selector('#hub.on')
+    if pg.query_selector('#frHire'): pg.click('#frHire'); pg.click('#hireGo')
+    pg.click('#play'); pg.wait_for_timeout(400); pg.click('#cmX')
+    ev(pg, FORCE)
+    for how in A.how.split(','):
+        ev(pg, f"window.__force='{how}';window.__done=0")
+        t0 = time.time(); got = False
+        while time.time() - t0 < 120:
+            if ex(pg, "$('#fin').classList.contains('on')"): break
+            if ex(pg, "$('#prompt').classList.contains('on')"): ev(pg, "const b=[...$$('#prompt button')].find(x=>!x.disabled);b&&b.click()")
+            if ex(pg, "!!(window.__done&&V&&V.anim&&V.anim.meta&&V.anim.meta.type!=='kick')"): got = True; break
+            time.sleep(.05)
+        if not got: print(how, 'not reached'); continue
+        ev(pg, "SAVE.speed=0.0001")
+        M = ex(pg, "({thr:V.anim.meta.thr,arr:V.anim.meta.arr,dur:V.anim.dur,pre:V.anim.meta.pre})")
+        if M['thr'] is not None:
+            ts = [M['thr'] - .35, M['thr'] + .1, (M['thr'] + M['arr']) / 2, M['arr'] - .05, M['arr'] + .3, min(M['dur'] - .05, M['arr'] + .9)]
+        else:
+            d, s0 = M['dur'], M['pre']; ts = [s0 + (d - s0) * k for k in (.05, .25, .45, .65, .85, .98)]
+        frames = []
+        for t in ts:
+            ev(pg, f"V.anim.tw={t}"); pg.wait_for_timeout(450)
+            f = os.path.join(A.out, f'_{how}.png'); pg.screenshot(path=f); frames.append(Image.open(f).convert('RGB').resize((206, 458)))
+        strip = Image.new('RGB', (206 * len(frames), 458))
+        for i, im in enumerate(frames): strip.paste(im, (206 * i, 0))
+        strip.save(os.path.join(A.out, f'strip-{how}.png')); print('strip', how)
+        ev(pg, "SAVE.speed=3;V.anim.tw=V.anim.dur")
+    b.close()
+srv.shutdown()
+print('errors:', len(errors)); [print(' ', e[:300]) for e in errors[:5]]
