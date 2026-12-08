@@ -320,7 +320,7 @@ p{margin:0}
 <section id="draft" class="scr">
   <div class="sec"><div class="d" style="font-size:30px">THE DRAFT</div><span class="pill" id="dInfo"></span></div>
   <div class="slots" id="slots"></div>
-  <div class="reel" id="reel"><div class="rcell" id="rEraC"><div class="k">ERA</div><div class="win"><div class="strip" id="rEra"></div></div><button class="rsp" id="rsE" aria-label="Re-spin the era"></button></div><div class="rcell" id="rFrC"><div class="k">FRANCHISE</div><div class="win"><div class="strip" id="rFr"></div></div><button class="rsp" id="rsT" aria-label="Re-spin the team"></button></div><i class="payline"></i></div>
+  <div class="reel" id="reel"><div class="rcell" id="rEraC"><div class="k">YEAR</div><div class="win"><div class="strip" id="rEra"></div></div><button class="rsp" id="rsE" aria-label="Re-spin the year"></button></div><div class="rcell" id="rFrC"><div class="k">FRANCHISE</div><div class="win"><div class="strip" id="rFr"></div></div><button class="rsp" id="rsT" aria-label="Re-spin the team"></button></div><i class="payline"></i></div>
   <div class="sec"><span class="d">PICK ONE FOR AN OPEN SLOT</span><span class="c mu sm" id="fits"></span></div>
   <div class="filt" id="filt"></div>
   <div class="cards" id="pool"></div>
@@ -463,9 +463,9 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 <canvas id="fx" aria-hidden="true"></canvas>
 
 
-<script src="engine.js?v=h4"></script>
-<script src="meta.js?v=h4"></script>
-<script src="hooks.js?v=h4"></script>
+<script src="engine.js?v=h5"></script>
+<script src="meta.js?v=h5"></script>
+<script src="hooks.js?v=h5"></script>
 <script>
 {
 'use strict';
@@ -558,7 +558,7 @@ const primeOf=(po,o)=>po||o.offRating>=90||o.ts.w>=13;
 
 
 // ---------- loading ----------
-const BUILD='h4';
+const BUILD='h5';
 function buildMismatch(){return [window.GR_BUILD_ENGINE,window.GridMeta&&window.GridMeta.BUILD,window.GridHooks&&window.GridHooks.BUILD].some(b=>b!==BUILD)}
 async function freshReload(){let n=0;try{n=+sessionStorage.getItem('grFix')||0}catch(e){}if(n>=2)return false;try{sessionStorage.setItem('grFix',n+1)}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.reload();return true}
@@ -990,14 +990,14 @@ function reelSpin(el,items,fin,ms,done){const L=[...items,fin];el.innerHTML=L.ma
 function slotsHTML(nx){const r=SAVE.run;return DSLOTS().map(s=>{const p=s==='DEF'?r.def:r.roster[s];return`<div class="glass slot ${p?'f':''} ${s===nx?'nx':''}"><div class="c">${s}</div><div class="d">${p?p.ovr:'—'}</div></div>`}).join('')}
 function draft(landed){
   show('draft');const r=SAVE.run;if(r.erespins==null)r.erespins=r.era||r.daily?0:1;
-  $('#dInfo').innerHTML=`↻ Team ${r.respins} · Era ${r.erespins}`;
+  $('#dInfo').innerHTML=`↻ Team ${r.respins} · Year ${r.erespins}`;
   const eraOK=!!(r.spin&&eraChoices(r.spin).length);
   $('#rsT').textContent='↻ '+r.respins;$('#rsT').disabled=!r.spin||!r.respins||spinning;$('#rsE').textContent='↻ '+r.erespins;$('#rsE').disabled=!r.spin||!r.erespins||!eraOK||spinning;
   $('#rsT').onclick=()=>{if(!r.spin||!r.respins||spinning)return;r.respins--;save();doSpin('team')};$('#rsE').onclick=()=>{if(!r.spin||!r.erespins||!eraOK||spinning)return;r.erespins--;save();doSpin('era')};
   $('#asRow').innerHTML='';
   if(!r.spin){$('#draft').style.setProperty('--tc','#1a2a55');$('#slots').innerHTML=slotsHTML(openSlots()[0]);reelSet($('#rEra'),'?');reelSet($('#rFr'),'SPIN');$('#rFrC').style.background='';
     $('#fits').textContent='';$('#filt').innerHTML='';$('#dots').innerHTML='';
-    $('#pool').innerHTML=`<div class="empty" style="width:100%"><div><div class="d" style="font-size:26px;color:#fff">SPIN FOR A TEAM + ERA</div><p class="sm" style="margin-top:8px">Each player shows once. You see his name and season; his ratings and tier (Pro Bowl, All-Pro, rare Legend, each with abilities) stay hidden until you draft him. Know your football, or spend a Scout to see every rating on the spin.</p></div></div>`;
+    $('#pool').innerHTML=`<div class="empty" style="width:100%"><div><div class="d" style="font-size:26px;color:#fff">SPIN FOR A TEAM + YEAR</div><p class="sm" style="margin-top:8px">Each player shows once. You see his name and season; his ratings and tier (Pro Bowl, All-Pro, rare Legend, each with abilities) stay hidden until you draft him. Know your football, or spend a Scout to see every rating on the spin.</p></div></div>`;
     $('#spinBtns').className='dBtns';$('#spinBtns').innerHTML=`<button class="btn ghost" id="dHome">Home</button><button class="btn pri" id="sp">SPIN</button>`;$('#sp').onclick=doSpin;$('#dHome').onclick=()=>{Snd.tap();home()};return}
   const c=TEAMC[r.spin.fk]||YOU;$('#draft').style.setProperty('--tc',c[0]);
   if(!spinning){reelSet($('#rEra'),r.spin.era);reelSet($('#rFr'),r.spin.city)}
@@ -1030,14 +1030,14 @@ function spinCards(){const r=SAVE.run;if(!r.spin.cards){r.spin.cards=E.draftPool
 function rawPool(){const op=openSlots();return spinCards().filter(p=>op.some(s=>E.slotFits(s,p.pos)))}
 function poolList(){return rawPool().slice().sort((a,b)=>PORD[a.pos]-PORD[b.pos]||String(a.name).localeCompare(b.name))}
 function attrLine(p){return(E.ATTRS[p.pos]||[]).map(k=>k.toUpperCase()+' '+p[k]).join(' · ')}
-function eraChoices(sp){const t=E.DATA.teams[sp.fk];return E.ERAS.filter(e=>e.id!=='1990s'&&e.id!==sp.era&&Object.keys(t.seasons).some(x=>x>=e.from&&x<=e.to)).map(e=>e.id)}
+function eraChoices(sp){return E.yearsOf(sp.fk,sp.era)}
 function doSpin(part){
   if(spinning)return;spinning=true;Snd.tap();const r=SAVE.run,R=gridRng(r.seed+1000+(r.draws++)*131),old=r.spin;let res;
   if(part==='team'&&old){for(let k=0;k<6;k++){res=E.spinEra(R,old.era);if(res.fk!==old.fk)break}}
   else if(part==='era'&&old){const L=eraChoices(old),era=L[Math.floor(R()*L.length)];res={era,fk:old.fk,city:old.city}}
   else{part='all';res=r.era?E.spinEra(R,r.era):E.spin(R)}
   r.spin=res;res.cards=E.draftPool(R,res.fk,res.era);save();$('#asRow').innerHTML='';$('#rsT').disabled=true;$('#rsE').disabled=true;
-  const teams=Object.values(E.DATA.teams).map(t=>t.city),eras=E.ERAS.map(e=>e.id),fast=RM();
+  const teams=Object.values(E.DATA.teams).map(t=>t.city),eras=Array.from({length:E.Y1-E.Y0+1},(_,i)=>String(E.Y0+i)),fast=RM();
   $('#pool').innerHTML='<div class="empty" style="width:100%"><div class="d" style="font-size:24px">SPINNING…</div></div>';$('#spinBtns').innerHTML='';$('#filt').innerHTML='';$('#dots').innerHTML='';$('#fits').textContent='';
   const tk=fast?0:setInterval(()=>Snd.tick(),80),k=r.draws;
   const land=()=>{clearInterval(tk);Snd.land();const fin=()=>{spinning=false;posF='ALL';selI=-1;draft(true)};if(fast)return fin();
@@ -1526,7 +1526,7 @@ function dcIndex(j){const by={};Object.entries(j.dc||{}).forEach(([fk,ss])=>Obje
     const lean={blitz:av('rush'),hawk:av('cov'),wall:av('rund')},trait=Object.keys(lean).sort((a,b)=>lean[b]-lean[a])[0],q=av('dfn');
     out[name]={name,st,trait,stars:q>=77?3:q>=70?2:1,q}});return out}
 const dcSpan=c=>{const by={};c.st.forEach(t=>(by[t.fk]=by[t.fk]||[]).push(t.s));return Object.entries(by).map(([fk,ss])=>{ss.sort((a,b)=>a-b);return fk+' '+(ss.length>1?yy(ss[0])+'-'+yy(ss[ss.length-1]):yy(ss[0]))}).slice(0,3).join(', ')};
-function dcLinked(dc,def){return!!(dc&&def&&dc.st&&dc.st.some(t=>t.fk===def.fk&&E.eraOf(t.s)===E.eraOf(def.season)))}
+function dcLinked(dc,def){return!!(dc&&def&&dc.st&&dc.st.some(t=>t.fk===def.fk&&+t.s===+def.season))}
 function realDCs(r,R){const all=Object.values(DCX),out=[],used=new Set(),take=c=>{if(c&&!used.has(c.name)){used.add(c.name);out.push({role:'dc',trait:c.trait,stars:c.stars,name:c.name,st:c.st,real:1})}};
   if(r.def){const L=all.filter(c=>dcLinked(c,r.def));if(L.length)take(L[Math.floor(R()*L.length)])}
   for(let g=0;out.length<3&&g<60;g++){const want=out.length+1,P=all.filter(c=>c.stars===want&&!used.has(c.name));take((P.length?P:all)[Math.floor(R()*(P.length?P:all).length)])}
@@ -1987,7 +1987,7 @@ function dailyModal(){const h=HK(),d=h.daily,day=GH.dayKey(new Date()),done=d.do
    <button class="btn ghost" id="dyX">Close</button>`);
   $('#dyX').onclick=closeModal;const g=$('#dyGo');if(g)g.onclick=()=>{closeModal();if(live)return resume();hkLeave(()=>newRun('pro','quick',{daily:day}))}}
 function eventModal(){const ev=hkEvt(),e=HK().evt,live=SAVE.run&&SAVE.run.phase!=='done'&&SAVE.run.era;
-  modal(`<p class="h" style="font-size:28px">⏳ ${esc(ev.name.toUpperCase())}</p><p class="mu sm" style="margin:0">Ends in ${hkLeft(ev.ends.getTime())}. Every spin comes from the ${ev.era}: only franchises and players from that decade. Any difficulty, heat allowed. A new decade every Monday.</p>
+  modal(`<p class="h" style="font-size:28px">⏳ ${esc(ev.name.toUpperCase())}</p><p class="mu sm" style="margin:0">Ends in ${hkLeft(ev.ends.getTime())}. Every spin comes from the ${ev.era}: only seasons from that decade, one team-year per spin. Any difficulty, heat allowed. A new decade every Monday.</p>
    <div class="card"><div class="mrow"><span>First playoff trip this week</span><b class="${e.poClaim||e.tClaim?'gr':'mu'}">${e.poClaim||e.tClaim?'✓ ':''}🎁 pack</b></div><div class="mrow"><span>First event title this week</span><b class="${e.tClaim?'gr':'mu'}">${e.tClaim?'✓ ':''}🎁🎁 2 gold packs</b></div></div>
    <div class="stats3"><div><div class="d">${e.runs||0}</div><div class="k">Runs</div></div><div><div class="d">${e.best==null?'–':e.best}</div><div class="k">Best wins</div></div><div><div class="d ye">${CNT().eventT||0}</div><div class="k">Event titles</div></div></div>
    ${live?'<button class="btn pri" id="evC">CONTINUE EVENT RUN</button>':'<button class="btn pri" id="evGo">START AN EVENT RUN</button>'}<button class="btn ghost" id="evX">Close</button>`);
