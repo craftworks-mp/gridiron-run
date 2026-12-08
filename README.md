@@ -7,11 +7,13 @@ Nick's NFL run-based draft sim (inspired by 82-0). Spin a Team + Era, draft a 7-
 ## Files
 - `index.html`: the game (draft, hub, broadcast game view, trade deadline, saves)
 - `engine.js`: the sim engine (pure logic, also runs in Node)
+- `hooks.js`: Build F part 2 logic (heat, daily seed, weekly era event, packs, card effects, rivals, AI leagues, achievements + XP), shared by the game and `tools/hooks_sim.js`
 - `meta.js`: Build F meta logic (per-player stat tracking, mastery, season awards, season goals), shared by the game and `tools/meta_sim.js`
 - `data.json`: nflverse regular-season ratings, 1999-2026 (35 franchises, 8,228 player-seasons)
 - `sw.js`, `manifest.webmanifest`, `icons/`: installable app + offline cache (bump `VERSION` in sw.js when the file list changes)
 - `tools/build_data.py`: rebuilds data.json from nflverse; `tools/calib.js`: engine calibration (`node tools/calib.js 7`)
 - `tools/phone_check.py`: one-command phone check (`python3 tools/phone_check.py [--out DIR] [--quick] [--no-live]`): plays a seeded run end to end in a phone-sized browser (shop perks, draft, Training Camp, staff, one live game answering every prompt, the rest as sims, run end, Legacy, shop, collection, player pages, NFL Stats, prestige), saves ~18 screenshots and prints errors + counts. Uses the page's `window.__gr` test hook.
+- `tools/hooks_sim.js`: heat, pack, league and XP pacing (`node tools/hooks_sim.js 200 pro`)
 - `tools/meta_sim.js`: award, mastery, goal and Training Camp calibration (`node tools/meta_sim.js 100 pro`)
 
 ## Status
@@ -50,6 +52,17 @@ Nick's NFL run-based draft sim (inspired by 82-0). Spin a Team + Era, draft a 7-
   - Perfect-season chase: a banner from 8-0 (4-0 in Quick Season); an unbeaten regular season pays 25 LP × difficulty, doubled with the title, and goes in the Trophy Room.
   - NFL Stats (Legacy → NFL Stats): this run / career / awards; passing (C/ATT, PCT, YDS, Y/A, TD, INT, rating, long, sacks), rushing (CAR, YDS, AVG, TD, long, fumbles), receiving (REC, targets, YDS, AVG, TD, long, catch %), blocking (team carries, rush yds, YPC, sacks allowed), ability plays and Player of the Game.
   - Saves from Build E keep working (new fields start empty).
-- Next: Nick tests Build F part 1; then F part 2 (heat modifiers, daily draft, packs, rivals, weekly era event, AI-rival leagues, achievements + XP), G (split spin reveal + visual pass).
+- Build F part 2 (12/07): hooks.
+  - Home: profile level bar + Daily, Event, League, Packs, Awards and Rivals tiles.
+  - Heat (New Run): 9 opt-in handicaps (no re-spins, blind draft, Tough +1 / Brutal +1 more opponents, playoff gauntlet +2, short hand, cash-strapped −$6M, no bye, higher cut), +10% Legacy Points per heat point (max 14). `node tools/hooks_sim.js 200 pro`: a well-run franchise (+3 offense, +5 D) wins a title 21% at no heat, 14.5% at 3, 4% at 7, 2% at max 14, so top heat is hard but winnable.
+  - Daily Draft: one seeded Quick Season a day (same spins, schedule and games all day), Pro, one try; score (10 a win, 25 a playoff win, 50 a title, up to 30 for point diff), streak, best, last 14 days; always pays a pack (gold for a title), ×1.5 league points. Regular runs stay unlimited.
+  - Weekly era event: a new decade every Monday (2000s, 2010s, 2020s); event runs spin only that decade, any difficulty and heat; first playoff trip pays a pack, first title 2 gold packs.
+  - Packs (never players): a pack every 3 wins, every playoff win, every level, daily runs and top-6 league finishes; a gold pack for a title. Items: Legacy Points, Scout tokens, card-effect shards, card frames (Gold rail, Neon, Carbon fiber, Marble, Salute camo, Holo ribbon), Defense Card variants (Zero Blitz, Bear Front, Tampa 2, Press Man, Fire Zone; they join your in-game hand once owned) and an extra-Defense-Card boost for a run. Duplicate frames or cards turn into LP.
+  - Card style (Player page → Card style): spend shards on one player's card to unlock and upgrade an effect (Sparks, Flame trail, Lightning, Aura, Confetti, Glitch; Lv 1-3 for 3/6/10 shards) and pick a frame; it shows wherever that card appears.
+  - Rivals: a loss to a franchise heats the rivalry +2, a win cools it −1; at 4+ they're a rival and meeting them is a live Grudge match (+6 LP × difficulty and −3 heat for a win). Rivals page with head-to-head records.
+  - AI-rival leagues (offline): you vs 11 named AI GMs a week across 5 tiers (Rookie → Hall of Fame); points from every finished run (2 a win, 6 a playoff win, 12 a title, × difficulty, +10% per heat); Sunday night top 3 go up, bottom 3 drop; LP for every place, gold pack for top 3, pack for 4th-6th.
+  - Achievements (44) + XP: 10 a game, +10 a win, +25 a playoff win, 40 a run, 150 a title, plus each achievement's XP; every level is a pack, every 5th a gold pack too.
+  - Saves from part 1 keep working (new fields start empty; run, title and playoff counts are rebuilt from history).
+- Next: Nick tests Build F part 2; then G (split spin reveal + visual pass).
 
 Saves live in the browser on each device; move them with Home → Save code.

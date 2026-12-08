@@ -68,7 +68,7 @@ try:
         pg.goto(f'http://127.0.0.1:{port}/index.html', wait_until='domcontentloaded')
         pg.wait_for_selector('#home.on', timeout=60000); time.sleep(.3)
         mode = 'quick' if A.quick else 'full'
-        ev(pg, "const L=SAVE.legacy;L.points=3000;Object.assign(L.perks,{camp:2,quick:1,fscout:1,respin:1});L.cos.own.push('field:retro','uni:rush');L.cos.field='retro';L.cos.uni='rush';applyCos();SAVE.speed=3;save();newRun('pro','" + mode + "')")
+        ev(pg, "const L=SAVE.legacy;L.points=3000;Object.assign(L.perks,{camp:2,quick:1,fscout:1,respin:1});L.cos.own.push('field:retro','uni:rush');L.cos.field='retro';L.cos.uni='rush';applyCos();SAVE.speed=3;save();newRun('pro','" + mode + "',{heat:['tough','shorthand']});const r=SAVE.run;SAVE.hk.riv[r.sched[2].fk]={m:5,w:0,l:3,ever:1};SAVE.hk.xcard=1;save()")
         # draft: spin, pick the first fit until all 7 slots are full
         first = True
         for _ in range(40):
@@ -117,6 +117,26 @@ try:
         ev(pg, "closeModal();statsScr()"); shot(pg, 'stats-run')
         ev(pg, "stMode='car';statsScr()"); shot(pg, 'stats-career')
         ev(pg, "SAVE.legacy.tsp=1;prestigeModal()"); shot(pg, 'prestige')
+        # Build F part 2: home tiles, packs, card style, achievements, rivals, league, daily, event
+        ev(pg, "closeModal();home()"); shot(pg, 'home-hooks')
+        ev(pg, "SAVE.hk.packs.std+=2;SAVE.hk.packs.gold+=1;packsModal()"); shot(pg, 'packs')
+        ev(pg, "openPackNow('gold')"); time.sleep(.3); shot(pg, 'pack-open-gold')
+        ev(pg, "openPackNow('std')")
+        hk = ev(pg, "const id=Object.keys(SAVE.pl)[0];SAVE.hk.fx.flame=20;SAVE.hk.fx.sparks=3;if(!SAVE.hk.frames.includes('neon'))SAVE.hk.frames.push('neon');cardStyleModal(id);return id")
+        ev(pg, "$('#mbox [data-up=\"flame\"]').click()"); ev(pg, "$('#mbox [data-up=\"flame\"]').click()"); ev(pg, "$('#mbox [data-fr=\"neon\"]').click()")
+        shot(pg, 'card-style')
+        ev(pg, "achModal()"); shot(pg, 'achievements')
+        ev(pg, "rivalsModal()"); shot(pg, 'rivals')
+        ev(pg, "SAVE.hk.lg.news={wk:'2026-11-30',tier:0,rank:2,move:1,lp:55,packs:{gold:1},pts:88};SAVE.hk.lg.tier=1;leagueModal()"); shot(pg, 'league')
+        ev(pg, "closeModal();dailyModal()"); shot(pg, 'daily')
+        d1 = ev(pg, "closeModal();const day=GH.dayKey(new Date());newRun('pro','quick',{daily:day});const a=JSON.stringify(SAVE.run.sched);SAVE.run=null;newRun('pro','quick',{daily:day});return a===JSON.stringify(SAVE.run.sched)&&SAVE.run.mode==='quick'&&SAVE.run.heat.length===0")
+        if not d1: errors.append('daily: same day did not give the same schedule')
+        ev(pg, "SAVE.run=null;save();eventModal()"); shot(pg, 'event')
+        ev(pg, "closeModal();const ev=GH.eventOf(new Date());newRunModal({era:ev.era,evWk:ev.wk,evName:ev.name})"); shot(pg, 'new-run-heat')
+        eras = ev(pg, "$('#go').click();const eras=[];for(let i=0;i<6;i++){const R=gridRng(SAVE.run.seed+1000+i*131);eras.push(E.spinEra(R,SAVE.run.era).era)}spinning=false;return {era:SAVE.run.era,eras}")
+        if any(e != eras['era'] for e in eras['eras']): errors.append('event: spin left the era ' + str(eras))
+        hkinfo = ev(pg, "const r=window.__last;return{hk:r.hk,lv:GH.levelOf(SAVE.hk.xp).lv,ach:Object.keys(SAVE.hk.ach).length,packsOpened:SAVE.hk.cnt.packs,heat:r.heat,grudge:r.grudge||0,marq:Object.values(r.marq||{})}")
+        if not hkinfo['hk'] or hkinfo['hk']['lg'] <= 0: errors.append('run end: no league points ' + str(hkinfo['hk']))
         info = ev(pg, """const r=window.__last,M=r.meta||{};return{record:recStr(r),result:r.result,banked:r.banked,goals:(M.goals||[]).map(g=>g.lab+' '+(g.done?'OK':'no')),awards:(M.awards||[]).length,
             mastery:(M.mast||[]).map(x=>x.s+(x.d>=0?' +':' ')+x.d).join(', '),col:Object.keys(SAVE.col).length,pl:Object.keys(SAVE.pl).length,camp:JSON.stringify(r.camp||{})}""")
         b.close()
@@ -125,6 +145,7 @@ finally:
 print('games', games, '| record', info['record'], '|', info['result'], '| LP', info['banked'], '| camp', info['camp'])
 print('goals:', '; '.join(info['goals']) or '-', '| awards', info['awards'], '| collection', info['col'], '| players', info['pl'])
 print('mastery:', info['mastery'])
+print('hooks:', 'heat', hkinfo['heat'], '| run', hkinfo['hk'], '| LV', hkinfo['lv'], '| achievements', hkinfo['ach'], '| packs opened', hkinfo['packsOpened'], '| grudge wins', hkinfo['grudge'], '| marquee', ', '.join(hkinfo['marq']))
 print('screenshots:', len(shots), 'in', A.out)
 print('errors:', len(errors)); [print('  ' + e[:300]) for e in errors[:20]]
 sys.exit(1 if errors else 0)
