@@ -1,0 +1,28 @@
+name: Pull DCs
+# Pulls real defensive coordinators (Wikipedia team-season infoboxes) into coaches.json and commits it.
+# Run it from Actions > Pull DCs > Run workflow when a new season's staff is set.
+on:
+  workflow_dispatch:
+  push:
+    branches: [build-g1-def-dc]
+    paths: [.github/workflows/dcs.yml, tools/pull_dcs.py]
+permissions:
+  contents: write
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull
+        timeout-minutes: 10
+        run: python3 tools/pull_dcs.py
+      - name: Commit
+        timeout-minutes: 3
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add coaches.json
+          git diff --cached --quiet && exit 0
+          git commit -qm "coaches.json: real DCs from Wikipedia"
+          for i in 1 2 3 4; do git pull --rebase --autostash -q && git push -q && exit 0; sleep $((i * 10)); done; exit 1
