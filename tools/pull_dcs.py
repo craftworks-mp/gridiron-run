@@ -68,7 +68,7 @@ def staff_dc(text):
     """Staff lists: '* Defensive coordinator – [[Ed Donatell]]' (skips assistants and other jobs on the line)."""
     out = []
     for m in re.finditer(r'^\*+\s*(?:\[\[)?([^\n–—:|\]]*?)defensive coordinator(?:\]\])?\s*[–—:-]+\s*(.+)$', text, re.I | re.M):
-        if re.search(r'assistant|associate|interim offensive', m.group(1), re.I):
+        if re.search(r'(assistant|associate|co-)\s*$', m.group(1), re.I):
             continue
         out += [n for n in clean(m.group(2)) if n not in out]
     return out
