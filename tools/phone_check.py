@@ -90,6 +90,14 @@ try:
         if pg.query_selector('#frHire'):
             pg.click('#frHire'); pg.click('#hireGo')
         shot(pg, 'hub-staff')
+        # H3: facility pips, the phone back button closes popups, staff can change before game 1
+        pg.click('#frFac'); pg.wait_for_selector('#modal.on .pips'); shot(pg, 'facilities')
+        pg.go_back(); pg.wait_for_timeout(300)
+        print('back closes popup:', not ex(pg, "$('#modal').classList.contains('on')"), '| still on hub:', ex(pg, "$('#hub').classList.contains('on')"))
+        pg.click('#frStaff'); pg.wait_for_selector('#modal.on')
+        print('staff change before game 1:', bool(pg.query_selector('#stCh')))
+        if pg.query_selector('#stCh'):
+            pg.click('#stCh'); shot(pg, 'staff-change'); pg.click('#hireGo')
         games = 0
         if not A.no_live:
             pg.click('#play'); pg.wait_for_timeout(400); shot(pg, 'pregame'); pg.click('#cmX'); t0 = time.time(); mid = False; tricks = []
