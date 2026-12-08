@@ -443,6 +443,7 @@ p{margin:0}
 </section>
 
 <style>
+.pips{display:flex;align-items:center;gap:6px;margin:2px 0 4px}.pips i{width:30px;height:12px;border-radius:4px;background:#26314f;border:1px solid #ffffff26}.pips i.on{background:#5cf28a;border-color:#5cf28a;box-shadow:0 0 8px #5cf28a77}.pips em{font-style:normal;font-weight:700;font-size:13px;margin-left:4px;letter-spacing:.04em}
 #modal{position:absolute;inset:0;display:none;align-items:flex-end;background:#000b;z-index:5}
 .scards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.scard{padding:10px;border-radius:14px;min-width:0}.scard .nm{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .potg{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:16px}
@@ -496,6 +497,14 @@ const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
 function modal(html){$('#mbox').className='';$('#mbox').innerHTML=html;$('#modal').classList.add('on')}
 function closeModal(){$('#modal').classList.remove('on')}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+function backNav(){if($('#modal').classList.contains('on')){const x=$('#mbox #cmX');x?x.click():closeModal();return true}
+  const id=($('.scr.on')||{}).id;
+  if(id==='game'){const mn=$('#menu');if(mn.classList.contains('on'))mn.classList.remove('on');else if(!$('#prompt').classList.contains('on')&&!$('#fin').classList.contains('on'))mn.classList.add('on');return true}
+  if(id==='home')return false;if(id==='draft'||id==='load')return true;
+  const bb=document.querySelector('#'+id+' [id$="Back"]');if(bb){bb.click();return true}
+  home();return true}
+try{history.replaceState({gr:0},'');history.pushState({gr:1},'')}catch(e){}
+addEventListener('popstate',()=>{let stay=true;try{stay=backNav()}catch(e){}if(!stay){history.back();return}try{history.pushState({gr:1},'')}catch(e){}});
 
 // ---------- prestige hooks (v2 turns these on; level 0 = no change) ----------
 // Opponents +1 every rating per prestige level (cap +8); your drafted players +1.5 per level.
@@ -1531,17 +1540,19 @@ function frPanel(r){const f=frOf(r);if(r.phase==='done')return'';const o=r.phase
     ${o?`<p class="li sm" style="margin:8px 0 0">Plan vs ${esc(o.short)}: <b>${PLANS[p][0]}</b> · Practice: <b>${PRACS[f.prac][0]}</b></p>`:''}
     <div class="hb" style="margin-top:10px"><button class="btn ghost" id="frPlan">GAME PLAN</button><button class="btn ghost" id="frFac">FACILITIES</button><button class="btn ghost" id="frStaff">STAFF</button></div></div>`}
 function frWire(r){const b=id=>$(id);if(b('#frHire'))b('#frHire').onclick=()=>hireModal(r);if(b('#frPlan'))b('#frPlan').onclick=()=>planModal(r);if(b('#frFac'))b('#frFac').onclick=()=>facModal(r);if(b('#frStaff'))b('#frStaff').onclick=()=>staffModal(r)}
-function hireModal(r){const f=frOf(r),C=staffCands(r),pick=f.pick||(f.pick={oc:0,dc:0,st:0}),RL={oc:'OFFENSIVE COORDINATOR',dc:'DEFENSIVE COORDINATOR',st:'SPECIAL TEAMS'};
+const staffOpen=r=>!r.res.length&&r.phase!=='po';
+const staffCost=s=>s?['oc','dc','st'].reduce((a,k)=>a+STAR_COST[s[k].stars-1],0):0;
+function hireModal(r){const f=frOf(r),C=staffCands(r),pick=f.pick||(f.pick={oc:0,dc:0,st:0}),RL={oc:'OFFENSIVE COORDINATOR',dc:'DEFENSIVE COORDINATOR',st:'SPECIAL TEAMS'},base=f.budget+staffCost(f.staff),re=!!f.staff;
   const cost=()=>['oc','dc','st'].reduce((a,k)=>a+STAR_COST[C[k][pick[k]].stars-1],0);
-  const draw=()=>{const left=f.budget-cost();modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">HIRE YOUR STAFF</span><span class="c d ${left<0?'rd':'ye'}">$${left}M left</span></div>
+  const draw=()=>{const left=base-cost();modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">${re?'CHANGE YOUR STAFF':'HIRE YOUR STAFF'}</span>${re?'<p class="mu sm" style="margin:0;width:100%">Full refund on your current staff. Locks when game 1 kicks off.</p>':''}<span class="c d ${left<0?'rd':'ye'}">$${left}M left</span></div>
     ${['oc','dc','st'].map(k=>`<div class="k" style="margin-top:4px">${RL[k]}</div><div class="g3">${C[k].map((c,i)=>`<button class="opt ${pick[k]===i?'on':''}" data-k="${k}" data-i="${i}"><b>${'★'.repeat(c.stars)}<span class="mu">${'★'.repeat(3-c.stars)}</span> ${esc(c.name)}</b><span>${esc(STAFF[k][c.trait][0])}: ${esc(STAFF[k][c.trait][1])}${k==='dc'?` · +${c.stars} team D`:''} · ${STAR_COST[c.stars-1]?'$'+STAR_COST[c.stars-1]+'M':'free'}${k==='dc'&&c.st?`<br><span class="mu">DC: ${esc(dcSpan(c))}</span>`:''}${k==='dc'&&dcLinked(c,r.def)?`<br><b class="lnk">🔗 Coached your ${esc(r.def.fk)} D · +2 team D</b>`:''}</span></button>`).join('')}</div>`).join('')}
     <button class="btn pri" id="hireGo" ${left<0?'disabled':''}>${left<0?'OVER BUDGET':'HIRE THEM'}</button>`);
     $$('#mbox .opt').forEach(x=>x.onclick=()=>{Snd.tap();pick[x.dataset.k]=+x.dataset.i;draw()});
     $('#hireGo').onclick=()=>{if(left<0)return;Snd.whistle();f.budget=left;f.staff={oc:C.oc[pick.oc],dc:C.dc[pick.dc],st:C.st[pick.st]};save();closeModal();hub()}};draw()}
-function staffModal(r){const s=frOf(r).staff,RL={oc:'OC',dc:'DC',st:'ST'};modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">YOUR STAFF</span></div>${['oc','dc','st'].map(k=>`<div class="opt"><b>${RL[k]} · ${'★'.repeat(s[k].stars)} ${esc(s[k].name)}</b><span>${esc(STAFF[k][s[k].trait][0])}: ${esc(STAFF[k][s[k].trait][1])}${k==='dc'?` · +${s[k].stars} team D`:''}${k==='dc'&&s[k].st?`<br><span class="mu">DC: ${esc(dcSpan(s[k]))}</span>`:''}${k==='dc'&&dcLinked(s[k],r.def)?`<br><b class="lnk">🔗 Coached them · +2 team D</b>`:''}</span></div>`).join('')}<button class="btn pri" id="cmX">Close</button>`);$('#cmX').onclick=closeModal}
+function staffModal(r){const s=frOf(r).staff,RL={oc:'OC',dc:'DC',st:'ST'};modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">YOUR STAFF</span></div>${['oc','dc','st'].map(k=>`<div class="opt"><b>${RL[k]} · ${'★'.repeat(s[k].stars)} ${esc(s[k].name)}</b><span>${esc(STAFF[k][s[k].trait][0])}: ${esc(STAFF[k][s[k].trait][1])}${k==='dc'?` · +${s[k].stars} team D`:''}${k==='dc'&&s[k].st?`<br><span class="mu">DC: ${esc(dcSpan(s[k]))}</span>`:''}${k==='dc'&&dcLinked(s[k],r.def)?`<br><b class="lnk">🔗 Coached them · +2 team D</b>`:''}</span></div>`).join('')}${staffOpen(r)?'<button class="btn ghost" id="stCh">CHANGE STAFF · until kickoff</button>':''}<button class="btn pri" id="cmX">Close</button>`);$('#cmX').onclick=closeModal;if($('#stCh'))$('#stCh').onclick=()=>{Snd.tap();hireModal(r)}}
 function facModal(r){const f=frOf(r);const draw=()=>{modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">FACILITIES</span><span class="c d ye">$${f.budget}M</span></div>
   <p class="mu sm" style="margin:0">Paid from this season's budget: wins earn more, hype adds to every check. Upgrades last the whole run.</p>
-  ${Object.keys(FAC).map(k=>{const lv=f.fac[k],c=FAC_COST[lv];return`<div class="opt fac"><b>${FAC[k].n} <span class="ye">${'■'.repeat(lv)}<span class="mu">${'■'.repeat(3-lv)}</span></span></b><span>${FAC[k].d}</span>${lv<3?`<button class="chip" data-k="${k}" ${f.budget<c?'disabled':''}>UPGRADE · $${c}M</button>`:'<em class="gr">MAXED</em>'}</div>`}).join('')}
+  ${Object.keys(FAC).map(k=>{const lv=f.fac[k],c=FAC_COST[lv];return`<div class="opt fac"><b>${FAC[k].n}</b><span class="pips">${[1,2,3].map(i=>`<i class="${i<=lv?'on':''}"></i>`).join('')}<em class="${lv>=3?'gr':'mu'}">${lv>=3?'MAXED':'LV '+lv+'/3'}</em></span><span>${FAC[k].d}</span>${lv<3?`<button class="chip" data-k="${k}" ${f.budget<c?'disabled':''}>UPGRADE · $${c}M</button>`:'<em class="gr">MAXED</em>'}</div>`}).join('')}
   <button class="btn pri" id="cmX">Done</button>`);
   $$('#mbox .chip[data-k]').forEach(x=>x.onclick=()=>{const k=x.dataset.k,c=FAC_COST[f.fac[k]];if(f.budget<c)return;Snd.whistle();f.budget-=c;f.fac[k]++;save();draw()});$('#cmX').onclick=()=>{closeModal();hub()}};draw()}
 function planModal(r,go){const f=frOf(r),po=r.phase==='po',ref=po?r.po.opp:r.sched[r.res.length];if(!ref)return;const o=oppOf(ref),fit=planFit(r,o),d=o.def,lg=v=>v>=76?'gr':v<=64?'rd':'';
