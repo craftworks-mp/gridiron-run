@@ -21,7 +21,7 @@
     { id: 'tough', name: 'Tough schedule', desc: 'Every opponent +1.', h: 2 },
     { id: 'brutal', name: 'Brutal schedule', desc: 'Every opponent +1 more (stacks with Tough).', h: 3 },
     { id: 'poboss', name: 'Playoff gauntlet', desc: 'Playoff opponents +2.', h: 2 },
-    { id: 'shorthand', name: 'Short hand', desc: 'One fewer Defense Card each game.', h: 1 },
+    { id: 'shorthand', name: 'Short hand', desc: 'Momentum builds 20% slower.', h: 1 },
     { id: 'broke', name: 'Cash-strapped', desc: 'Start with $6M less for staff and facilities.', h: 1 },
     { id: 'nobye', name: 'No bye', desc: 'Even the best record plays the wild-card round.', h: 1 },
     { id: 'cut', name: 'Higher cut', desc: 'One more win to make the playoffs.', h: 2 },
@@ -173,6 +173,6 @@
   function checkAch(st, got) { return ACH.filter(a => !got[a.id] && a.test(st)).map(a => a.id); }
 
   const api = { hash, rng, dayKey, weekKey, weekStart, weekFrac, daysBetween, HEAT, HEAT_BY, heatPts, heatMul, has, oppBump, EVENT_ERAS, eventOf, dailySeed, dailyScore, FX, FX_COST, FRAMES, PACKS, openPack, WINS_PER_PACK, RIVAL_AT, rivalAfter, isRival, TIERS, TIER_EXP, leagueGMs, gmPts, runPts, table, leagueRoll, XP, xpNeed, levelOf, ACH, checkAch };
-  api.BUILD = 'g1';
+  api.BUILD = 'h1';
   if (typeof module !== 'undefined') module.exports = api; else root.GridHooks = api;
 })(typeof window !== 'undefined' ? window : this);
