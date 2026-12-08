@@ -92,16 +92,21 @@ try:
         shot(pg, 'hub-staff')
         games = 0
         if not A.no_live:
-            pg.click('#play'); pg.wait_for_timeout(400); shot(pg, 'pregame'); pg.click('#cmX'); t0 = time.time(); mid = False
+            pg.click('#play'); pg.wait_for_timeout(400); shot(pg, 'pregame'); pg.click('#cmX'); t0 = time.time(); mid = False; tricks = []
             while time.time() - t0 < 300:
                 if ex(pg, "$('#fin').classList.contains('on')"): break
                 if ex(pg, "$('#prompt').classList.contains('on')"):
+                    trick = ex(pg, "$('#prompt').textContent.includes('TRICK PLAY')")
+                    if trick and not tricks: shot(pg, 'trick-prompt')
                     ev(pg, "const b=[...$$('#prompt button')].find(x=>!x.disabled);b&&b.click()")
+                    if trick and not tricks:
+                        tricks.append(1)
+                        for k in range(4): pg.wait_for_timeout(700); shot(pg, 'trick-play-%d' % k)
                 if not mid and time.time() - t0 > 8: shot(pg, 'game'); mid = True
                 time.sleep(.4)
             else:
                 errors.append('live game did not finish in 300 s')
-            shot(pg, 'game-final'); games += 1
+            shot(pg, 'game-final'); games += 1; print('trick plays seen:', len(tricks))
             ev(pg, "V=null;hub()")
         # the rest as sims (trade deadline: pass)
         games += ev(pg, """const r=SAVE.run;let g=0,guard=0;while(r.phase!=='done'&&guard++<40){
