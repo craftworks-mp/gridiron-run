@@ -9,6 +9,7 @@ Nick's NFL run-based draft sim (inspired by 82-0). Spin a Team + Era, draft a 7-
 - `engine.js`: the sim engine (pure logic, also runs in Node)
 - `hooks.js`: Build F part 2 logic (heat, daily seed, weekly era event, packs, card effects, rivals, AI leagues, achievements + XP), shared by the game and `tools/hooks_sim.js`
 - `meta.js`: Build F meta logic (per-player stat tracking, mastery, season awards, season goals), shared by the game and `tools/meta_sim.js`
+- `coaches.json`: real defensive coordinators by franchise-season (744 of 893, from Wikipedia team-season pages); refresh with Actions → Pull DCs → Run workflow (`tools/pull_dcs.py`)
 - `data.json`: nflverse regular-season ratings, 1999-2026 (35 franchises, 8,228 player-seasons)
 - `sw.js`, `manifest.webmanifest`, `icons/`: installable app + offline cache (bump `VERSION` in sw.js when the file list changes)
 - `tools/build_data.py`: rebuilds data.json from nflverse; `tools/calib.js`: engine calibration (`node tools/calib.js 7`)
@@ -64,6 +65,11 @@ Nick's NFL run-based draft sim (inspired by 82-0). Spin a Team + Era, draft a 7-
   - Achievements (44) + XP: 10 a game, +10 a win, +25 a playoff win, 40 a run, 150 a title, plus each achievement's XP; every level is a pack, every 5th a gold pack too.
   - Saves from part 1 keep working (new fields start empty; run, title and playoff counts are rebuilt from history).
 - Hotfix (12/07 late): the season-on-cards + whole-spin Scout commit (6e454e7) was pushed after #3 merged, so it never reached main; it's in now. Draft pool cut to 8 a spin (sim, 150 runs Pro: fan drafter 7.85 wins, 31.3% playoffs, 0.7% titles). The offline cache is now network-first for game code and data (a stale copy showed Nick the pre-Build C 99-card draft); gr-v8.
-- Next: Nick tests; then G (split spin reveal + visual pass) and the team DEF card idea.
+- Build G1 (12/08):
+  - Blank-screen fix: Nick's phone showed '15 fits' with no cards and an empty home screen, most likely an old cached file mixed with new ones. Code files are now version-stamped (`?v=g1`) and checked at boot (one clean reload if they don't match), the offline cache takes over at once (gr-v9), a crash shows 'Something broke · Tap to reload' instead of a blank screen, and an old 15-card spin is redrawn at today's size.
+  - Team DEF card: a 9th card in every spin, the franchise's real season defense (pass rush, coverage, run D; tiers add +1/+2/+3). It fills a new DEF slot and sets your defense for the run (centered so an average defense matches the old base).
+  - Real DCs: hire candidates are real defensive coordinators, styled by their real defenses (Blitz Happy / Ball Hawk / Run Stopper) and starred by how good those defenses were. If your DC coached your DEF card's franchise in that decade: +2 team D, a glowing 'Coached them' link on the roster, a badge on the hire screen and a kickoff toast. One linked DC is offered when one exists.
+  - Split spin: Team and Era each have their own re-spin pill on the box (Team 2 + perks, Era 1; none on daily or event runs or with No Re-spins heat); a team re-spin keeps the era, an era re-spin keeps the team. The pick shows on a draft-board card before the cards land. RB/WR/TE cards get 'Draft as' chips (e.g. RB or FLEX).
+- Next: G2 in a fresh chat: 82-0-style home hub (no bottom bar, animated tiles, Continue Season) + visual pass.
 
 Saves live in the browser on each device; move them with Home → Save code.

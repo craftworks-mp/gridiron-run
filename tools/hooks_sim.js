@@ -6,7 +6,7 @@ const PREF = { QB: ['QB'], RB: ['RB', 'FLEX'], WR: ['WR1', 'WR2', 'FLEX'], TE: [
 const career = {}; E.P.forEach(p => { const k = p.fk + '|' + p.pos + '|' + p.name; (career[k] = career[k] || []).push(p.ovr); });
 const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
 const know = c => c.pos === 'OL' ? avg(Object.values(D.teams[c.fk].seasons).map(a => E.cmp(a[0]))) : avg(career[c.fk + '|' + c.pos + '|' + c.name]);
-function draft(R) { const ro = {}; let g = 0; while (Object.keys(ro).length < 7 && g++ < 60) { const sp = E.spin(R); const pool = E.draftPool(R, sp.fk, sp.era); const fits = pool.filter(c => PREF[c.pos].some(s => !ro[s])); if (!fits.length) continue; const c = fits.slice().sort((a, b) => know(b) - know(a))[0]; ro[PREF[c.pos].find(s => !ro[s])] = c; } return ro; }
+function draft(R) { const ro = {}; let g = 0; while (Object.keys(ro).length < 7 && g++ < 60) { const sp = E.spin(R); const pool = E.draftPool(R, sp.fk, sp.era); const fits = pool.filter(c => (PREF[c.pos] || []).some(s => !ro[s])); if (!fits.length) continue; const c = fits.slice().sort((a, b) => know(b) - know(a))[0]; ro[PREF[c.pos].find(s => !ro[s])] = c; } return ro; }
 function bump(o, b) { if (!b) return o; const cl = JSON.parse(JSON.stringify(o)); for (const k in cl.def) cl.def[k] = Math.min(99, cl.def[k] + b); cl.offRating += b; for (const s in cl.roster) for (const k of ['ovr', 'acc', 'arm', 'iq', 'mob', 'burst', 'power', 'hands', 'route', 'speed', 'yac', 'pb', 'rb']) if (typeof cl.roster[s][k] === 'number') cl.roster[s][k] = Math.min(99, cl.roster[s][k] + b); return cl; }
 // managed = a strong franchise layer (Build E check: +3 offense, +5 D), the way a good player runs a season
 function season(R, heat, managed) {

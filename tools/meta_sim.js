@@ -8,7 +8,7 @@ const career = {}; E.P.forEach(p => { const k = p.fk + '|' + p.pos + '|' + p.nam
 const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
 const know = c => c.pos === 'OL' ? avg(Object.values(D.teams[c.fk].seasons).map(a => E.cmp(a[0]))) : avg(career[c.fk + '|' + c.pos + '|' + c.name]);
 function draft(R) { const ro = {}; let g = 0; while (Object.keys(ro).length < 7 && g++ < 60) { const sp = E.spin(R); const pool = E.draftPool(R, sp.fk, sp.era);
-  const fits = pool.filter(c => PREF[c.pos].some(s => !ro[s])); if (!fits.length) continue; const c = fits.slice().sort((a, b) => know(b) - know(a))[0]; ro[PREF[c.pos].find(s => !ro[s])] = c; } return ro; }
+  const fits = pool.filter(c => (PREF[c.pos] || []).some(s => !ro[s])); if (!fits.length) continue; const c = fits.slice().sort((a, b) => know(b) - know(a))[0]; ro[PREF[c.pos].find(s => !ro[s])] = c; } return ro; }
 const bump = (p, b) => { const q = Object.assign({}, p); for (const k of ['ovr', 'acc', 'arm', 'iq', 'mob', 'burst', 'power', 'hands', 'route', 'speed', 'yac', 'pb', 'rb']) if (typeof q[k] === 'number') q[k] = Math.min(99, q[k] + b); return q; };
 function season(R, ro, keep) {
   const ps = {}, res = []; let poWins = 0, champ = false;

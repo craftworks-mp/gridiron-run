@@ -3,9 +3,6 @@ name: Pull DCs
 # Run it from Actions > Pull DCs > Run workflow when a new season's staff is set.
 on:
   workflow_dispatch:
-  push:
-    branches: [build-g1-def-dc]
-    paths: [.github/workflows/dcs.yml, tools/pull_dcs.py]
 permissions:
   contents: write
 jobs:
