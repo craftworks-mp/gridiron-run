@@ -9,7 +9,7 @@ Prints page errors and a few counts; saves screenshots.
 
   python3 tools/phone_check.py [--out DIR] [--quick] [--no-live]
 """
-import argparse, functools, http.server, os, socket, sys, threading, time
+import argparse, functools, http.server, os, socket, subprocess, sys, tempfile, threading, time
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -19,6 +19,9 @@ ap.add_argument('--quick', action='store_true', help='Quick Season run')
 ap.add_argument('--no-live', action='store_true', help='skip the live game (sims only)')
 A = ap.parse_args()
 os.makedirs(A.out, exist_ok=True)
+# test exactly what gets published, not the whole repo (the live game once lacked 9 files)
+SITE = tempfile.mkdtemp(prefix='gr-site-')
+subprocess.run(['sh', os.path.join(ROOT, 'tools', 'stage_site.sh'), SITE], check=True)
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -27,7 +30,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
 
 def serve():
     s = socket.socket(); s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]; s.close()
-    srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(Quiet, directory=ROOT))
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(Quiet, directory=SITE))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     return srv, port
 
