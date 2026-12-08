@@ -77,6 +77,13 @@ def main():
         r = get({'action': 'query', 'prop': 'revisions', 'rvprop': 'content', 'rvslots': 'main', 'redirects': 1,
                  'titles': '|'.join(chunk)})
         q = r.get('query', {})
+        if i == 0:
+            pp = q.get('pages', [])
+            print('debug pages', len(pp), 'keys', list(r)[:5], 'warn', str(r.get('warnings'))[:300])
+            for pg in pp[:2]:
+                tx = str(pg)[:200]; print('debug page', tx)
+                c = pg.get('revisions', [{}])[0].get('slots', {}).get('main', {}).get('content', '')
+                print('debug coord lines', [l[:120] for l in c.splitlines() if 'coord' in l.lower()][:6])
         back = {x['to']: x['from'] for x in q.get('redirects', [])}
         back.update({x['to']: x['from'] for x in q.get('normalized', [])})
         for pg in q.get('pages', []):
