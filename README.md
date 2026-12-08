@@ -23,10 +23,10 @@ Nick's NFL run-based draft sim (inspired by 82-0). Spin a Team + Era, draft a 7-
 - Build B (12/06): player stats per game and per run (season leaders on the Run tab, Player of the Game on every final), a Record Book (single-game, single-run), career totals, a Trophy Room and a Hall of Fame (all 7 starters of a title team, tap for the card) on the Legacy tab; highlight replays after each game (best play in slow-mo + a 3-play reel, rebuilt from the real events); a ~4 s pregame intro (skippable); cosmetic game day: day / late / night kickoffs (prime-time and playoff games are at night), rain, snow (week 12+ and playoffs) and wind, home-color crowd, painted end zones and a midfield logo. Weather never changes the sim. Saves from Build A keep working (new fields start empty).
 - Build C (12/07): draft + balance overhaul after Nick's first phone test (every team ended up 95-99s).
   - Ratings use a Madden-style scale: anything above 70 is squeezed (x0.75), so an average starter is ~72-76, a Pro Bowl season ~84, true elite 88-92. A 99 never comes from the draft alone.
-  - Each spin shows every real contributor of that franchise-decade once (2 QB, 4 RB, 5 WR, 3 TE, 1 O-Line), picked by tenure, not rating. Each card has hidden rolls for which of his seasons there and its tier.
-  - Blind draft: cards show only name, position and team. Season, tier and ratings flip into view after you draft.
+  - Each spin shows 8 cards from that franchise-decade, each player once (1 QB, 2 RB, 3 WR, 1 TE, 1 O-Line; cut from 15 on 12/07 per Nick: 8-10 max), picked by tenure, not rating. Each card has hidden rolls for which of his seasons there and its tier.
+  - Blind draft (82-0 style): cards show name, position, team and season. Ratings and tier flip into view after you draft.
   - Tiers are abilities now, not rating boosts. Pro Bowl (70+ season) = 1 ability, All-Pro (78+) = 2, Legend (82+, 3%) = 2 at 1.5x strength. Abilities fire in their situations (Clutch, Deep Ball, Escape Artist, Workhorse, Red Zone Threat, Pass-Pro Wall...) with a callout on the play.
-  - Scout tokens: +1 per playoff win, banked across runs (max 5). One token shows a card's OVR range before you draft.
+  - Scout tokens: +1 per playoff win, banked across runs (max 5). One token shows every card's OVR on that spin (tier stays hidden).
   - Balance (`node tools/draft_sim.js 200 pro`, 200 runs): a drafter with no knowledge averages 6.59 wins (12.5% playoffs, 1.0% titles); a fan who knows each player's average there gets 8.40 (33.5%, 2.0%); seeing every hidden card (what v1 allowed) gets 9.97 (57.5%, 7.5%). Pro opponents +3 (all difficulties shifted the same); playoff opponents eased so a title is winnable.
 - Build D (12/07): games play like a broadcast now.
   - Season in 4 sections (Opening Stretch, Midseason, Deadline, Stretch Run), each ending in a recap (W/L grid, record, longest streak, point diff, biggest win). Up to 6 marquee games a season (prime time, rivalries, the finale) are played live; any other week can be watched, or simmed to the next stop (marquee game, trade deadline or end of the section).
@@ -63,6 +63,7 @@ Nick's NFL run-based draft sim (inspired by 82-0). Spin a Team + Era, draft a 7-
   - AI-rival leagues (offline): you vs 11 named AI GMs a week across 5 tiers (Rookie → Hall of Fame); points from every finished run (2 a win, 6 a playoff win, 12 a title, × difficulty, +10% per heat); Sunday night top 3 go up, bottom 3 drop; LP for every place, gold pack for top 3, pack for 4th-6th.
   - Achievements (44) + XP: 10 a game, +10 a win, +25 a playoff win, 40 a run, 150 a title, plus each achievement's XP; every level is a pack, every 5th a gold pack too.
   - Saves from part 1 keep working (new fields start empty; run, title and playoff counts are rebuilt from history).
-- Next: Nick tests Build F part 2; then G (split spin reveal + visual pass).
+- Hotfix (12/07 late): the season-on-cards + whole-spin Scout commit (6e454e7) was pushed after #3 merged, so it never reached main; it's in now. Draft pool cut to 8 a spin (sim, 150 runs Pro: fan drafter 7.85 wins, 31.3% playoffs, 0.7% titles). The offline cache is now network-first for game code and data (a stale copy showed Nick the pre-Build C 99-card draft); gr-v8.
+- Next: Nick tests; then G (split spin reveal + visual pass) and the team DEF card idea.
 
 Saves live in the browser on each device; move them with Home → Save code.

@@ -350,7 +350,7 @@
     // ---------- draft pool v2 (Build C) ----------
     // A spin shows each real contributor of that franchise-decade ONCE. Who shows is weighted by tenure (not rating), and
     // each card carries hidden rolls: which of his seasons there, and its tier. Nothing is shown until you draft it.
-    const POOL_N = { QB: 2, RB: 4, WR: 5, TE: 3 };
+    const POOL_N = { QB: 1, RB: 2, WR: 3, TE: 1 }; // + the team's OL unit = 8 cards a spin (Nick 12/07: 8-10 max)
     const ABIL = {
       QB: [['clutch', 'Clutch', '4th quarter, one-score game: sharper reads and throws'], ['deepball', 'Deep Ball', 'Deep shots land more often'], ['escape', 'Escape Artist', 'Slips about half the sacks'], ['general', 'Field General', 'Finds the open man on 3rd down']],
       RB: [['workhorse', 'Workhorse', 'Moves the chains in short yardage'], ['homerun', 'Home Run', 'Breakaway runs come more often'], ['surehands', 'Sure Hands', 'Never fumbles'], ['clutch', 'Clutch', 'Extra push in a tight 4th quarter']],
