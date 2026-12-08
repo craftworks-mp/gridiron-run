@@ -21,5 +21,5 @@ jobs:
           git config user.email "41898+github-actions[bot]@users.noreply.github.com"
           git add coaches.json
           git diff --cached --quiet && exit 0
-          git commit -qm "coaches.json: real DCs from Wikipedia"
+          git commit -qm "coaches.json: real coordinators from Wikipedia"
           for i in 1 2 3 4; do git pull --rebase --autostash -q && git push -q && exit 0; sleep $((i * 10)); done; exit 1
