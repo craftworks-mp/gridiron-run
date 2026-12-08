@@ -783,6 +783,7 @@ const SHOP=[{id:'respin',cat:'DRAFT',name:'Extra re-spin',desc:()=>'+1 re-spin e
  {id:'fscout',cat:'DRAFT',name:'Advance scout',desc:()=>'One free scout every draft, on top of your tokens.',max:1,cost:[120],reset:1},
  {id:'camp',cat:'TRAINING CAMP',name:'Training Camp',desc:l=>['After the draft, give one player +1 to every rating for the run.','Level 2: +2 to one player.','Level 3: +2 to two players.','Maxed: +2 to two players each run.'][l],max:3,cost:[80,180,320],reset:1},
  {id:'quick',cat:'MODES',name:'Quick Season',desc:()=>'8 games + playoffs (5+ wins gets in, 7+ earns a bye). Goals and pay scale to the shorter season.',max:1,cost:[50]},
+ {id:'playbook',cat:'PLAYBOOK',name:'Playbook',desc:l=>['Trick plays: wider windows, a bigger in-window edge, cost 40 momentum (from 50).','Level 2: windows widen again.','Level 3: cost 30 and a 2nd trick each half.','Maxed. A Schemer OC past ★ adds tiers too (cap 3).'][l],max:3,cost:[70,160,300],reset:1},
  {id:'hof',cat:'MODES',name:'Hall of Fame difficulty',desc:()=>'Your D plays at 56, opponents +9 (Legend is +6). Legacy Points ×3.',max:1,cost:[150]}];
 const CAMP=[null,{n:1,b:1},{n:1,b:2},{n:2,b:2}];
 function shop(){show('shop');const L=LGP(),K=PK();$('#shPts').textContent=L.points;
@@ -1366,7 +1367,7 @@ async function run(it){let x=it.next();QUIT=null;
     if(ev.kind==='callPlay')ans=await askCall(ev);else if(ev.kind==='coach')ans=await askCoach(ev);else if(ev.kind==='dcard')ans=await askCard(ev);else await showEv(ev);
     if(QUIT){QUIT=null;return'quit'}x=it.next(ans)}
   return x.value}
-function setG(g){if(!g)return;V.score=[g.me,g.them];V.q=g.q;V.clock=g.clock;if(g.mom!=null)V.mom=g.mom}
+function setG(g){if(!g)return;V.score=[g.me,g.them];V.q=g.q;V.clock=g.clock;if(g.mom!=null)V.mom=g.mom;V.armed=g.armed||null}
 async function showEv(ev){
   const k=ev.kind;setG(ev.g);
   if(k==='hand'){V.hand=ev.hand;return}
@@ -1374,6 +1375,7 @@ async function showEv(ev){
     banner(ev.mine?'YOUR BALL':V.opp.short.toUpperCase()+' BALL',ev.key?'KEY DRIVE · '+yd(ev.yl)+(ev.hurry?' · HURRY-UP':''):yd(ev.yl),ev.key?'#ff7a1a':ev.mine?'#3fe0e8':'#ffd23f');return wait(V.cond?.55:1.0)}
   if(k==='pat'){V.ticker=`${ev.mine?'You':V.opp.short}: ${ev.pat==='two'?'2-pt try':'PAT'} ${ev.ok?'good':'no good'}`;if(ev.pat==='two'||!ev.ok){banner(ev.pat==='two'?(ev.ok?'2-POINT GOOD':'2-POINT FAILS'):'PAT MISSED','',ev.ok===ev.mine?'#5cf28a':'#ff5a5a');if(ev.ok&&ev.mine)Snd.crowd(.6,1.2)}return wait(ev.pat==='two'?1.1:.3)}
   if(k==='onside'){banner('ONSIDE KICK',ev.rec?(ev.mine?'YOU RECOVER':V.opp.short.toUpperCase()+' RECOVER'):'RECOVERED BY '+(ev.mine?V.opp.short.toUpperCase():'YOU'),ev.rec===ev.mine?'#5cf28a':'#ff5a5a');Snd.crowd(ev.rec===ev.mine?.8:.3,1.4);return wait(1.3)}
+  if(k==='trickArm'){Snd.tap();banner('⚡ TRICK ARMED',E.TRICKS[ev.id].label.toUpperCase()+' · FIRES WHEN IT FITS','#3fe0e8');return wait(1.1)}
   if(k==='momUse'){Snd.crowd(.8,1.4);banner(ev.use==='hot'?'⚡ HOT DRIVE':'⚡ GOAL-LINE STAND',ev.use==='hot'?'YOUR OFFENSE IS ROLLING':'YOUR DEFENSE DIGS IN','#ffd23f');return wait(1.3)}
   if(k==='quarter'){Snd.whistle();banner(ev.q===3?'HALFTIME':ev.q===5?'OVERTIME':'END OF Q'+(ev.q-1),`YOU ${V.score[0]} · ${V.opp.short.toUpperCase()} ${V.score[1]}`);return wait(1.2)}
   if(k==='driveEnd'){V.ticker=ev.summary;if(V.cond&&!['TD','FG'].includes(ev.result))banner(ev.mine?'YOUR DRIVE':V.opp.short.toUpperCase()+' DRIVE',ev.summary,ev.mine?'#3fe0e8':'#ffd23f');return wait(V.cond?.9:.6)}
@@ -1383,7 +1385,7 @@ async function showEv(ev){
   if(k==='play'){
     track(ev);if(!V.drill&&!V.replay)V.hl.push({ev,s:hlScore(ev),i:V.hl.length});V.los=ev.yl;V.down=ev.down;V.togo=ev.togo;V.camT=ev.yl-5;
     if(V.cond&&!(ev.trick||ev.td||ev.turnover||ev.fumble||ev.big||ev.safety||ev.ctx&&ev.ctx.card||ev.goForIt)){const y=ev.yards||0,nl=ev.yl+y;V.ticker='LOOK-IN · '+playText(ev);if(ev.firstDown){V.down=1;V.togo=Math.min(10,100-nl)}else{V.down=ev.down+1;V.togo=ev.togo-y}V.los=nl;V.pose=form(nl);V.camT=nl-5;return wait(.1)}
-    if(ev.trick){banner(E.TRICKS[ev.trick].label.toUpperCase(),ev.mine?'TRICK PLAY · ⚡ 50':'TRICK PLAY','#3fe0e8');Snd.crowd(.5,1.2);await wait(.9)}
+    if(ev.trick){banner(E.TRICKS[ev.trick].label.toUpperCase(),ev.trickWin?'TRICK PLAY · PERFECT SPOT':'TRICK PLAY · FORCED','#3fe0e8');Snd.crowd(.5,1.2);await wait(.9)}
     const a=buildAnim(ev);V.metric=null;await animate(a);V.hud=a.hud(a.dur);V.metric=a.metric(a.dur);
     if(!ev.g&&V.drill){V.clock=Math.max(0,V.clock-(ev.result==='incomplete'?6:ev.type==='run'||ev.result==='sack'?30:22))}
     V.ticker=playText(ev);
@@ -1430,7 +1432,7 @@ function askCoach(ev){
   const head=ev.type==='fourth'?`4TH & ${st.yl+st.togo>=100?'GOAL':st.togo}`:COACHT[ev.type]||'COACH CALL';
   const sub=ev.type==='fourth'?`${yd(st.yl)} · Q${Math.min(4,V.q)} ${clk(V.clock)} · ${lead>0?'up '+lead:lead<0?'down '+(-lead):'tied'}`:ev.type==='pat'?`You ${lead>0?'lead by '+lead:lead<0?'trail by '+(-lead):'are tied'} · Q${Math.min(4,V.q)} ${clk(V.clock)}`:`Q${Math.min(4,V.q)} ${clk(V.clock)} · ${lead>0?'up '+lead:lead<0?'down '+(-lead):'tied'}`;
   Snd.tap();
-  $('#prompt').innerHTML=`<div class="top"><p class="h cy" style="font-size:20px">${head}</p><span class="mu sm">${esc(sub)}</span></div><p class="mu sm" style="margin:2px 0 0">${ev.type==='halftime'?esc(ev.info||'')+' · Pick one for the second half.':ev.type==='momentum'?(ev.mine?'Your meter is full. Spend it on this drive?':'Your meter is full. Dig in on their drive?'):ev.type==='trick'?'Half your momentum meter buys one trick play a half. It runs on the next snap. Odds come from your players against this defense.':"Coach's call. Odds come from your players against this defense."}</p>
+  $('#prompt').innerHTML=`<div class="top"><p class="h cy" style="font-size:20px">${head}</p><span class="mu sm">${esc(sub)}</span></div><p class="mu sm" style="margin:2px 0 0">${ev.type==='halftime'?esc(ev.info||'')+' · Pick one for the second half.':ev.type==='momentum'?(ev.mine?'Your meter is full. Spend it on this drive?':'Your meter is full. Dig in on their drive?'):ev.type==='trick'?`Arm one trick for ⚡${ev.cost||50}. It stays armed until its situation comes up, then your OC calls it with an edge. Odds come from your players against this defense.`:"Coach's call. Odds come from your players against this defense."}</p>
     <div class="g ${ev.options.length===3?'three':''}">${ev.options.map(o=>`<button class="pc ${o.id===ev.def?'sug':''}" data-c="${o.id}"><b>${esc(o.label)}</b><span>${esc(o.sub)}</span>${oddsBar(o.odds)}</button>`).join('')}</div>`;
   $('#prompt').classList.add('on');
   return new Promise(res=>{$$('#prompt .pc').forEach(x=>x.onclick=()=>{Snd.tap();$('#prompt').classList.remove('on');res(x.dataset.c)})});
@@ -1498,7 +1500,7 @@ function frApply(r,my,o){const f=frOf(r),plan=planFor(r,o),fit=planFit(r,o)[plan
   OFFS.forEach(sl=>my[sl]&&bumpP(my[sl],chem+tr));
   const pb=f.fac.train>=2?1:0;
   if(f.prac==='protect')add(['OL'],['pb'],1+pb);if(f.prac==='routes')add(['WR1','WR2','TE','FLEX'],['route'],1+pb);if(f.prac==='security'){add(['QB'],['iq'],2+pb);add(['RB'],['hands'],2+pb)}
-  const pb2=planB(f);opts.schemer=s&&s.oc&&s.oc.trait==='schemer'?s.oc.stars:0;
+  const pb2=planB(f);opts.schemer=s&&s.oc&&s.oc.trait==='schemer'?s.oc.stars:0;opts.playbook=PK().playbook||0;
   if(plan==='balanced'){add(['QB'],['acc'],1);add(['WR1','WR2','TE','FLEX'],['route'],1);add(['RB'],['burst'],1);add(['OL'],['pb','rb'],1)}
   if(plan==='air'){opts.myPass=.68;opts.myDeep=.17;add(['WR1','WR2','FLEX'],['route','speed'],pb2);add(['QB'],['arm'],pb2)}
   if(plan==='ground'){opts.myPass=.44;add(['RB'],['burst','power'],pb2);add(['OL'],['rb'],pb2)}
@@ -1826,7 +1828,7 @@ function scorebug(m){const x0=10,y0=8,w=W-20;cx.fillStyle='#000b';cx.beginPath()
   it(yd(V.los),BCF('700',14),'#c3cee8',ix+Math.max(96,iw*.29),iy+54);
   if(m){it(m.v,BCF('italic 800',19),m.c,ix+iw-10,iy+55,'right');cx.font=BCF('italic 800',19);const mw=cx.measureText(m.v).width;it(m.l,BCF('700',12),'#8fa0c2',ix+iw-16-mw,iy+54,'right')}
   else it(V.drill?'TD = ELITE · FG = SOLID':V.label,BCF('700',12),'#8fa0c2',ix+iw-10,iy+54,'right');
-  if(!V.drill&&V.mom!=null){const mw=iw*Math.min(1,V.mom/100),full=V.mom>=100;cx.fillStyle='#1a2448';cx.fillRect(ix,iy+60,iw,4);cx.fillStyle=full?`hsl(48,100%,${55+12*Math.sin(performance.now()/160)}%)`:'#ffd23f';cx.fillRect(ix,iy+60,mw,4)}
+  if(!V.drill&&V.mom!=null){const mw=iw*Math.min(1,V.mom/100),full=V.mom>=100;cx.fillStyle='#1a2448';cx.fillRect(ix,iy+60,iw,4);cx.fillStyle=full?`hsl(48,100%,${55+12*Math.sin(performance.now()/160)}%)`:'#ffd23f';cx.fillRect(ix,iy+60,mw,4);if(V.armed&&E.TRICKS[V.armed]&&!V.replay)it('⚡ ARMED · '+E.TRICKS[V.armed].label.toUpperCase(),BCF('700',12),'#3fe0e8',ix+4,iy+80)}
   cx.restore();cx.strokeStyle='#ff7a1a';cx.lineWidth=2;cx.beginPath();cx.roundRect(x0,y0,w,68,12);cx.stroke()}
 function hudPanel(h){if(!h)return;const y0=H-140,w=W-20,hh=126;const g=cx.createLinearGradient(0,y0,0,y0+hh);g.addColorStop(0,'#16244aee');g.addColorStop(1,'#0a1228f2');cx.fillStyle=g;cx.beginPath();cx.roundRect(10,y0,w,hh,20);cx.fill();cx.strokeStyle='#ffffff1f';cx.lineWidth=1;cx.stroke();
   const cxr=66,cyr=y0+63;
