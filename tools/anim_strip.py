@@ -12,7 +12,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser()
 ap.add_argument('--out', default='/tmp/gr-strips')
-ap.add_argument('--how', default='overthrow,underthrow,drop,breakup,batted,throwaway,complete')
+ap.add_argument('--how', default='overthrow,underthrow,drop,breakup,batted,throwaway,complete,int,runmove,stiff')
 A = ap.parse_args()
 os.makedirs(A.out, exist_ok=True)
 SITE = tempfile.mkdtemp(prefix='gr-site-')
@@ -50,8 +50,9 @@ def wait(pg, expr, t=20):
 FORCE = r"""
 if(!window.__ba0){window.__ba0=buildAnim;buildAnim=function(e){const f=window.__force;if(f&&e.mine&&!window.__done){
   if(f==='run'){if(e.type==='run')window.__done=1}
+  else if(f==='runmove'||f==='stiff'){if(e.type==='run'){window.__done=1;e.broken=f==='runmove'?2:1;e.moves=f==='runmove'?['spin','hurdle']:['stiff'];e.yards=Math.max(e.yards||0,24);e.big=true;e.td=false;e.fumble=false}}
   else if(e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.yards=f==='complete'?Math.max(9,e.yards||0):0;e.td=false;e.fumble=false;
-    if(f==='sack'){e.result='sack';e.yards=-6}else if(f==='complete'){e.result='complete';e.yac=4;e.broken=0;e.big=false}
+    if(f==='int'){e.result='int'}else if(f==='sack'){e.result='sack';e.yards=-6}else if(f==='complete'){e.result='complete';e.yac=4;e.broken=0;e.big=false}
     else{e.result='incomplete';e.how=f;if(f==='throwaway'){e.pressured=true}}}}
   return window.__ba0(e)}}
 """
