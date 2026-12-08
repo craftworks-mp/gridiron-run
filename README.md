@@ -70,6 +70,7 @@ Nick's NFL run-based draft sim (inspired by 82-0). Spin a Team + Era, draft a 7-
   - Team DEF card: a 9th card in every spin, the franchise's real season defense (pass rush, coverage, run D; tiers add +1/+2/+3). It fills a new DEF slot and sets your defense for the run (centered so an average defense matches the old base).
   - Real DCs: hire candidates are real defensive coordinators, styled by their real defenses (Blitz Happy / Ball Hawk / Run Stopper) and starred by how good those defenses were. If your DC coached your DEF card's franchise in that decade: +2 team D, a glowing 'Coached them' link on the roster, a badge on the hire screen and a kickoff toast. One linked DC is offered when one exists.
   - Split spin: Team and Era each have their own re-spin pill on the box (Team 2 + perks, Era 1; none on daily or event runs or with No Re-spins heat); a team re-spin keeps the era, an era re-spin keeps the team. The pick shows on a draft-board card before the cards land. RB/WR/TE cards get 'Draft as' chips (e.g. RB or FLEX).
+- Blank-screen root cause (12/08): the Pages deploy never published the fonts, meta.js, hooks.js or coaches.json. `tools/stage_site.sh` is now the one publish list; the deploy fails if a needed file is missing, and `phone_check.py` tests that staged copy.
 - Next: G2 in a fresh chat: 82-0-style home hub (no bottom bar, animated tiles, Continue Season) + visual pass.
 
 Saves live in the browser on each device; move them with Home → Save code.
