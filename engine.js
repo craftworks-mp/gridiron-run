@@ -98,19 +98,42 @@
       fakepunt: { label: 'Fake punt', sub: 'up-back takes the direct snap', when: 'fourth' },
       fakefg: { label: 'Fake field goal', sub: 'holder flips it to the TE', when: 'fourth' },
     };
-    function trickPlay(R, off, def, st, k, sch) {
-      const edge = (sch || 0) >= 3 ? 0.06 : 0, rem = 100 - st.yl; let ev;
+    // Build H3: arm one trick (drive start), the engine calls it on the first snap that fits its window.
+    // Tier = Playbook (Legacy shop) + Schemer stars past the first, capped at 3: cost 50/40/40/30, wider windows, bigger bonus, a 2nd trick a half at tier 3.
+    const TCOST = [50, 40, 40, 30], TBON = [0.06, 0.08, 0.1, 0.13], TCAP = [1, 1, 1, 2], TFORCE = -0.06;
+    const trickTier = (sch, pb) => Math.min(3, (pb || 0) + Math.max(0, (sch || 0) - 1));
+    function trickWin(k, st, dr, T) {
+      const w = T >= 2, late = (st.q === 2 || st.q >= 4) && st.clock <= (T >= 1 ? 240 : 120);
+      if (k === 'flea') return st.down <= 2 && dr.runs >= (w ? 1 : 2);
+      if (k === 'reverse') return st.down <= 2 && dr.outs >= (w ? 1 : 2);
+      if (k === 'hook') return late && (T >= 3 ? st.lead <= 0 : st.lead < 0) && st.togo >= (w ? 5 : 8);
+      if (k === 'philly') return (st.down === 4 && st.togo <= (w ? 3 : 2) && st.yl >= 50) || (st.yl >= 90 && st.togo >= 100 - st.yl);
+      if (k === 'fakepunt') return st.down === 4 && st.togo <= (w ? 4 : 3) && st.yl >= (w ? 25 : 30) && st.yl <= (w ? 55 : 50);
+      if (k === 'fakefg') return st.down === 4 && st.togo <= (w ? 4 : 3) && st.yl >= (w ? 70 : 75);
+      return false;
+    }
+    function trickWinTxt(k, T) {
+      const w = T >= 2;
+      return { flea: `1st/2nd down after ${w ? 'a run' : '2 straight runs'}`, reverse: `1st/2nd down after ${w ? 'an outside run' : '2 outside runs'}`,
+        hook: `last ${T >= 1 ? 4 : 2} min of a half, ${T >= 3 ? 'tied or trailing' : 'trailing'}, ${w ? 5 : 8}+ to go`,
+        philly: `4th and ${w ? 3 : 2} or less past midfield, or goal-to-go`, fakepunt: `4th and ${w ? 4 : 3} or less, own ${w ? 25 : 30} to ${w ? 45 : 50}`,
+        fakefg: `4th and ${w ? 4 : 3} or less inside the ${w ? 30 : 25}` }[k];
+    }
+    const TSAMPLE = { flea: { down: 1, togo: 10, yl: 45 }, reverse: { down: 2, togo: 6, yl: 45 }, hook: { down: 2, togo: 10, yl: 55 }, philly: { down: 4, togo: 2, yl: 70 }, fakepunt: { down: 4, togo: 2, yl: 40 }, fakefg: { down: 4, togo: 2, yl: 80 } };
+    function trickPlay(R, off, def, st, k, sch, adj) {
+      adj = adj || 0; const a8 = Math.round(adj * 80); def = { rush: def.rush - a8, cov: def.cov - a8, rund: def.rund - a8 };
+      const edge = ((sch || 0) >= 3 ? 0.06 : 0) + adj, rem = 100 - st.yl; let ev;
       if (k === 'flea') {
         ev = resolvePlay(R, off, { rush: def.rush - 4, cov: def.cov - 13, rund: def.rund }, st, 'deep', {});
-        if (!ev.fumble && R() < 0.035 - edge / 3) { ev.result = 'incomplete'; ev.fumble = true; ev.yards = -4; ev.trickFail = 'pitch dropped'; }
+        if (!ev.fumble && R() < Math.max(0.01, 0.035 - edge / 3)) { ev.result = 'incomplete'; ev.fumble = true; ev.yards = -4; ev.trickFail = 'pitch dropped'; }
       } else if (k === 'reverse') {
         const wr = off.WR1 || off.WR2; ev = resolvePlay(R, off, { rush: def.rush, cov: def.cov, rund: def.rund - 9 }, st, 'run_out', {});
         ev.carrier = wr.name; ev.rev = true;
-        if (!ev.fumble && R() < 0.2 - edge) { ev.yards = -3 - Math.floor(R() * 6); ev.big = false; ev.trickFail = 'sniffed out'; }
+        if (!ev.fumble && R() < clamp(0.2 - edge, 0.05, 0.35)) { ev.yards = -3 - Math.floor(R() * 6); ev.big = false; ev.trickFail = 'sniffed out'; }
         else if (!ev.fumble) ev.yards = Math.round(ev.yards * (0.8 + (wr.speed - 60) * 0.012) + 2);
       } else if (k === 'hook') {
         ev = resolvePlay(R, off, def, st, 'short', {});
-        if (ev.result === 'complete') { if (R() < 0.05 - edge / 2) { ev.fumble = true; ev.trickFail = 'lateral loose'; } else { ev.ladder = off.RB.name; ev.yards += Math.round(4 + R() * 9 + (off.RB.burst - 60) * 0.12); if (ev.yards >= 20) ev.big = true; } }
+        if (ev.result === 'complete') { if (R() < Math.max(0.015, 0.05 - edge / 2)) { ev.fumble = true; ev.trickFail = 'lateral loose'; } else { ev.ladder = off.RB.name; ev.yards += Math.round(4 + R() * 9 + (off.RB.burst - 60) * 0.12); if (ev.yards >= 20) ev.big = true; } }
       } else if (k === 'philly') {
         ev = resolvePlay(R, off, { rush: def.rush - 6, cov: def.cov - 10, rund: def.rund }, st, 'short', {});
         ev.target = off.QB.name; ev.slot = 'TE'; ev.philly = true;
@@ -126,14 +149,14 @@
       return ev;
     }
     // real odds: replay the trick 80 times on a side stream (gain the line to gain, no turnover)
-    function trickOdds(off, def, st, k, sch) {
+    function trickOdds(off, def, st, k, sch, adj) {
       const R2 = rng(7919 + st.yl * 31 + st.down * 7 + k.length * 101); let ok = 0;
-      for (let i = 0; i < 80; i++) { const e = trickPlay(R2, off, def, st, k, sch); if (!e.fumble && e.result !== 'int' && (e.yards || 0) >= (k === 'philly' ? Math.min(st.togo, 100 - st.yl) : st.togo)) ok++; }
+      for (let i = 0; i < 80; i++) { const e = trickPlay(R2, off, def, st, k, sch, adj); if (!e.fumble && e.result !== 'int' && (e.yards || 0) >= (k === 'philly' ? Math.min(st.togo, 100 - st.yl) : st.togo)) ok++; }
       return ok / 80;
     }
-    function trickMenu(off, def, st, when, sch) {
-      return Object.entries(TRICKS).filter(([k, t]) => t.when === when && (sch || 0) >= (t.sch || 0) && (!t.inside || st.yl >= t.inside))
-        .map(([k, t]) => { const p = trickOdds(off, def, st, k, sch); return { id: k, label: t.label, sub: `${Math.round(p * 100)}% to ${k === 'philly' ? 'score' : 'move the chains'} · ${t.sub}`, odds: p, trick: 1 }; });
+    function trickMenu(off, def, sch, T) {
+      return Object.entries(TRICKS).filter(([k, t]) => (sch || 0) >= (t.sch || 0))
+        .map(([k, t]) => { const p = trickOdds(off, def, Object.assign({ q: 2, clock: 100, lead: -3 }, TSAMPLE[k]), k, sch, TBON[T]); return { id: k, label: t.label, sub: `fires on ${trickWinTxt(k, T)} · ~${Math.round(p * 100)}% to ${k === 'philly' ? 'convert' : 'move the chains'} there`, odds: p, trick: 1 }; });
     }
     function resolvePlay(R, off, def, st, call, ctx) {
       ctx = ctx || {}; const ol = off.OL, qb = off.QB, ev = { call, down: st.down, togo: st.togo, yl: st.yl, why: [] };
@@ -293,11 +316,11 @@
           if (u === 'hot' || u === 'stand') { momUse = u; g.mom = 0; g.impact.mom++; yield { kind: 'momUse', use: u, mine, g: snap(g) }; }
         }
         let def = mine ? opp.def : myDefH; if (momUse === 'stand') def = { rush: def.rush + 6, cov: def.cov + 6, rund: def.rund + 6 };
-        const halfN = g.q <= 2 ? 1 : 2; g.trk = g.trk || {}; let trickNext = null;
-        if (mine && !auto && !momUse && g.mom >= 50 && !g.trk[halfN]) {
-          const tm = trickMenu(off, def, { down: 1, togo: Math.min(10, 100 - st.yl), yl: st.yl, q: g.q }, 'drive', opts.schemer);
-          const u = yield* coach('trick', tm.concat([{ id: 'none', label: 'Not now', sub: 'keep the meter for later' }]), 'none', { st: Object.assign({}, st), mom: g.mom });
-          if (TRICKS[u]) { trickNext = u; g.mom -= 50; g.trk[halfN] = true; g.impact.tricks = (g.impact.tricks || 0) + 1; }
+        const halfN = g.q <= 2 ? 1 : 2, T = trickTier(opts.schemer, opts.playbook), cost = TCOST[T]; g.trk = g.trk || {}; let trickNext = null, trickAdj = 0; const dr = { runs: 0, outs: 0 };
+        if (mine && !auto && !momUse && !g.armed && g.mom >= cost && (g.trk[halfN] || 0) < TCAP[T]) {
+          let u = 'none';
+          if (!auto) { const tm = trickMenu(off, def, opts.schemer, T); u = yield* coach('trick', tm.concat([{ id: 'none', label: 'Not now', sub: 'keep the meter for later' }]), 'none', { st: Object.assign({}, st), mom: g.mom, cost }); }
+          if (TRICKS[u]) { g.armed = u; g.mom -= cost; g.trk[halfN] = (g.trk[halfN] || 0) + 1; g.impact.tricks = (g.impact.tricks || 0) + 1; if (!auto) yield { kind: 'trickArm', id: u, g: snap(g) }; }
         }
         while (!result) {
           st.q = g.q; st.clock = g.clock; st.lead = lead(mine);
@@ -311,14 +334,16 @@
               const o = [{ id: 'go', label: 'Go for it', sub: `${Math.round(bg.p * 100)}% to convert · ${bg.call === 'run_in' ? 'inside run' : 'quick pass'}`, odds: bg.p }];
               if (fgDist <= 62) o.push({ id: 'fg', label: `${fgDist}-yd field goal`, sub: `${Math.round(pK * 100)}% good · +3`, odds: pK });
               o.push({ id: 'punt', label: 'Punt', sub: `pins them ~${net} yds deeper` });
-              const halfF = g.q <= 2 ? 1 : 2; g.trk = g.trk || {};
-              if (g.mom >= 50 && !g.trk[halfF]) trickMenu(off, def, st, 'fourth', opts.schemer).filter(t => t.id === 'fakepunt' || fgDist <= 62).forEach(t => { t.label += ' · ⚡50'; o.push(t); });
+              const ak = g.armed && !trickWin(g.armed, st, dr, T) ? g.armed : null;
+              if (ak) { const p = trickOdds(off, def, st, ak, opts.schemer, TFORCE); o.push({ id: 'force', label: `Force the ${TRICKS[ak].label}`, sub: `outside its window · ${Math.round(p * 100)}% to convert`, odds: p, trick: 1 }); }
               dec = yield* coach('fourth', o, dec, { st: Object.assign({}, st) }); if (dec === 'go') forced = bg.call;
-              if (TRICKS[dec]) { trickNext = dec; g.mom -= 50; g.trk[g.q <= 2 ? 1 : 2] = true; g.impact.tricks = (g.impact.tricks || 0) + 1; dec = 'trick'; }
+              if (dec === 'force') { trickNext = ak; trickAdj = TFORCE; g.armed = null; dec = 'trick'; }
             }
+            if (g.armed && !trickNext && trickWin(g.armed, st, dr, T) && mine) { trickNext = g.armed; trickAdj = TBON[T]; g.armed = null; dec = 'trick'; }
             if (dec === 'fg') { const ok = R() < pK; g.clock -= 5; result = ok ? 'FG' : 'missed FG'; if (ok) { mine ? g.me += 3 : g.them += 3; } yield { kind: 'kick', mine, dist: fgDist, ok, g: snap(g) }; break; }
             if (dec === 'punt') { const net = Math.round(clamp(40 + gauss(R) * 6 + (mine ? opts.puntAdj || 0 : 0), 25, 64)); yl = clamp(100 - (st.yl + net), 5, 40); if (st.yl + net >= 100) yl = 20; g.clock -= 8; result = 'punt'; yield { kind: 'punt', mine, net, g: snap(g) }; g.poss = mine ? 'them' : 'me'; break; }
           }
+          if (mine && g.armed && !trickNext && st.down < 4 && trickWin(g.armed, st, dr, T)) { trickNext = g.armed; trickAdj = TBON[T]; g.armed = null; }
           let call = forced || (mine ? autoCall(R, st, off, hurry ? 0.8 : opts.myPass, opts.myDeep) : autoCall(R, st, off, hurry ? Math.max(0.8, opp.passRate) : opp.passRate, opp.deep));
           const ctx = { hurry, hot: momUse === 'hot' };
           if (!mine && keyMoment(st) && hand.length) {
@@ -328,7 +353,8 @@
             else { pc = yield { kind: 'dcard', st: Object.assign({}, st), hint, hand: hand.slice(), fit: hand.map(id => +cardFit(id, hint).toFixed(1)), g: snap(g) }; if (pc === 'auto') pc = aiPick(); }
             if (pc && hand.includes(pc)) { hand.splice(hand.indexOf(pc), 1); ctx.card = pc; g.impact.cards++; }
           }
-          const ev = trickNext ? trickPlay(R, off, def, st, trickNext, opts.schemer) : resolvePlay(R, off, def, st, call, ctx); trickNext = null; ev.kind = 'play'; ev.mine = mine; ev.team = mine ? 'You' : opp.short; ev.ctx = ctx; ev.hurry = hurry;
+          const ev = trickNext ? trickPlay(R, off, def, st, trickNext, opts.schemer, trickAdj) : resolvePlay(R, off, def, st, call, ctx); if (trickNext) { ev.trickWin = trickAdj > 0; ev.trickCost = cost; } trickNext = null; trickAdj = 0;
+          if (mine) { dr.runs = ev.type === 'run' && !ev.trick ? dr.runs + 1 : 0; dr.outs = ev.call === 'run_out' && !ev.trick ? dr.outs + 1 : 0; } ev.kind = 'play'; ev.mine = mine; ev.team = mine ? 'You' : opp.short; ev.ctx = ctx; ev.hurry = hurry;
           if (hurry) ev.clock = ev.result === 'incomplete' ? 6 : ev.type === 'run' ? 20 : 15;
           if (forced) ev.goForIt = true;
           if (ctx.card) { ev.cardStop = !!(ev.result === 'int' || ev.fumble || (ev.yards || 0) < st.togo); if (ev.cardStop) g.impact.cardStops++; }
@@ -376,7 +402,7 @@
       return { kind: 'final', me: g.me, them: g.them, won, tie: g.me === g.them, impact: g.impact, stats: g.stats, opp: opp.name };
     }
     function summary(team, result, yds, plays) { const r = { TD: 'TD', FG: 'FG', 'missed FG': 'missed FG', punt: 'punt', INT: 'INT', fumble: 'fumble', downs: 'turnover on downs', safety: 'safety', clock: 'end of half', half: 'end of half' }[result] || result; return `${team} drove ${yds} yds in ${plays} plays, ${r}`; }
-    function snap(g) { return { me: g.me, them: g.them, q: g.q, clock: Math.max(0, g.clock), mom: Math.round(g.mom || 0) }; }
+    function snap(g) { return { me: g.me, them: g.them, q: g.q, clock: Math.max(0, g.clock), mom: Math.round(g.mom || 0), armed: g.armed || null }; }
     function playAuto(R, my, opp, opts) { const it = game(R, my, opp, Object.assign({ auto: true }, opts)); let r = it.next(); const evs = []; while (!r.done) { evs.push(r.value); r = it.next(); } return { final: r.value, events: evs }; }
 
     // ---------- 2-Minute Drill (Big Move gate) ----------
@@ -488,8 +514,8 @@
     const hasA = (p, id) => !!(p && p.abil && p.abil.includes(id));
     const aM = p => p && p.tier === 'legend' ? 1.5 : 1;
 
-    return { TRICKS, trickPlay, trickOdds, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
+    return { TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
-  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h2b';
+  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h3';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
 })(typeof window !== 'undefined' ? window : globalThis);
