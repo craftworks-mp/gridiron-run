@@ -74,6 +74,19 @@ def staff_dc(text):
     return out
 
 
+def fill_gaps(dc, want):
+    """A season with no staff list on its page takes the DC named on both sides of it (same man the year before and after)."""
+    n = 0
+    for fk, s in sorted(want.values()):
+        t = dc.get(fk, {})
+        if s in t:
+            continue
+        a, b = t.get(str(int(s) - 1)), t.get(str(int(s) + 1))
+        if a and b and a[-1] == b[0]:
+            t[s] = [a[-1]]; n += 1
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--out', default=ROOT + '/coaches.json'); a = ap.parse_args()
     data = json.load(open(ROOT + '/data.json'))
@@ -100,6 +113,8 @@ def main():
             if names:
                 dc.setdefault(fk, {})[s] = names
         time.sleep(4)
+    filled = fill_gaps(dc, want)
+    print('gaps filled', filled)
     for title, (fk, s) in want.items():
         if s not in dc.get(fk, {}):
             missing.append(fk + ' ' + s)

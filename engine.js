@@ -30,10 +30,12 @@
     const eraOf = s => ERAS.find(e => s >= e.from && s <= e.to).id;
     const teamsInEra = era => { const e = ERAS.find(x => x.id === era); return Object.keys(DATA.teams).filter(fk => Object.keys(DATA.teams[fk].seasons).some(s => s >= e.from && s <= e.to)); };
     const olUnit = ts => ({ name: ts.city + ' O-Line', pos: 'OL', season: ts.season, fk: ts.fk, ovr: cmp(ts.ol), pb: cmp(ts.pb), rb: cmp(ts.rb) });
+    // team defense card (Build G): the real season's defense; sets your defense for the whole run
+    const defUnit = ts => ({ name: ts.city + ' Defense', pos: 'DEF', season: ts.season, fk: ts.fk, ovr: cmp(ts.dfn), rush: cmp(ts.rush), cov: cmp(ts.cov), rund: cmp(ts.rund) });
 
     // ---------- draft ----------
     const SLOTS = ['QB', 'RB', 'WR1', 'WR2', 'TE', 'FLEX', 'OL'];
-    const slotFits = (slot, pos) => slot === 'OL' ? pos === 'OL' : slot === 'FLEX' ? ['RB', 'WR', 'TE'].includes(pos) : slot.replace(/\d/, '') === pos;
+    const slotFits = (slot, pos) => slot === 'DEF' ? pos === 'DEF' : pos === 'DEF' ? false : slot === 'OL' ? pos === 'OL' : slot === 'FLEX' ? ['RB', 'WR', 'TE'].includes(pos) : slot.replace(/\d/, '') === pos;
     function spinEra(R, era) { const fk = pick(R, teamsInEra(era)); return { era, fk, city: DATA.teams[fk].city }; }
     function spin(R) { const era = pick(R, ERAS.filter(e => e.id !== '1990s')).id; const fk = pick(R, teamsInEra(era)); return { era, fk, city: DATA.teams[fk].city }; }
     // pool for a spin: every player-season of that franchise in that decade, plus each season's O-line unit
@@ -317,7 +319,7 @@
     // ---------- special draft cards ----------
     // One roll per spin: at most one card in the pool turns special. Odds per spin: Legend 1/24 (~1 per 3 drafts),
     // All-Pro 1/12, Pro Bowl 1/8, archetype 1/8 (so ~1 in 4 spins shows a Pro Bowl or archetype). Tuned with tools/card_sim.js.
-    const ATTRS = { QB: ['acc', 'arm', 'iq', 'mob'], RB: ['burst', 'power', 'hands'], WR: ['route', 'hands', 'speed', 'yac'], TE: ['route', 'hands', 'speed', 'yac'], OL: ['pb', 'rb'] };
+    const ATTRS = { QB: ['acc', 'arm', 'iq', 'mob'], RB: ['burst', 'power', 'hands'], WR: ['route', 'hands', 'speed', 'yac'], TE: ['route', 'hands', 'speed', 'yac'], OL: ['pb', 'rb'], DEF: ['rush', 'cov', 'rund'] };
     const ARCH = {
       QB: [['Gunslinger', { arm: 8, iq: 2, acc: -3 }], ['Field General', { iq: 8, acc: 3, mob: -4 }], ['Dual Threat', { mob: 10, acc: -1, arm: -2 }]],
       RB: [['Bruiser', { power: 8, hands: 1, burst: -2 }], ['Scat Back', { burst: 7, hands: 4, power: -4 }]],
@@ -350,12 +352,13 @@
     // ---------- draft pool v2 (Build C) ----------
     // A spin shows each real contributor of that franchise-decade ONCE. Who shows is weighted by tenure (not rating), and
     // each card carries hidden rolls: which of his seasons there, and its tier. Nothing is shown until you draft it.
-    const POOL_N = { QB: 1, RB: 2, WR: 3, TE: 1 }; // + the team's OL unit = 8 cards a spin (Nick 12/07: 8-10 max)
+    const POOL_N = { QB: 1, RB: 2, WR: 3, TE: 1 }; // + the team's OL and DEF units = 9 cards a spin (Nick 12/07: 8-10 max)
     const ABIL = {
       QB: [['clutch', 'Clutch', '4th quarter, one-score game: sharper reads and throws'], ['deepball', 'Deep Ball', 'Deep shots land more often'], ['escape', 'Escape Artist', 'Slips about half the sacks'], ['general', 'Field General', 'Finds the open man on 3rd down']],
       RB: [['workhorse', 'Workhorse', 'Moves the chains in short yardage'], ['homerun', 'Home Run', 'Breakaway runs come more often'], ['surehands', 'Sure Hands', 'Never fumbles'], ['clutch', 'Clutch', 'Extra push in a tight 4th quarter']],
       WR: [['deepthreat', 'Deep Threat', 'Gets behind the defense on deep calls'], ['possession', 'Possession', 'Reliable catches on 3rd down'], ['yac', 'YAC Monster', 'More yards after the catch'], ['redzone', 'Red Zone Threat', 'Wins near the goal line'], ['clutch', 'Clutch', 'Extra edge in a tight 4th quarter']],
       TE: [['seam', 'Seam Stretcher', 'Splits the safeties on deep calls'], ['valve', 'Safety Valve', 'QB\'s outlet under pressure'], ['redzone', 'Red Zone Threat', 'Wins near the goal line'], ['possession', 'Possession', 'Reliable catches on 3rd down']],
+      DEF: [],
       OL: [['wall', 'Pass-Pro Wall', 'Longer pocket on every dropback'], ['grader', 'Road Graders', 'Wider run lanes'], ['goalline', 'Goal-Line Push', 'Big push in short yardage and at the goal line']] };
     const ABIL_BY = {}; Object.values(ABIL).forEach(L => L.forEach(([id, label, desc]) => ABIL_BY[id] = { id, label, desc }));
     // tier odds per card (hidden). Big seasons earn honors more often, like the real Pro Bowl.
@@ -373,6 +376,7 @@
         for (let i = 0; i < n; i++) { const L = wpick(R, c, c.map(L => Math.pow(L.length, 1.5))); c = c.filter(x => x !== L); out.push(pick(R, L)); }
       });
       if (seasons.length) out.push(olUnit(teamSeason(fk, pick(R, seasons))));
+      if (seasons.length) out.push(defUnit(teamSeason(fk, pick(R, seasons))));
       return out.map(p => { const tier = rollTier(R, p.ovr); return Object.assign({}, p, { tier, abil: rollAbil(R, p.pos, tier), hid: 1 }); });
     }
     // Defense Cards: one per opponent key down at most; a hand of 4 per game
@@ -393,7 +397,7 @@
     const hasA = (p, id) => !!(p && p.abil && p.abil.includes(id));
     const aM = p => p && p.tier === 'legend' ? 1.5 : 1;
 
-    return { DATA, P, ERAS, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 1, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
+    return { DATA, P, ERAS, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
   root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'g1';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
