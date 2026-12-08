@@ -82,6 +82,12 @@
 ]
 },
 "ATL": {
+"1999": [
+"Rich Brooks"
+],
+"2000": [
+"Rich Brooks"
+],
 "2001": [
 "Don Blackmon"
 ],
@@ -177,6 +183,15 @@
 "2005": [
 "Rex Ryan"
 ],
+"2006": [
+"Rex Ryan"
+],
+"2007": [
+"Rex Ryan"
+],
+"2008": [
+"Rex Ryan"
+],
 "2009": [
 "Greg Mattison"
 ],
@@ -263,6 +278,9 @@
 "2011": [
 "George Edwards"
 ],
+"2012": [
+"Dave Wannstedt"
+],
 "2013": [
 "Mike Pettine"
 ],
@@ -284,6 +302,15 @@
 "2019": [
 "Leslie Frazier"
 ],
+"2020": [
+"Leslie Frazier"
+],
+"2021": [
+"Leslie Frazier"
+],
+"2022": [
+"Leslie Frazier"
+],
 "2024": [
 "Bobby Babich"
 ],
@@ -292,6 +319,15 @@
 ]
 },
 "CAR": {
+"1999": [
+"John Marshall"
+],
+"2000": [
+"John Marshall"
+],
+"2001": [
+"John Marshall"
+],
 "2002": [
 "Jack Del Rio"
 ],
@@ -396,6 +432,15 @@
 "2008": [
 "Bob Babich"
 ],
+"2010": [
+"Rod Marinelli"
+],
+"2011": [
+"Rod Marinelli"
+],
+"2012": [
+"Rod Marinelli"
+],
 "2013": [
 "Mel Tucker"
 ],
@@ -437,6 +482,12 @@
 ]
 },
 "CIN": {
+"1999": [
+"Dick LeBeau"
+],
+"2000": [
+"Dick LeBeau"
+],
 "2003": [
 "Leslie Frazier"
 ],
@@ -742,6 +793,21 @@
 "2008": [
 "Joe Barry"
 ],
+"2009": [
+"Gunther Cunningham"
+],
+"2010": [
+"Gunther Cunningham"
+],
+"2011": [
+"Gunther Cunningham"
+],
+"2012": [
+"Gunther Cunningham"
+],
+"2013": [
+"Gunther Cunningham"
+],
 "2014": [
 "Teryl Austin"
 ],
@@ -794,6 +860,9 @@
 ],
 "2003": [
 "Ed Donatell"
+],
+"2004": [
+"Bob Slowik"
 ],
 "2005": [
 "Jim Bates"
@@ -908,6 +977,15 @@
 "2017": [
 "Mike Vrabel"
 ],
+"2018": [
+"Romeo Crennel"
+],
+"2019": [
+"Romeo Crennel"
+],
+"2021": [
+"Lovie Smith"
+],
 "2023": [
 "Matt Burke"
 ],
@@ -996,6 +1074,9 @@
 "2001": [
 "Gary Moeller"
 ],
+"2002": [
+"John Pease"
+],
 "2003": [
 "Mike Smith"
 ],
@@ -1018,6 +1099,9 @@
 "Mel Tucker"
 ],
 "2011": [
+"Mel Tucker"
+],
+"2012": [
 "Mel Tucker"
 ],
 "2013": [
@@ -1302,6 +1386,9 @@
 "2001": [
 "Emmitt Thomas"
 ],
+"2005": [
+"Ted Cottrell"
+],
 "2006": [
 "Mike Tomlin"
 ],
@@ -1541,6 +1628,12 @@
 ],
 "2019": [
 "James Bettcher"
+],
+"2020": [
+"Patrick Graham"
+],
+"2021": [
+"Patrick Graham"
 ],
 "2022": [
 "Don Martindale"
@@ -2219,6 +2312,12 @@
 "2015": [
 "Ray Horton"
 ],
+"2016": [
+"Dick LeBeau"
+],
+"2017": [
+"Dick LeBeau"
+],
 "2018": [
 "Dean Pees"
 ],
@@ -2247,6 +2346,9 @@
 ],
 "2001": [
 "Kurt Schottenheimer"
+],
+"2002": [
+"Marvin Lewis"
 ],
 "2008": [
 "Greg Blache"
@@ -2307,33 +2409,16 @@
 "missing": [
 "ARI 2008",
 "ARI 2026",
-"ATL 1999",
-"ATL 2000",
 "ATL 2019",
 "ATL 2026",
-"BAL 2006",
-"BAL 2007",
-"BAL 2008",
 "BAL 2026",
 "BUF 2003",
 "BUF 2004",
-"BUF 2012",
-"BUF 2020",
-"BUF 2021",
-"BUF 2022",
 "BUF 2023",
 "BUF 2026",
-"CAR 1999",
-"CAR 2000",
-"CAR 2001",
 "CAR 2026",
 "CHI 2009",
-"CHI 2010",
-"CHI 2011",
-"CHI 2012",
 "CHI 2026",
-"CIN 1999",
-"CIN 2000",
 "CIN 2001",
 "CIN 2002",
 "CIN 2026",
@@ -2355,18 +2440,9 @@
 "DEN 2007",
 "DEN 2026",
 "DET 2006",
-"DET 2009",
-"DET 2010",
-"DET 2011",
-"DET 2012",
-"DET 2013",
 "DET 2026",
-"GB 2004",
 "GB 2026",
-"HOU 2018",
-"HOU 2019",
 "HOU 2020",
-"HOU 2021",
 "HOU 2022",
 "HOU 2026",
 "IND 2003",
@@ -2375,9 +2451,7 @@
 "IND 2009",
 "IND 2011",
 "IND 2026",
-"JAX 2002",
 "JAX 2008",
-"JAX 2012",
 "JAX 2026",
 "KC 2007",
 "KC 2008",
@@ -2392,7 +2466,6 @@
 "MIN 2002",
 "MIN 2003",
 "MIN 2004",
-"MIN 2005",
 "MIN 2020",
 "MIN 2021",
 "MIN 2026",
@@ -2413,8 +2486,6 @@
 "NYG 2003",
 "NYG 2004",
 "NYG 2005",
-"NYG 2020",
-"NYG 2021",
 "NYG 2025",
 "NYG 2026",
 "NYJ 1999",
@@ -2442,12 +2513,9 @@
 "TB 2025",
 "TB 2026",
 "TEN 2008",
-"TEN 2016",
-"TEN 2017",
 "TEN 2020",
 "TEN 2026",
 "WAS 1999",
-"WAS 2002",
 "WAS 2003",
 "WAS 2004",
 "WAS 2005",
