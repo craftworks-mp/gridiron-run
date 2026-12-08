@@ -35,7 +35,10 @@
     const allTS = []; Object.keys(DATA.teams).forEach(fk => Object.keys(DATA.teams[fk].seasons).forEach(s => allTS.push(teamSeason(fk, s))));
     const cityOf = (fk, s) => DATA.teams[fk].city + (s ? '' : '');
     const eraOf = s => ERAS.find(e => s >= e.from && s <= e.to).id;
-    const teamsInEra = era => { const e = ERAS.find(x => x.id === era); return Object.keys(DATA.teams).filter(fk => Object.keys(DATA.teams[fk].seasons).some(s => s >= e.from && s <= e.to)); };
+    // a spin's "era" is a single season now ('2007'); decade ids ('2000s') still work for era events and daily runs
+    const Y0 = 1999, Y1 = 2025;
+    const eraRng = era => ERAS.find(x => x.id === era) || { id: String(era), from: +era, to: +era };
+    const teamsInEra = era => { const e = eraRng(era); return Object.keys(DATA.teams).filter(fk => Object.keys(DATA.teams[fk].seasons).some(s => s >= e.from && s <= e.to)); };
     const olUnit = ts => ({ name: ts.city + ' O-Line', pos: 'OL', season: ts.season, fk: ts.fk, ovr: cmp(ts.ol), pb: cmp(ts.pb), rb: cmp(ts.rb) });
     // team defense card (Build G): the real season's defense; sets your defense for the whole run
     const defUnit = ts => ({ name: ts.city + ' Defense', pos: 'DEF', season: ts.season, fk: ts.fk, ovr: cmp(ts.dfn), rush: cmp(ts.rush), cov: cmp(ts.cov), rund: cmp(ts.rund) });
@@ -43,11 +46,15 @@
     // ---------- draft ----------
     const SLOTS = ['QB', 'RB', 'WR1', 'WR2', 'TE', 'FLEX', 'OL'];
     const slotFits = (slot, pos) => slot === 'DEF' ? pos === 'DEF' : pos === 'DEF' ? false : slot === 'OL' ? pos === 'OL' : slot === 'FLEX' ? ['RB', 'WR', 'TE'].includes(pos) : slot.replace(/\d/, '') === pos;
-    function spinEra(R, era) { const fk = pick(R, teamsInEra(era)); return { era, fk, city: DATA.teams[fk].city }; }
-    function spin(R) { const era = pick(R, ERAS.filter(e => e.id !== '1990s')).id; const fk = pick(R, teamsInEra(era)); return { era, fk, city: DATA.teams[fk].city }; }
+    // Team + Year spin: a season from Y0-Y1 (or inside a decade), then a franchise that played it
+    function spinYear(R, lo, hi) { R(); for (let k = 0; k < 20; k++) { const y = String(lo + Math.floor(R() * (hi - lo + 1))), T = teamsInEra(y); if (T.length) { const fk = pick(R, T); return { era: y, fk, city: DATA.teams[fk].city }; } } return spinYear(R, Y0, Y1); }
+    function spinEra(R, era) { const e = eraRng(era); if (e.from === e.to) { const fk = pick(R, teamsInEra(era)); return { era: String(era), fk, city: DATA.teams[fk].city }; } return spinYear(R, e.from, Math.min(e.to, Y1)); }
+    function spin(R) { return spinYear(R, Y0, Y1); }
+    // other seasons this franchise played (for a Year re-spin that keeps the team)
+    const yearsOf = (fk, not) => Object.keys(DATA.teams[fk].seasons).filter(s => +s >= Y0 && +s <= Y1 && s !== String(not));
     // pool for a spin: every player-season of that franchise in that decade, plus each season's O-line unit
     function pool(fk, era) {
-      const e = ERAS.find(x => x.id === era); const out = [];
+      const e = eraRng(era); const out = [];
       Object.keys(DATA.teams[fk].seasons).filter(s => s >= e.from && s <= e.to).forEach(s => {
         (byTeamSeason[fk + s] || []).forEach(p => out.push(p)); out.push(olUnit(teamSeason(fk, s)));
       });
@@ -492,7 +499,7 @@
     function rollAbil(R, pos, tier) { const n = tier === 'probowl' ? 1 : tier ? 2 : 0; const L = ABIL[pos].map(a => a[0]); const out = [];
       while (out.length < n && out.length < L.length) { const a = pick(R, L); if (!out.includes(a)) out.push(a); } return out; }
     function draftPool(R, fk, era) {
-      const e = ERAS.find(x => x.id === era); const seasons = Object.keys(DATA.teams[fk].seasons).filter(s => s >= e.from && s <= e.to);
+      const e = eraRng(era); const seasons = Object.keys(DATA.teams[fk].seasons).filter(s => s >= e.from && s <= e.to);
       const byP = {}; seasons.forEach(s => (byTeamSeason[fk + s] || []).forEach(p => { const k = p.pos + '|' + p.name; (byP[k] = byP[k] || []).push(p); }));
       const out = [];
       Object.keys(POOL_N).forEach(pos => {
@@ -521,8 +528,8 @@
     const hasA = (p, id) => !!(p && p.abil && p.abil.includes(id));
     const aM = p => p && p.tier === 'legend' ? 1.5 : 1;
 
-    return { TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
+    return { TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
-  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h4';
+  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h5';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
 })(typeof window !== 'undefined' ? window : globalThis);

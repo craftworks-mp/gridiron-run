@@ -150,7 +150,8 @@ try:
         ev(pg, "SAVE.run=null;save();eventModal()"); shot(pg, 'event')
         ev(pg, "closeModal();const ev=GH.eventOf(new Date());newRunModal({era:ev.era,evWk:ev.wk,evName:ev.name})"); shot(pg, 'new-run-heat')
         eras = ev(pg, "$('#go').click();const eras=[];for(let i=0;i<6;i++){const R=gridRng(SAVE.run.seed+1000+i*131);eras.push(E.spinEra(R,SAVE.run.era).era)}spinning=false;return {era:SAVE.run.era,eras}")
-        if any(e != eras['era'] for e in eras['eras']): errors.append('event: spin left the era ' + str(eras))
+        lo = int(eras['era'][:4]); bad = [e for e in eras['eras'] if not (lo <= int(e) <= lo + 9)]
+        if bad or len(set(eras['eras'])) < 3: errors.append('event: spin left the era or repeats one year ' + str(eras))
         hkinfo = ev(pg, "const r=window.__last;return{hk:r.hk,lv:GH.levelOf(SAVE.hk.xp).lv,ach:Object.keys(SAVE.hk.ach).length,packsOpened:SAVE.hk.cnt.packs,heat:r.heat,grudge:r.grudge||0,marq:Object.values(r.marq||{})}")
         if not hkinfo['hk'] or hkinfo['hk']['lg'] <= 0: errors.append('run end: no league points ' + str(hkinfo['hk']))
         info = ev(pg, """const r=window.__last,M=r.meta||{};return{record:recStr(r),result:r.result,banked:r.banked,goals:(M.goals||[]).map(g=>g.lab+' '+(g.done?'OK':'no')),awards:(M.awards||[]).length,
