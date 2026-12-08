@@ -34,13 +34,13 @@ def team_name(fk, yr):
 
 def get(params):
     q = urllib.parse.urlencode(dict(params, format='json', formatversion=2))
-    for i in range(4):
+    for i in range(6):
         try:
             req = urllib.request.Request(API + '?' + q, headers={'User-Agent': UA})
             with urllib.request.urlopen(req, timeout=30) as r:
                 return json.load(r)
         except Exception as e:
-            print('retry', i, e, file=sys.stderr); time.sleep(5 * (i + 1))
+            print('retry', i, e, file=sys.stderr); time.sleep(20 * (i + 1))
     raise SystemExit('Wikipedia API failed 4 times')
 
 
@@ -64,6 +64,16 @@ def field(text, key):
     return m.group(1) if m else ''
 
 
+def staff_dc(text):
+    """Staff lists: '* Defensive coordinator – [[Ed Donatell]]' (skips assistants and other jobs on the line)."""
+    out = []
+    for m in re.finditer(r'^\*+\s*(?:\[\[)?([^\n–—:|\]]*?)defensive coordinator(?:\]\])?\s*[–—:-]+\s*(.+)$', text, re.I | re.M):
+        if re.search(r'assistant|associate|interim offensive', m.group(1), re.I):
+            continue
+        out += [n for n in clean(m.group(2)) if n not in out]
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--out', default=ROOT + '/coaches.json'); a = ap.parse_args()
     data = json.load(open(ROOT + '/data.json'))
@@ -77,13 +87,6 @@ def main():
         r = get({'action': 'query', 'prop': 'revisions', 'rvprop': 'content', 'rvslots': 'main', 'redirects': 1,
                  'titles': '|'.join(chunk)})
         q = r.get('query', {})
-        if i == 0:
-            pp = q.get('pages', [])
-            print('debug pages', len(pp), 'keys', list(r)[:5], 'warn', str(r.get('warnings'))[:300])
-            for pg in pp[:2]:
-                tx = str(pg)[:200]; print('debug page', tx)
-                c = pg.get('revisions', [{}])[0].get('slots', {}).get('main', {}).get('content', '')
-                print('debug coord lines', [l[:120] for l in c.splitlines() if 'coord' in l.lower()][:6])
         back = {x['to']: x['from'] for x in q.get('redirects', [])}
         back.update({x['to']: x['from'] for x in q.get('normalized', [])})
         for pg in q.get('pages', []):
@@ -93,10 +96,10 @@ def main():
                 continue
             fk, s = want[title]
             text = pg.get('revisions', [{}])[0].get('slots', {}).get('main', {}).get('content', '') if not pg.get('missing') else ''
-            names = clean(field(text, r'def_coord(?:inator)?'))
+            names = clean(field(text, r'def_coord(?:inator)?')) or staff_dc(text)
             if names:
                 dc.setdefault(fk, {})[s] = names
-        time.sleep(1)
+        time.sleep(4)
     for title, (fk, s) in want.items():
         if s not in dc.get(fk, {}):
             missing.append(fk + ' ' + s)
