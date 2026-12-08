@@ -8,7 +8,7 @@ const career={};E.P.forEach(p=>{const k=p.fk+'|'+p.pos+'|'+p.name;(career[k]=car
 const avg=a=>a.reduce((x,y)=>x+y,0)/a.length;
 const know=c=>c.pos==='OL'?avg(Object.values(D.teams[c.fk].seasons).map(a=>E.cmp(a[0]))):avg(career[c.fk+'|'+c.pos+'|'+c.name]);
 function draft(R,how){const ro={};let g=0;while(Object.keys(ro).length<7&&g++<60){const sp=E.spin(R);const pool=E.draftPool(R,sp.fk,sp.era);
-  const fits=pool.filter(c=>PREF[c.pos].some(s=>!ro[s]));if(!fits.length)continue;
+  const fits=pool.filter(c=>(PREF[c.pos] || []).some(s=>!ro[s]));if(!fits.length)continue;
   const c=how==='random'?fits[Math.floor(R()*fits.length)]:fits.slice().sort((a,b)=>how==='oracle'?b.ovr-a.ovr:know(b)-know(a))[0];
   ro[PREF[c.pos].find(s=>!ro[s])]=c}return ro}
 for(const how of ['random','fan','oracle']){const R=rng(11);let W=0,po=0,ti=0,o=0,ws=[];
