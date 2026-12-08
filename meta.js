@@ -125,6 +125,6 @@
   function goalState(id, s) { const g = GOALS[id], [cur, tgt] = g.prog(s); return { id, lab: g.lab(s.f), cur, tgt, done: g.strict ? s.mqN > 0 && cur >= tgt && s.over : cur >= tgt }; }
 
   const M = { STK, LNG, pid, trackEv, addInto, pScore, rating, ypc, olYpc, AWN, awardsFor, MT, MTN, tierOf, masteryRun, applyMastery, GOALS, GOAL_IDS, GOAL_PAY, pickGoals, goalState, streak };
-  root.GridMeta = M;
+  root.GridMeta = M; M.BUILD = 'g1';
   if (typeof module !== 'undefined') module.exports = M;
 })(typeof window !== 'undefined' ? window : globalThis);

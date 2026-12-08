@@ -418,9 +418,9 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 <canvas id="fx" aria-hidden="true"></canvas>
 
 
-<script src="engine.js"></script>
-<script src="meta.js"></script>
-<script src="hooks.js"></script>
+<script src="engine.js?v=g1"></script>
+<script src="meta.js?v=g1"></script>
+<script src="hooks.js?v=g1"></script>
 <script>
 {
 'use strict';
@@ -442,7 +442,7 @@ const show=id=>{$$('.scr').forEach(s=>s.classList.toggle('on',s.id===id));const 
 
 // ---------- save ----------
 const fresh=()=>({v:1,speed:1,set:{sound:true,shake:true},legacy:{points:0,prestige:0,perks:{},unlocks:{}},run:null,history:[]});
-const withSet=s=>{s.set=Object.assign({sound:true,shake:true},s.set||{});s.legacy=Object.assign({points:0,prestige:0,perks:{},unlocks:{}},s.legacy||{});const L=s.legacy;L.pp=L.pp||{};L.ppPts=L.ppPts||0;L.cos=Object.assign({own:[],field:'classic',uni:'classic'},L.cos||{});if(L.tsp==null)L.tsp=(s.history||[]).filter(h=>h.champ).length;s.col=s.col||{};s.pl=s.pl||{};s.perfect=s.perfect||[];s.hk=hkInit(s.hk,s);return s};
+const withSet=s=>{s.set=Object.assign({sound:true,shake:true},s.set||{});s.legacy=Object.assign({points:0,prestige:0,perks:{},unlocks:{}},s.legacy||{});const L=s.legacy;L.pp=L.pp||{};L.ppPts=L.ppPts||0;L.cos=Object.assign({own:[],field:'classic',uni:'classic'},L.cos||{});if(L.tsp==null)L.tsp=(s.history||[]).filter(h=>h.champ).length;s.col=s.col||{};s.pl=s.pl||{};s.perfect=s.perfect||[];s.hk=hkInit(s.hk,s);const sp=s.run&&s.run.spin;if(sp&&sp.cards&&E&&E.POOL_SIZE&&sp.cards.length>E.POOL_SIZE)delete sp.cards;return s};
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1)return withSet(s)}catch(e){}return withSet(fresh())}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(SAVE))}catch(e){}}
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
@@ -505,14 +505,19 @@ const primeOf=(po,o)=>po||o.offRating>=90||o.ts.w>=13;
 
 
 // ---------- loading ----------
+const BUILD='g1';
+function buildMismatch(){return [window.GR_BUILD_ENGINE,window.GridMeta&&window.GridMeta.BUILD,window.GridHooks&&window.GridHooks.BUILD].some(b=>b!==BUILD)}
+async function freshReload(){let n=0;try{n=+sessionStorage.getItem('grFix')||0}catch(e){}if(n>=2)return false;try{sessionStorage.setItem('grFix',n+1)}catch(e){}
+  try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.reload();return true}
 async function boot(){
   try{
+    if(buildMismatch()&&await freshReload())return;
     const res=await fetch('data.json');if(!res.ok)throw new Error('HTTP '+res.status);
     let txt;
     if(res.body&&res.body.getReader){const rd=res.body.getReader(),ch=[];let got=0;
       for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('#lbar').style.width=Math.min(100,got/DATA_BYTES*100)+'%';$('#ltxt').textContent='Loading player data… '+Math.round(got/1024)+' KB'}
       txt=await new Blob(ch).text()}else txt=await res.text();
-    E=GridironEngine(JSON.parse(txt));SAVE=loadSave();applyCos();home();
+    E=GridironEngine(JSON.parse(txt));SAVE=loadSave();applyCos();home();try{sessionStorage.removeItem('grFix')}catch(e){}
   }catch(e){$('#ltxt').textContent='Could not load player data ('+e.message+'). Reload to try again.'}
 }
 
@@ -846,7 +851,9 @@ function swInit(){if(!('serviceWorker' in navigator)||!(location.protocol==='htt
   navigator.serviceWorker.register('sw.js').then(reg=>{SWR=reg;const ready=()=>{if(navigator.serviceWorker.controller)$('#upd').classList.add('on')};
     if(reg.waiting)ready();reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed')ready()})});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!(V&&V.anim))reg.update().catch(()=>{})})}).catch(()=>{})}
-$('#upd').onclick=()=>{const w=SWR&&SWR.waiting;if(w)w.postMessage('skip');else location.reload()};
+let crashed=false;function crashBanner(){if(crashed||!$('#upd'))return;crashed=true;const u=$('#upd');u.querySelector('.d').textContent='SOMETHING BROKE';u.querySelector('p').textContent='Tap to reload. Your save is safe.';u.classList.add('on');u.dataset.crash='1'}
+window.addEventListener('error',e=>{if(e&&e.target&&e.target!==window)return;crashBanner()});window.addEventListener('unhandledrejection',crashBanner);
+$('#upd').onclick=()=>{if($('#upd').dataset.crash){freshReload().then(ok=>{if(!ok)location.reload()});return}const w=SWR&&SWR.waiting;if(w)w.postMessage('skip');else location.reload()};
 
 function newRunModal(NRX){NRX=NRX&&NRX.era?NRX:{};
   let diff='pro',mode='full',heat=(SAVE.hk.lastHeat||[]).slice();const K=PK(),L=LGP();

@@ -1,12 +1,12 @@
 // Offline cache. Serves the cached copy right away and refreshes it in the background.
-// A new version installs quietly and waits; the page shows an "Update ready" banner and the
-// tap sends 'skip' so it takes over and the page reloads. Bump VERSION when the file list changes.
-const VERSION = 'gr-v8';
+// A new version takes over right away (code is network-first, so nothing stale can mix in); the
+// page also stamps each code file (?v=) and reloads once if they don't match. Bump VERSION when the file list changes.
+const VERSION = 'gr-v9';
 const FONTS = ['barlow-condensed-latin-600-normal', 'barlow-condensed-latin-700-normal', 'barlow-condensed-latin-800-normal',
   'barlow-condensed-latin-700-italic', 'barlow-condensed-latin-800-italic', 'barlow-latin-500-normal', 'barlow-latin-600-normal', 'barlow-latin-700-normal']
   .map(f => 'fonts/' + f + '.woff2');
 const SHELL = ['./', 'index.html', 'engine.js', 'meta.js', 'hooks.js', 'data.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', ...FONTS];
-self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))); });
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))); });
 self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
