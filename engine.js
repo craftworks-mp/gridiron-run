@@ -92,7 +92,12 @@
 
     // ---------- play resolution ----------
     // off = roster {QB,RB,WR1,WR2,TE,FLEX,OL}; def = {rush,cov,rund}; call = run_in|run_out|short|deep|pa
-    const LEAGUE = { pocket: 2.85, sep: 2.0 };
+    const LEAGUE = { pocket: 2.85, sep: 1.8 };
+    // Build H5: how a carrier beats a tackle (animation only; picked after the result)
+    const MOVES = ['juke', 'spin', 'stiff', 'hurdle', 'truck'];
+    function moveRoll(p, n) { const sp = (p.burst || p.speed || 64) - 64, pw = (p.power || 60) - 64, out = [];
+      for (let i = 0; i < n; i++) out.push(wpick(Math.random, MOVES, [1.2 + sp * 0.05, 0.7 + sp * 0.03, 0.9 + pw * 0.06, 0.25, 0.5 + pw * 0.06].map(x => Math.max(0.05, x))));
+      return out; }
     const K = { pocket: 0.03, lane: 0.045, hands: 0.035, shade: 0.5 }; // Build H1: weak slots cost more
 
     // ---- trick plays (Build H2): a momentum spend (half the meter, one per half), each with its own risk ----
@@ -190,10 +195,10 @@
         if (shortSit && hasA(rb, 'workhorse')) y += 1.6 * fire(rb, 'workhorse'); if (tight && hasA(rb, 'clutch')) y += 1.2 * fire(rb, 'clutch');
         let breakaway = sig(-4.2 + (rb.burst - 60) * 0.05 + lane * 0.5) * (call === 'run_out' ? 1.4 : 1);
         if (hasA(rb, 'homerun')) breakaway *= 1 + 0.5 * aM(rb);
-        if (R() < breakaway) { y += 10 + R() * 40 * (rb.burst / 80); ev.big = true; if (hasA(rb, 'homerun')) fire(rb, 'homerun'); }
+        if (R() < breakaway) { const free = sig(-1.7 + (rb.burst - 64) * 0.05 + lane * 0.3); y += R() < free ? 999 : 10 + (-Math.log(1 - R())) * (8 + Math.max(0, rb.burst - 60) * 0.22); ev.big = true; if (hasA(rb, 'homerun')) fire(rb, 'homerun'); }
         if (R() < (0.08 - (ol.rb - dRun) * 0.0015) * (shortSit && hasA(rb, 'workhorse') ? 0.5 : 1)) { y = -1 - R() * 3; ev.stuff = true; }
         ev.yards = Math.round(clamp(y, -6, 100 - st.yl));
-        const over = ev.yards - base; ev.broken = !ev.stuff && over > 3.5 ? (over > 9 ? 2 : 1) : 0; ev.gang = ev.yards <= 2 && !ev.stuff; ev.cut = !ev.stuff && ev.yards >= 4 && (lane < 0.95 || call === 'run_out' && ev.yards >= 9);
+        const over = ev.yards - base; ev.broken = !ev.stuff && over > 3.5 ? (over > 9 ? 2 : 1) : 0; ev.gang = ev.yards <= 2 && !ev.stuff; if (ev.broken) ev.moves = moveRoll(rb, ev.broken); ev.cut = !ev.stuff && ev.yards >= 4 && (lane < 0.95 || call === 'run_out' && ev.yards >= 9);
         ev.fumble = !hasA(rb, 'surehands') && R() < 0.008; ev.why.push(lane > 1.3 ? `${ol.name} opened a ${ev.lane}-yd lane` : lane < 0.6 ? `Run D clogged the lane (${ev.lane} yd)` : `${ev.lane}-yd lane`);
         ev.clock = 38;
         return ev;
@@ -216,10 +221,17 @@
       const cands = call === 'short' ? ['WR1', 'WR2', 'TE', 'FLEX', 'RB'] : ['WR1', 'WR2', 'TE', 'FLEX'];
       const rz = st.yl >= 80;
       const w = cands.map(s => { const p = off[s]; const boost = (rz && hasA(p, 'redzone') ? 2 : 1) * (ev.pressured && call === 'short' && hasA(p, 'valve') ? 2 : 1); const r = (p.route || p.hands || 64); const d = call === 'short' ? 0 : (p.speed || 60) - 64; return Math.exp((r - 64) * 0.04 + d * 0.03 + (p.ovr - 70) * 0.02) * (s === 'RB' ? 0.45 : s === 'TE' && call !== 'short' ? 0.6 : 1) * boost; });
-      const slot = wpick(R, cands, w), tg = off[slot]; ev.target = tg.name; ev.slot = slot;
-      const depth = call === 'short' ? 3 + R() * 5 : call === 'deep' ? 15 + R() * 20 : 9 + R() * 13; ev.depth = Math.round(depth);
       const topS = cands.slice().sort((a, b) => ((off[b].route || 60) + (off[b].speed || 60)) - ((off[a].route || 60) + (off[a].speed || 60)))[0];
-      const sep = clamp(LEAGUE.sep - (slot === topS ? K.shade : 0) + (ctx.hot ? 0.4 : 0) + ((tg.route || 62) - dCov) * 0.05 + (call !== 'short' ? ((tg.speed || 60) - dCov) * 0.03 : 0) + (call === 'pa' ? 0.5 : 0) + gauss(R) * 0.9, 0, 6);
+      const sepOf = s0 => { const p = off[s0]; return clamp(LEAGUE.sep - (s0 === topS ? K.shade : 0) + (ctx.hot ? 0.4 : 0) + ((p.route || 62) - dCov) * 0.05 + (call !== 'short' ? ((p.speed || 60) - dCov) * 0.03 : 0) + (call === 'pa' ? 0.5 : 0) + gauss(R) * 0.9, 0, 6); };
+      const first = wpick(R, cands, w), order = [first, ...cands.filter(c => c !== first).sort((a, b) => w[cands.indexOf(b)] - w[cands.indexOf(a)])];
+      const nReads = Math.max(1, 1 + (qb.iq >= 66 ? 1 : 0) + (qb.iq >= 76 ? 1 : 0) - (ev.pressured ? 1 : 0));
+      let slot = first, sep = sepOf(first); ev.reads = 1;
+      for (let i = 1; i < nReads && sep < 1.5; i++) { const s2 = sepOf(order[i]); ev.reads++; if (s2 > sep + 0.3) { slot = order[i]; sep = s2; } }
+      // everyone covered: a smart QB checks it down to the back instead of forcing it
+      let chk = false;
+      if (sep < 0.8 && off.RB && slot !== 'RB' && R() < clamp(0.3 + (qb.iq - 64) * 0.025, 0.15, 0.8)) { slot = 'RB'; sep = 1.6 + R() * 1.4; chk = true; ev.checkdown = true; }
+      const tg = off[slot]; ev.target = tg.name; ev.slot = slot;
+      const depth = chk ? 1 + R() * 3 : call === 'short' ? 3 + R() * 5 : call === 'deep' ? 15 + R() * 20 : 9 + R() * 13; ev.depth = Math.round(depth);
       let sepB = 0, lg = 0;
       if (call !== 'short' && hasA(tg, 'deepthreat')) sepB += 0.5 * fire(tg, 'deepthreat');
       if (call !== 'short' && hasA(tg, 'seam')) sepB += 0.5 * fire(tg, 'seam');
@@ -234,14 +246,14 @@
       const armPen = call === 'short' ? 0 : (70 - qb.arm) * 0.03;
       const pC = sig(0.55 + sep2 * 0.45 + (qb.acc - 64) * 0.04 + ((tg.hands || 64) - 64) * K.hands - depth * 0.055 - armPen - (ev.pressured ? 0.6 : 0) + lg);
       ev.pComp = +pC.toFixed(2);
-      const pInt = clamp((0.021 + (2.0 - sep2) * 0.013 - (qb.iq - 64) * 0.0011 + (ev.pressured ? 0.02 : 0) + (call === 'deep' ? 0.012 : 0)) * (call === 'short' && cf('intX') ? cf('intX') : 1), 0.004, 0.14);
+      const pInt = clamp((0.003 + Math.max(0, 1.9 - sep2) * (0.06 - (qb.iq - 64) * 0.0013) + (sep2 < 1.9 && ev.pressured ? 0.02 : 0) + (sep2 < 1.9 && call === 'deep' ? 0.012 : 0)) * (call === 'short' && cf('intX') ? cf('intX') : 1), 0.004, 0.14);
       const x = R();
       if (x < pInt) { ev.result = 'int'; ev.yards = 0; ev.clock = 8; ev.why.push(`Only ${ev.sep} yd of separation on ${tg.name}`); return ev; }
       if (x < pInt + pC * (1 - pInt)) {
         const yacTk = ((tg.yac || 62) - (dCov + dRun) / 2);
         const yA = hasA(tg, 'yac') ? aM(tg) : 0;
-        let yac = Math.max(0, 1.4 + yacTk * 0.05 + sep2 * 0.45 + yA * 2.5 + gauss(R) * 2); if (R() < sig(-4.3 + sep2 * 0.45 + ((tg.speed || 60) - 64) * 0.04) * (1 + yA * 0.4)) { yac += 12 + R() * 35; ev.big = true; if (yA) fire(tg, 'yac'); }
-        ev.result = 'complete'; ev.contested = sep2 < 1.1; ev.broken = yac > 9 && !ev.big ? 1 : ev.big && yac > 20 ? 1 : 0; ev.yac = Math.round(yac); ev.yards = Math.round(clamp(depth + yac, 0, 100 - st.yl)); ev.clock = 36; ev.fumble = R() < 0.006;
+        let yac = Math.max(0, 1.4 + yacTk * 0.05 + sep2 * 0.45 + yA * 2.5 + gauss(R) * 2); if (R() < sig(-4.3 + sep2 * 0.45 + ((tg.speed || 60) - 64) * 0.04) * (1 + yA * 0.4)) { yac += R() < sig(-1.6 + ((tg.speed || 60) - 64) * 0.06) ? 999 : 12 + (-Math.log(1 - R())) * 13; ev.big = true; if (yA) fire(tg, 'yac'); }
+        ev.result = 'complete'; ev.contested = sep2 < 1.1; ev.broken = yac > 9 && !ev.big ? 1 : ev.big && yac > 20 ? 1 : 0; ev.yards = Math.round(clamp(depth + yac, 0, 100 - st.yl)); ev.yac = Math.max(0, ev.yards - Math.round(depth)); if (ev.broken) ev.moves = moveRoll(tg, 1); ev.clock = 36; ev.fumble = R() < 0.006;
         ev.why.push(`${ev.sep} yd open, ${Math.round(pC * 100)}% catch odds`);
       } else {
         ev.result = 'incomplete'; ev.contested = sep2 < 1.1; ev.yards = 0; ev.clock = 7;
@@ -530,6 +542,6 @@
 
     return { TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
-  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h5';
+  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h6';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
 })(typeof window !== 'undefined' ? window : globalThis);
