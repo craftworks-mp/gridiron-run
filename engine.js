@@ -29,7 +29,8 @@
     // Madden-style scale: the data grades each season on a curve (top ~10% at 89+), so ratings above 70 are squeezed:
     // average starter ~72-76, Pro Bowl season ~84, true elite 88-92. A 99 never comes from a draft alone.
     const cmp = x => x <= 70 ? x : Math.round(70 + (x - 70) * 0.75);
-    const P = DATA.players.map(p => { const o = { name: p[0], pos: p[1], season: p[2], fk: p[3], ovr: cmp(p[4]) }; DATA.attrs[p[1]].forEach((k, i) => o[k] = cmp(p[5 + i])); return o; });
+    const PH = DATA.phys || [];
+    const P = DATA.players.map((p, i) => { const o = { name: p[0], pos: p[1], season: p[2], fk: p[3], ovr: cmp(p[4]) }; const ph = PH[i]; if (ph) { o.num = ph[0]; o.ht = ph[1]; o.wt = ph[2]; } DATA.attrs[p[1]].forEach((k, i) => o[k] = cmp(p[5 + i])); return o; });
     const byTeamSeason = {}; P.forEach(p => (byTeamSeason[p.fk + p.season] = byTeamSeason[p.fk + p.season] || []).push(p));
     const allTS = []; Object.keys(DATA.teams).forEach(fk => Object.keys(DATA.teams[fk].seasons).forEach(s => allTS.push(teamSeason(fk, s))));
     const cityOf = (fk, s) => DATA.teams[fk].city + (s ? '' : '');
@@ -432,6 +433,6 @@
 
     return { DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
-  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h1';
+  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h2';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
 })(typeof window !== 'undefined' ? window : globalThis);

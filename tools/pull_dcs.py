@@ -64,10 +64,11 @@ def field(text, key):
     return m.group(1) if m else ''
 
 
-def staff_dc(text):
-    """Staff lists: '* Defensive coordinator – [[Ed Donatell]]' (skips assistants and other jobs on the line)."""
+def staff_dc(text, role='defensive coordinator'):
+    """Staff lists: '* Defensive coordinator – [[Ed Donatell]]' (skips assistants and other jobs on the line).
+    Same for 'offensive coordinator' and 'special teams coordinator' (Build H2)."""
     out = []
-    for m in re.finditer(r'^\*+\s*(?:\[\[)?([^\n–—:|\]]*?)defensive coordinator(?:\]\])?\s*[–—:-]+\s*(.+)$', text, re.I | re.M):
+    for m in re.finditer(r'^\*+\s*(?:\[\[)?([^\n–—:|\]]*?)' + role + r'(?:\]\])?\s*[–—:-]+\s*(.+)$', text, re.I | re.M):
         if re.search(r'(assistant|associate|co-)\s*$', m.group(1), re.I):
             continue
         out += [n for n in clean(m.group(2)) if n not in out]
@@ -95,6 +96,7 @@ def main():
         for s in t['seasons']:
             want['%s %s season' % (s, team_name(fk, int(s)))] = (fk, s)
     titles, dc, missing = list(want), {}, []
+    oc, st = {}, {}
     for i in range(0, len(titles), 50):
         chunk = titles[i:i + 50]
         r = get({'action': 'query', 'prop': 'revisions', 'rvprop': 'content', 'rvslots': 'main', 'redirects': 1,
@@ -112,17 +114,24 @@ def main():
             names = clean(field(text, r'def_coord(?:inator)?')) or staff_dc(text)
             if names:
                 dc.setdefault(fk, {})[s] = names
+            o = clean(field(text, r'off_coord(?:inator)?')) or staff_dc(text, 'offensive coordinator')
+            if o:
+                oc.setdefault(fk, {})[s] = o
+            t = clean(field(text, r'(?:st|spec)_coord(?:inator)?')) or staff_dc(text, 'special teams coordinator')
+            if t:
+                st.setdefault(fk, {})[s] = t
         time.sleep(4)
     filled = fill_gaps(dc, want)
-    print('gaps filled', filled)
+    print('gaps filled', filled, '| OC', fill_gaps(oc, want), '| ST', fill_gaps(st, want))
     for title, (fk, s) in want.items():
         if s not in dc.get(fk, {}):
             missing.append(fk + ' ' + s)
-    out = {'note': 'Defensive coordinators by franchise-season, from Wikipedia team-season infoboxes (def_coord), pulled by tools/pull_dcs.py',
-           'dc': {k: dict(sorted(v.items())) for k, v in sorted(dc.items())}, 'missing': sorted(missing)}
+    srt = lambda d: {k: dict(sorted(v.items())) for k, v in sorted(d.items())}
+    out = {'note': 'Defensive, offensive and special teams coordinators by franchise-season, from Wikipedia team-season pages, pulled by tools/pull_dcs.py',
+           'dc': srt(dc), 'oc': srt(oc), 'st': srt(st), 'missing': sorted(missing)}
     json.dump(out, open(a.out, 'w'), indent=0, sort_keys=False)
     n = sum(len(v) for v in dc.values())
-    print('team-seasons', len(want), '| with DC', n, '| missing', len(missing))
+    print('team-seasons', len(want), '| with DC', n, '| OC', sum(len(v) for v in oc.values()), '| ST', sum(len(v) for v in st.values()), '| missing', len(missing))
     print('missing sample', missing[:25])
     print('sample', {k: dc.get(k, {}).get(y) for k, y in [('SEA', '2013'), ('NE', '2004'), ('WAS', '2020'), ('LV', '2024'), ('TEN', '1999')]})
 

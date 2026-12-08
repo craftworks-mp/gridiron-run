@@ -1,5 +1,5 @@
 {
-"note": "Defensive coordinators by franchise-season, from Wikipedia team-season infoboxes (def_coord), pulled by tools/pull_dcs.py",
+"note": "Defensive, offensive and special teams coordinators by franchise-season, from Wikipedia team-season pages, pulled by tools/pull_dcs.py",
 "dc": {
 "ARI": {
 "1999": [
@@ -2403,6 +2403,4093 @@
 ],
 "2025": [
 "Joe Whitt Jr."
+]
+}
+},
+"oc": {
+"ARI": {
+"1999": [
+"Marc Trestman"
+],
+"2000": [
+"Marc Trestman"
+],
+"2001": [
+"Rich Olson"
+],
+"2002": [
+"Rich Olson"
+],
+"2003": [
+"Jerry Sullivan"
+],
+"2004": [
+"Alex Wood"
+],
+"2005": [
+"Keith Rowen"
+],
+"2006": [
+"Keith Rowen",
+"Mike Kruczek"
+],
+"2007": [
+"Todd Haley"
+],
+"2011": [
+"Mike Miller"
+],
+"2012": [
+"Mike Miller"
+],
+"2023": [
+"Drew Petzing"
+],
+"2024": [
+"Drew Petzing"
+],
+"2025": [
+"Drew Petzing"
+]
+},
+"ATL": {
+"2003": [
+"Pete Mangurian"
+],
+"2004": [
+"Greg Knapp"
+],
+"2005": [
+"Greg Knapp"
+],
+"2006": [
+"Greg Knapp"
+],
+"2007": [
+"Hue Jackson"
+],
+"2008": [
+"Mike Mularkey"
+],
+"2009": [
+"Mike Mularkey"
+],
+"2010": [
+"Mike Mularkey"
+],
+"2011": [
+"Mike Mularkey"
+],
+"2012": [
+"Dirk Koetter"
+],
+"2013": [
+"Dirk Koetter"
+],
+"2014": [
+"Dirk Koetter"
+],
+"2015": [
+"Kyle Shanahan"
+],
+"2016": [
+"Kyle Shanahan"
+],
+"2017": [
+"Steve Sarkisian"
+],
+"2018": [
+"Steve Sarkisian"
+],
+"2019": [
+"Dirk Koetter"
+],
+"2020": [
+"Dirk Koetter"
+],
+"2021": [
+"Dave Ragone"
+],
+"2022": [
+"Dave Ragone"
+],
+"2023": [
+"Dave Ragone"
+],
+"2024": [
+"Zac Robinson"
+],
+"2025": [
+"Zac Robinson"
+]
+},
+"BAL": {
+"1999": [
+"Matt Cavanaugh"
+],
+"2000": [
+"Matt Cavanaugh"
+],
+"2001": [
+"Matt Cavanaugh"
+],
+"2002": [
+"Matt Cavanaugh"
+],
+"2003": [
+"Matt Cavanaugh"
+],
+"2004": [
+"Matt Cavanaugh"
+],
+"2005": [
+"Jim Fassel"
+],
+"2006": [
+"Jim Fassel"
+],
+"2008": [
+"Cam Cameron"
+],
+"2009": [
+"Cam Cameron"
+],
+"2010": [
+"Cam Cameron"
+],
+"2011": [
+"Cam Cameron"
+],
+"2012": [
+"Cam Cameron"
+],
+"2013": [
+"Jim Caldwell"
+],
+"2014": [
+"Gary Kubiak"
+],
+"2015": [
+"Marc Trestman"
+],
+"2016": [
+"Marc Trestman"
+],
+"2018": [
+"Greg Roman",
+"Marty Mornhinweg"
+],
+"2019": [
+"Greg Roman"
+],
+"2020": [
+"Greg Roman"
+],
+"2021": [
+"Greg Roman"
+],
+"2022": [
+"Greg Roman"
+],
+"2023": [
+"Todd Monken"
+],
+"2024": [
+"Todd Monken"
+],
+"2025": [
+"Todd Monken"
+]
+},
+"BUF": {
+"1999": [
+"Joe Pendry"
+],
+"2000": [
+"Joe Pendry"
+],
+"2001": [
+"Mike Sheppard"
+],
+"2002": [
+"Kevin Gilbride"
+],
+"2005": [
+"Tom Clements"
+],
+"2006": [
+"Steve Fairchild"
+],
+"2007": [
+"Steve Fairchild"
+],
+"2008": [
+"Turk Schonert"
+],
+"2013": [
+"Nathaniel Hackett"
+],
+"2014": [
+"Nathaniel Hackett"
+],
+"2015": [
+"Greg Roman"
+],
+"2017": [
+"Rick Dennison"
+],
+"2018": [
+"Brian Daboll"
+],
+"2019": [
+"Brian Daboll"
+],
+"2020": [
+"Brian Daboll"
+],
+"2021": [
+"Brian Daboll"
+],
+"2022": [
+"Ken Dorsey"
+],
+"2023": [
+"Ken Dorsey"
+],
+"2024": [
+"Joe Brady"
+],
+"2025": [
+"Joe Brady"
+]
+},
+"CAR": {
+"1999": [
+"Gil Haskell"
+],
+"2000": [
+"Bill Musgrave"
+],
+"2001": [
+"Richard Williamson"
+],
+"2002": [
+"Dan Henning"
+],
+"2003": [
+"Dan Henning"
+],
+"2004": [
+"Dan Henning"
+],
+"2005": [
+"Dan Henning"
+],
+"2006": [
+"Dan Henning"
+],
+"2007": [
+"Jeff Davidson"
+],
+"2008": [
+"Jeff Davidson"
+],
+"2009": [
+"Jeff Davidson"
+],
+"2010": [
+"Jeff Davidson"
+],
+"2011": [
+"Rob Chudzinski"
+],
+"2012": [
+"Rob Chudzinski"
+],
+"2013": [
+"Mike Shula"
+],
+"2014": [
+"Mike Shula"
+],
+"2015": [
+"Mike Shula"
+],
+"2016": [
+"Mike Shula"
+],
+"2017": [
+"Mike Shula"
+],
+"2018": [
+"Norv Turner"
+],
+"2019": [
+"Norv Turner"
+],
+"2020": [
+"Joe Brady"
+],
+"2021": [
+"Joe Brady",
+"Jeff Nixon"
+],
+"2022": [
+"Ben McAdoo"
+],
+"2023": [
+"Thomas Brown"
+],
+"2024": [
+"Brad Idzik"
+],
+"2025": [
+"Brad Idzik"
+]
+},
+"CHI": {
+"1999": [
+"Gary Crowton"
+],
+"2000": [
+"Gary Crowton",
+"John Shoop"
+],
+"2001": [
+"John Shoop"
+],
+"2002": [
+"John Shoop"
+],
+"2003": [
+"John Shoop"
+],
+"2004": [
+"Terry Shea"
+],
+"2005": [
+"Ron Turner"
+],
+"2006": [
+"Ron Turner"
+],
+"2007": [
+"Ron Turner"
+],
+"2008": [
+"Ron Turner"
+],
+"2009": [
+"Ron Turner"
+],
+"2010": [
+"Mike Martz"
+],
+"2011": [
+"Mike Martz"
+],
+"2012": [
+"Mike Tice"
+],
+"2014": [
+"Aaron Kromer"
+],
+"2015": [
+"Adam Gase"
+],
+"2016": [
+"Dowell Loggains"
+],
+"2017": [
+"Dowell Loggains"
+],
+"2018": [
+"Mark Helfrich"
+],
+"2019": [
+"Mark Helfrich"
+],
+"2020": [
+"Bill Lazor"
+],
+"2021": [
+"Bill Lazor"
+],
+"2022": [
+"Luke Getsy"
+],
+"2023": [
+"Luke Getsy"
+],
+"2024": [
+"Shane Waldron",
+"Chris Beatty"
+],
+"2025": [
+"Declan Doyle"
+]
+},
+"CIN": {
+"1999": [
+"Ken Anderson"
+],
+"2000": [
+"Ken Anderson"
+],
+"2001": [
+"Bob Bratkowski"
+],
+"2002": [
+"Bob Bratkowski"
+],
+"2003": [
+"Bob Bratkowski"
+],
+"2004": [
+"Bob Bratkowski"
+],
+"2005": [
+"Bob Bratkowski"
+],
+"2006": [
+"Bob Bratkowski"
+],
+"2007": [
+"Bob Bratkowski"
+],
+"2008": [
+"Bob Bratkowski"
+],
+"2009": [
+"Bob Bratkowski"
+],
+"2010": [
+"Bob Bratkowski"
+],
+"2011": [
+"Jay Gruden"
+],
+"2012": [
+"Jay Gruden"
+],
+"2013": [
+"Jay Gruden"
+],
+"2014": [
+"Hue Jackson"
+],
+"2015": [
+"Hue Jackson"
+],
+"2016": [
+"Ken Zampese"
+],
+"2017": [
+"Bill Lazor"
+],
+"2018": [
+"Bill Lazor"
+],
+"2019": [
+"Brian Callahan"
+],
+"2020": [
+"Brian Callahan"
+],
+"2021": [
+"Brian Callahan"
+],
+"2022": [
+"Brian Callahan"
+],
+"2023": [
+"Brian Callahan"
+],
+"2024": [
+"Dan Pitcher"
+],
+"2025": [
+"Dan Pitcher"
+]
+},
+"CLE": {
+"2000": [
+"Pete Carmichael"
+],
+"2001": [
+"Bruce Arians"
+],
+"2002": [
+"Bruce Arians"
+],
+"2003": [
+"Bruce Arians"
+],
+"2004": [
+"Terry Robiskie"
+],
+"2005": [
+"Maurice Carthon"
+],
+"2006": [
+"Maurice Carthon"
+],
+"2007": [
+"Rob Chudzinski"
+],
+"2008": [
+"Rob Chudzinski"
+],
+"2009": [
+"Brian Daboll"
+],
+"2010": [
+"Brian Daboll"
+],
+"2012": [
+"Brad Childress"
+],
+"2013": [
+"Norv Turner"
+],
+"2014": [
+"Kyle Shanahan"
+],
+"2015": [
+"John DeFilippo"
+],
+"2018": [
+"Todd Haley"
+],
+"2019": [
+"Todd Monken"
+],
+"2020": [
+"Alex Van Pelt"
+],
+"2021": [
+"Alex Van Pelt"
+],
+"2022": [
+"Alex Van Pelt"
+],
+"2023": [
+"Alex Van Pelt"
+],
+"2024": [
+"Ken Dorsey"
+],
+"2025": [
+"Tommy Rees"
+]
+},
+"DAL": {
+"2001": [
+"Jack Reilly"
+],
+"2002": [
+"Bruce Coslet"
+],
+"2009": [
+"Jason Garrett"
+],
+"2010": [
+"Jason Garrett"
+],
+"2015": [
+"Scott Linehan"
+],
+"2016": [
+"Scott Linehan"
+],
+"2017": [
+"Scott Linehan"
+],
+"2018": [
+"Scott Linehan"
+],
+"2019": [
+"Kellen Moore"
+],
+"2020": [
+"Kellen Moore"
+],
+"2021": [
+"Kellen Moore"
+],
+"2022": [
+"Kellen Moore"
+],
+"2023": [
+"Brian Schottenheimer"
+],
+"2024": [
+"Brian Schottenheimer"
+],
+"2025": [
+"Klayton Adams"
+]
+},
+"DEN": {
+"2003": [
+"Gary Kubiak"
+],
+"2004": [
+"Gary Kubiak"
+],
+"2005": [
+"Gary Kubiak"
+],
+"2006": [
+"Rick Dennison"
+],
+"2010": [
+"Mike McCoy"
+],
+"2011": [
+"Mike McCoy"
+],
+"2012": [
+"Mike McCoy"
+],
+"2013": [
+"Adam Gase"
+],
+"2014": [
+"Adam Gase"
+],
+"2015": [
+"Rick Dennison"
+],
+"2016": [
+"Rick Dennison"
+],
+"2018": [
+"Bill Musgrave"
+],
+"2019": [
+"Rich Scangarello"
+],
+"2020": [
+"Pat Shurmur"
+],
+"2021": [
+"Pat Shurmur"
+],
+"2022": [
+"Justin Outten"
+],
+"2023": [
+"Joe Lombardi"
+],
+"2024": [
+"Joe Lombardi"
+],
+"2025": [
+"Joe Lombardi"
+]
+},
+"DET": {
+"1999": [
+"Sylvester Croom"
+],
+"2000": [
+"Sylvester Croom"
+],
+"2003": [
+"Sherman Lewis"
+],
+"2004": [
+"Sherman Lewis"
+],
+"2005": [
+"Ted Tollner"
+],
+"2007": [
+"Mike Martz"
+],
+"2008": [
+"Jim Colletto"
+],
+"2009": [
+"Scott Linehan"
+],
+"2010": [
+"Scott Linehan"
+],
+"2011": [
+"Scott Linehan"
+],
+"2012": [
+"Scott Linehan"
+],
+"2013": [
+"Scott Linehan"
+],
+"2014": [
+"Joe Lombardi"
+],
+"2015": [
+"Jim Bob Cooter"
+],
+"2016": [
+"Jim Bob Cooter"
+],
+"2017": [
+"Jim Bob Cooter"
+],
+"2018": [
+"Jim Bob Cooter"
+],
+"2019": [
+"Darrell Bevell"
+],
+"2020": [
+"Darrell Bevell"
+],
+"2021": [
+"Anthony Lynn"
+],
+"2022": [
+"Ben Johnson"
+],
+"2023": [
+"Ben Johnson"
+],
+"2024": [
+"Ben Johnson"
+],
+"2025": [
+"John Morton"
+]
+},
+"GB": {
+"1999": [
+"Sherman Lewis"
+],
+"2000": [
+"Tom Rossley"
+],
+"2001": [
+"Tom Rossley"
+],
+"2002": [
+"Tom Rossley"
+],
+"2003": [
+"Tom Rossley"
+],
+"2004": [
+"Tom Rossley"
+],
+"2005": [
+"Tom Rossley"
+],
+"2006": [
+"Jeff Jagodzinski"
+],
+"2008": [
+"Joe Philbin"
+],
+"2009": [
+"Joe Philbin"
+],
+"2010": [
+"Joe Philbin"
+],
+"2011": [
+"Joe Philbin"
+],
+"2012": [
+"Tom Clements"
+],
+"2013": [
+"Tom Clements"
+],
+"2014": [
+"Tom Clements"
+],
+"2015": [
+"Edgar Bennett"
+],
+"2016": [
+"Edgar Bennett"
+],
+"2017": [
+"Edgar Bennett"
+],
+"2018": [
+"Joe Philbin"
+],
+"2019": [
+"Nathaniel Hackett"
+],
+"2020": [
+"Nathaniel Hackett"
+],
+"2021": [
+"Nathaniel Hackett"
+],
+"2022": [
+"Adam Stenavich"
+],
+"2023": [
+"Adam Stenavich"
+],
+"2024": [
+"Adam Stenavich"
+],
+"2025": [
+"Adam Stenavich"
+]
+},
+"HOU": {
+"2002": [
+"Chris Palmer"
+],
+"2003": [
+"Chris Palmer"
+],
+"2004": [
+"Chris Palmer"
+],
+"2005": [
+"Chris Palmer"
+],
+"2007": [
+"Mike Sherman"
+],
+"2010": [
+"Rick Dennison"
+],
+"2011": [
+"Rick Dennison"
+],
+"2012": [
+"Rick Dennison"
+],
+"2013": [
+"Rick Dennison"
+],
+"2015": [
+"George Godsey"
+],
+"2016": [
+"George Godsey"
+],
+"2019": [
+"Tim Kelly"
+],
+"2020": [
+"Tim Kelly"
+],
+"2021": [
+"Tim Kelly"
+],
+"2022": [
+"Pep Hamilton"
+],
+"2023": [
+"Bobby Slowik"
+],
+"2024": [
+"Bobby Slowik"
+],
+"2025": [
+"Nick Caley"
+]
+},
+"IND": {
+"1999": [
+"Tom Moore"
+],
+"2000": [
+"Tom Moore"
+],
+"2001": [
+"Tom Moore"
+],
+"2002": [
+"Tom Moore"
+],
+"2006": [
+"Tom Moore"
+],
+"2007": [
+"Tom Moore"
+],
+"2008": [
+"Tom Moore"
+],
+"2009": [
+"Tom Moore"
+],
+"2010": [
+"Clyde Christensen"
+],
+"2011": [
+"Clyde Christensen",
+"Jim Bob Cooter"
+],
+"2012": [
+"Bruce Arians"
+],
+"2013": [
+"Pep Hamilton"
+],
+"2014": [
+"Pep Hamilton"
+],
+"2015": [
+"Rob Chudzinski"
+],
+"2016": [
+"Rob Chudzinski"
+],
+"2017": [
+"Rob Chudzinski"
+],
+"2018": [
+"Nick Sirianni"
+],
+"2019": [
+"Nick Sirianni"
+],
+"2020": [
+"Nick Sirianni"
+],
+"2021": [
+"Marcus Brady"
+],
+"2022": [
+"Parks Frazier"
+],
+"2023": [
+"Jim Bob Cooter"
+],
+"2024": [
+"Jim Bob Cooter"
+],
+"2025": [
+"Jim Bob Cooter"
+]
+},
+"JAX": {
+"2001": [
+"Bobby Petrino"
+],
+"2003": [
+"Bill Musgrave"
+],
+"2004": [
+"Bill Musgrave"
+],
+"2005": [
+"Carl Smith"
+],
+"2006": [
+"Carl Smith"
+],
+"2007": [
+"Dirk Koetter"
+],
+"2008": [
+"Dirk Koetter"
+],
+"2009": [
+"Dirk Koetter"
+],
+"2010": [
+"Dirk Koetter"
+],
+"2011": [
+"Dirk Koetter"
+],
+"2012": [
+"Bob Bratkowski"
+],
+"2013": [
+"Jedd Fisch"
+],
+"2014": [
+"Jedd Fisch"
+],
+"2015": [
+"Greg Olson"
+],
+"2016": [
+"Greg Olson"
+],
+"2017": [
+"Nathaniel Hackett"
+],
+"2018": [
+"Nathaniel Hackett"
+],
+"2019": [
+"John DeFilippo"
+],
+"2020": [
+"Jay Gruden"
+],
+"2021": [
+"Darrell Bevell"
+],
+"2022": [
+"Press Taylor"
+],
+"2023": [
+"Press Taylor"
+],
+"2024": [
+"Press Taylor"
+],
+"2025": [
+"Grant Udinski"
+]
+},
+"KC": {
+"1999": [
+"Jimmy Raye"
+],
+"2000": [
+"Jimmy Raye"
+],
+"2001": [
+"Al Saunders"
+],
+"2002": [
+"Al Saunders"
+],
+"2003": [
+"Al Saunders"
+],
+"2004": [
+"Al Saunders"
+],
+"2005": [
+"Al Saunders"
+],
+"2006": [
+"Mike Solari"
+],
+"2008": [
+"Chan Gailey"
+],
+"2010": [
+"Charlie Weis"
+],
+"2012": [
+"Brian Daboll"
+],
+"2013": [
+"Doug Pederson"
+],
+"2014": [
+"Doug Pederson"
+],
+"2015": [
+"Doug Pederson"
+],
+"2017": [
+"Matt Nagy"
+],
+"2018": [
+"Eric Bieniemy"
+],
+"2019": [
+"Eric Bieniemy"
+],
+"2020": [
+"Eric Bieniemy"
+],
+"2021": [
+"Eric Bieniemy"
+],
+"2022": [
+"Eric Bieniemy"
+],
+"2023": [
+"Matt Nagy"
+],
+"2024": [
+"Matt Nagy"
+],
+"2025": [
+"Matt Nagy"
+]
+},
+"LAC": {
+"2017": [
+"Ken Whisenhunt"
+],
+"2018": [
+"Ken Whisenhunt"
+],
+"2019": [
+"Shane Steichen"
+],
+"2020": [
+"Shane Steichen"
+],
+"2021": [
+"Joe Lombardi"
+],
+"2022": [
+"Joe Lombardi"
+],
+"2023": [
+"Kellen Moore"
+],
+"2024": [
+"Greg Roman"
+],
+"2025": [
+"Greg Roman"
+]
+},
+"LAR": {
+"2016": [
+"Rob Boras"
+],
+"2017": [
+"Matt LaFleur"
+],
+"2020": [
+"Kevin O'Connell"
+],
+"2021": [
+"Kevin O'Connell"
+],
+"2022": [
+"Liam Coen"
+],
+"2023": [
+"Mike LaFleur"
+],
+"2024": [
+"Mike LaFleur"
+],
+"2025": [
+"Mike LaFleur"
+]
+},
+"LV": {
+"2020": [
+"Greg Olson"
+],
+"2021": [
+"Greg Olson"
+],
+"2022": [
+"Mick Lombardi"
+],
+"2023": [
+"Mick Lombardi"
+],
+"2024": [
+"Luke Getsy",
+"Scott Turner"
+]
+},
+"MIA": {
+"2000": [
+"Chan Gailey"
+],
+"2001": [
+"Chan Gailey"
+],
+"2002": [
+"Norv Turner"
+],
+"2003": [
+"Norv Turner"
+],
+"2004": [
+"Chris Foerster"
+],
+"2005": [
+"Scott Linehan"
+],
+"2006": [
+"Mike Mularkey"
+],
+"2008": [
+"Dan Henning"
+],
+"2009": [
+"Dan Henning"
+],
+"2010": [
+"Dan Henning"
+],
+"2011": [
+"Brian Daboll"
+],
+"2012": [
+"Mike Sherman"
+],
+"2013": [
+"Mike Sherman"
+],
+"2014": [
+"Bill Lazor"
+],
+"2016": [
+"Clyde Christensen"
+],
+"2017": [
+"Clyde Christensen"
+],
+"2018": [
+"Dowell Loggains"
+],
+"2019": [
+"Chad O'Shea"
+],
+"2020": [
+"Chan Gailey"
+],
+"2022": [
+"Frank Smith"
+],
+"2023": [
+"Frank Smith"
+],
+"2024": [
+"Frank Smith"
+],
+"2025": [
+"Frank Smith"
+]
+},
+"MIN": {
+"1999": [
+"Ray Sherman"
+],
+"2000": [
+"Sherman Lewis"
+],
+"2001": [
+"Sherman Lewis"
+],
+"2002": [
+"Scott Linehan"
+],
+"2006": [
+"Darrell Bevell"
+],
+"2007": [
+"Darrell Bevell"
+],
+"2008": [
+"Darrell Bevell"
+],
+"2009": [
+"Darrell Bevell"
+],
+"2010": [
+"Darrell Bevell"
+],
+"2011": [
+"Bill Musgrave"
+],
+"2012": [
+"Bill Musgrave"
+],
+"2013": [
+"Bill Musgrave"
+],
+"2014": [
+"Norv Turner"
+],
+"2015": [
+"Norv Turner"
+],
+"2017": [
+"Pat Shurmur"
+],
+"2019": [
+"Kevin Stefanski"
+],
+"2020": [
+"Gary Kubiak"
+],
+"2021": [
+"Klint Kubiak"
+],
+"2022": [
+"Wes Phillips"
+],
+"2023": [
+"Wes Phillips"
+],
+"2024": [
+"Wes Phillips"
+],
+"2025": [
+"Wes Phillips"
+]
+},
+"NE": {
+"1999": [
+"Ernie Zampese"
+],
+"2003": [
+"Charlie Weis"
+],
+"2004": [
+"Charlie Weis"
+],
+"2020": [
+"Josh McDaniels"
+],
+"2024": [
+"Alex Van Pelt"
+],
+"2025": [
+"Josh McDaniels"
+]
+},
+"NO": {
+"1999": [
+"Danny Abramowicz"
+],
+"2000": [
+"Mike McCarthy"
+],
+"2001": [
+"Mike McCarthy"
+],
+"2002": [
+"Mike McCarthy"
+],
+"2003": [
+"Mike McCarthy"
+],
+"2004": [
+"Mike McCarthy"
+],
+"2005": [
+"Mike Sheppard"
+],
+"2009": [
+"Pete Carmichael",
+"Jr."
+],
+"2010": [
+"Pete Carmichael Jr."
+],
+"2011": [
+"Pete Carmichael",
+"Jr."
+],
+"2012": [
+"Pete Carmichael",
+"Jr."
+],
+"2013": [
+"Pete Carmichael",
+"Jr."
+],
+"2014": [
+"Pete Carmichael",
+"Jr."
+],
+"2015": [
+"Pete Carmichael"
+],
+"2016": [
+"Pete Carmichael"
+],
+"2017": [
+"Pete Carmichael"
+],
+"2018": [
+"Pete Carmichael"
+],
+"2019": [
+"Pete Carmichael"
+],
+"2020": [
+"Pete Carmichael"
+],
+"2021": [
+"Pete Carmichael"
+],
+"2022": [
+"Pete Carmichael"
+],
+"2023": [
+"Pete Carmichael"
+],
+"2024": [
+"Klint Kubiak"
+],
+"2025": [
+"Doug Nussmeier"
+]
+},
+"NYG": {
+"2006": [
+"John Hufnagel"
+],
+"2007": [
+"Kevin Gilbride"
+],
+"2008": [
+"Kevin Gilbride"
+],
+"2009": [
+"Kevin Gilbride"
+],
+"2010": [
+"Kevin Gilbride"
+],
+"2011": [
+"Kevin Gilbride"
+],
+"2012": [
+"Kevin Gilbride"
+],
+"2013": [
+"Kevin Gilbride"
+],
+"2014": [
+"Ben McAdoo"
+],
+"2015": [
+"Ben McAdoo"
+],
+"2016": [
+"Mike Sullivan"
+],
+"2017": [
+"Mike Sullivan"
+],
+"2020": [
+"Jason Garrett"
+],
+"2021": [
+"Jason Garrett",
+"Freddie Kitchens"
+],
+"2022": [
+"Mike Kafka"
+],
+"2023": [
+"Mike Kafka"
+],
+"2024": [
+"Mike Kafka"
+]
+},
+"NYJ": {
+"2000": [
+"Dan Henning"
+],
+"2001": [
+"Paul Hackett"
+],
+"2002": [
+"Paul Hackett"
+],
+"2003": [
+"Paul Hackett"
+],
+"2004": [
+"Paul Hackett"
+],
+"2005": [
+"Mike Heimerdinger"
+],
+"2006": [
+"Brian Schottenheimer"
+],
+"2007": [
+"Brian Schottenheimer"
+],
+"2008": [
+"Brian Schottenheimer"
+],
+"2009": [
+"Brian Schottenheimer"
+],
+"2010": [
+"Brian Schottenheimer"
+],
+"2011": [
+"Brian Schottenheimer"
+],
+"2012": [
+"Tony Sparano"
+],
+"2013": [
+"Marty Mornhinweg"
+],
+"2014": [
+"Marty Mornhinweg"
+],
+"2015": [
+"Chan Gailey"
+],
+"2016": [
+"Chan Gailey"
+],
+"2017": [
+"John Morton"
+],
+"2021": [
+"Mike LaFleur"
+],
+"2022": [
+"Mike LaFleur"
+],
+"2023": [
+"Nathaniel Hackett"
+],
+"2024": [
+"Nathaniel Hackett"
+],
+"2025": [
+"Tanner Engstrand"
+]
+},
+"OAK": {
+"2002": [
+"Marc Trestman"
+],
+"2003": [
+"Marc Trestman"
+],
+"2004": [
+"Jimmy Raye"
+],
+"2005": [
+"Jimmy Raye"
+],
+"2007": [
+"Greg Knapp"
+],
+"2008": [
+"Greg Knapp"
+],
+"2010": [
+"Hue Jackson"
+],
+"2012": [
+"Greg Knapp"
+],
+"2013": [
+"Greg Olson"
+],
+"2014": [
+"Greg Olson"
+],
+"2015": [
+"Bill Musgrave"
+],
+"2016": [
+"Bill Musgrave"
+],
+"2017": [
+"Todd Downing"
+],
+"2018": [
+"Greg Olson"
+],
+"2019": [
+"Greg Olson"
+]
+},
+"PHI": {
+"1999": [
+"Rod Dowhower"
+],
+"2000": [
+"Rod Dowhower"
+],
+"2001": [
+"Rod Dowhower"
+],
+"2002": [
+"Brad Childress"
+],
+"2003": [
+"Brad Childress"
+],
+"2004": [
+"Brad Childress"
+],
+"2005": [
+"Marty Mornhinweg",
+"Brad Childress"
+],
+"2006": [
+"Marty Mornhinweg"
+],
+"2007": [
+"Marty Mornhinweg"
+],
+"2008": [
+"Marty Mornhinweg"
+],
+"2009": [
+"Marty Mornhinweg"
+],
+"2010": [
+"Marty Mornhinweg"
+],
+"2011": [
+"Marty Mornhinweg"
+],
+"2012": [
+"Marty Mornhinweg"
+],
+"2013": [
+"Pat Shurmur"
+],
+"2014": [
+"Pat Shurmur"
+],
+"2015": [
+"Pat Shurmur"
+],
+"2016": [
+"Frank Reich"
+],
+"2017": [
+"Frank Reich"
+],
+"2018": [
+"Mike Groh"
+],
+"2019": [
+"Mike Groh"
+],
+"2021": [
+"Shane Steichen"
+],
+"2022": [
+"Shane Steichen"
+],
+"2023": [
+"Brian Johnson"
+],
+"2024": [
+"Kellen Moore"
+],
+"2025": [
+"Kevin Patullo"
+]
+},
+"PIT": {
+"1999": [
+"Kevin Gilbride"
+],
+"2000": [
+"Kevin Gilbride"
+],
+"2001": [
+"Mike Mularkey"
+],
+"2002": [
+"Mike Mularkey"
+],
+"2003": [
+"Mike Mularkey"
+],
+"2004": [
+"Ken Whisenhunt"
+],
+"2005": [
+"Ken Whisenhunt"
+],
+"2006": [
+"Ken Whisenhunt"
+],
+"2007": [
+"Bruce Arians"
+],
+"2008": [
+"Bruce Arians"
+],
+"2009": [
+"Bruce Arians"
+],
+"2010": [
+"Bruce Arians"
+],
+"2011": [
+"Bruce Arians"
+],
+"2012": [
+"Todd Haley"
+],
+"2013": [
+"Todd Haley"
+],
+"2014": [
+"Todd Haley"
+],
+"2015": [
+"Todd Haley"
+],
+"2016": [
+"Todd Haley"
+],
+"2017": [
+"Todd Haley"
+],
+"2020": [
+"Randy Fichtner"
+],
+"2021": [
+"Matt Canada"
+],
+"2022": [
+"Matt Canada"
+],
+"2023": [
+"Matt Canada"
+],
+"2024": [
+"Arthur Smith"
+],
+"2025": [
+"Arthur Smith"
+]
+},
+"SD": {
+"2000": [
+"Geep Chryst"
+],
+"2001": [
+"Norv Turner"
+],
+"2002": [
+"Cam Cameron"
+],
+"2003": [
+"Cam Cameron"
+],
+"2004": [
+"Cam Cameron"
+],
+"2005": [
+"Cam Cameron"
+],
+"2006": [
+"Cam Cameron"
+],
+"2007": [
+"Clarence Shelmon"
+],
+"2008": [
+"Clarence Shelmon"
+],
+"2009": [
+"Clarence Shelmon"
+],
+"2010": [
+"Clarence Shelmon"
+],
+"2011": [
+"Clarence Shelmon"
+],
+"2013": [
+"Ken Whisenhunt"
+],
+"2014": [
+"Frank Reich"
+],
+"2015": [
+"Frank Reich"
+],
+"2016": [
+"Ken Whisenhunt"
+]
+},
+"SEA": {
+"2000": [
+"Gil Haskell"
+],
+"2001": [
+"Gil Haskell"
+],
+"2002": [
+"Gil Haskell"
+],
+"2003": [
+"Gil Haskell"
+],
+"2004": [
+"Gil Haskell"
+],
+"2005": [
+"Gil Haskell"
+],
+"2006": [
+"Gil Haskell"
+],
+"2007": [
+"Gil Haskell"
+],
+"2008": [
+"Gil Haskell"
+],
+"2009": [
+"Greg Knapp"
+],
+"2010": [
+"Jeremy Bates"
+],
+"2011": [
+"Darrell Bevell"
+],
+"2012": [
+"Darrell Bevell"
+],
+"2013": [
+"Darrell Bevell"
+],
+"2014": [
+"Darrell Bevell"
+],
+"2015": [
+"Darrell Bevell"
+],
+"2016": [
+"Darrell Bevell"
+],
+"2017": [
+"Darrell Bevell"
+],
+"2018": [
+"Brian Schottenheimer"
+],
+"2019": [
+"Brian Schottenheimer"
+],
+"2020": [
+"Brian Schottenheimer"
+],
+"2021": [
+"Shane Waldron"
+],
+"2022": [
+"Shane Waldron"
+],
+"2023": [
+"Shane Waldron"
+],
+"2024": [
+"Ryan Grubb"
+],
+"2025": [
+"Klint Kubiak"
+]
+},
+"SF": {
+"2000": [
+"Marty Mornhinweg"
+],
+"2001": [
+"Greg Knapp"
+],
+"2002": [
+"Greg Knapp"
+],
+"2003": [
+"Greg Knapp"
+],
+"2005": [
+"Mike McCarthy"
+],
+"2006": [
+"Norv Turner"
+],
+"2007": [
+"Jim Hostler"
+],
+"2009": [
+"Jimmy Raye"
+],
+"2010": [
+"Jimmy Raye"
+],
+"2011": [
+"Greg Roman"
+],
+"2012": [
+"Greg Roman"
+],
+"2013": [
+"Greg Roman"
+],
+"2014": [
+"Greg Roman"
+],
+"2015": [
+"Geep Chryst"
+],
+"2016": [
+"Curtis Modkins"
+],
+"2021": [
+"Mike McDaniel"
+],
+"2025": [
+"Klay Kubiak"
+]
+},
+"STL": {
+"1999": [
+"Mike Martz"
+],
+"2006": [
+"Greg Olson"
+],
+"2007": [
+"Greg Olson"
+],
+"2009": [
+"Pat Shurmur"
+],
+"2010": [
+"Pat Shurmur"
+],
+"2011": [
+"Josh McDaniels"
+],
+"2012": [
+"Brian Schottenheimer"
+],
+"2013": [
+"Brian Schottenheimer"
+],
+"2014": [
+"Brian Schottenheimer"
+],
+"2015": [
+"Rob Boras"
+]
+},
+"TB": {
+"1999": [
+"Mike Shula"
+],
+"2000": [
+"Les Steckel"
+],
+"2001": [
+"Clyde Christensen"
+],
+"2010": [
+"Greg Olson"
+],
+"2011": [
+"Greg Olson"
+],
+"2012": [
+"Mike Sullivan"
+],
+"2013": [
+"Mike Sullivan"
+],
+"2014": [
+"Jeff Tedford"
+],
+"2015": [
+"Dirk Koetter"
+],
+"2018": [
+"Todd Monken"
+],
+"2019": [
+"Byron Leftwich"
+],
+"2020": [
+"Byron Leftwich"
+],
+"2021": [
+"Byron Leftwich"
+],
+"2022": [
+"Byron Leftwich"
+],
+"2023": [
+"Dave Canales"
+],
+"2024": [
+"Liam Coen"
+],
+"2025": [
+"Josh Grizzard"
+]
+},
+"TEN": {
+"1999": [
+"Les Steckel"
+],
+"2000": [
+"Mike Heimerdinger"
+],
+"2001": [
+"Mike Heimerdinger"
+],
+"2002": [
+"Mike Heimerdinger"
+],
+"2003": [
+"Mike Heimerdinger"
+],
+"2004": [
+"Mike Heimerdinger"
+],
+"2005": [
+"Norm Chow"
+],
+"2006": [
+"Norm Chow"
+],
+"2007": [
+"Norm Chow"
+],
+"2009": [
+"Mike Heimerdinger"
+],
+"2010": [
+"Mike Heimerdinger"
+],
+"2011": [
+"Chris Palmer"
+],
+"2012": [
+"Dowell Loggains"
+],
+"2013": [
+"Dowell Loggains"
+],
+"2014": [
+"Jason Michael"
+],
+"2015": [
+"Jason Michael"
+],
+"2016": [
+"Terry Robiskie"
+],
+"2017": [
+"Terry Robiskie"
+],
+"2018": [
+"Matt LaFleur"
+],
+"2019": [
+"Arthur Smith"
+],
+"2020": [
+"Arthur Smith"
+],
+"2021": [
+"Todd Downing"
+],
+"2022": [
+"Todd Downing"
+],
+"2023": [
+"Tim Kelly"
+],
+"2024": [
+"Nick Holz"
+],
+"2025": [
+"Nick Holz"
+]
+},
+"WAS": {
+"2001": [
+"Jimmy Raye II"
+],
+"2004": [
+"Don Breaux"
+],
+"2005": [
+"Don Breaux"
+],
+"2006": [
+"Don Breaux"
+],
+"2008": [
+"Sherman Smith"
+],
+"2009": [
+"Sherman Smith"
+],
+"2010": [
+"Kyle Shanahan"
+],
+"2011": [
+"Kyle Shanahan"
+],
+"2012": [
+"Kyle Shanahan"
+],
+"2013": [
+"Kyle Shanahan"
+],
+"2014": [
+"Sean McVay"
+],
+"2015": [
+"Sean McVay"
+],
+"2016": [
+"Sean McVay"
+],
+"2017": [
+"Matt Cavanaugh"
+],
+"2018": [
+"Matt Cavanaugh"
+],
+"2019": [
+"Kevin O'Connell"
+],
+"2020": [
+"Scott Turner"
+],
+"2021": [
+"Scott Turner"
+],
+"2022": [
+"Scott Turner"
+],
+"2023": [
+"Eric Bieniemy"
+],
+"2024": [
+"Kliff Kingsbury"
+],
+"2025": [
+"Kliff Kingsbury"
+]
+}
+},
+"st": {
+"ARI": {
+"2006": [
+"Gary Zauner"
+],
+"2009": [
+"Kevin Spencer"
+],
+"2013": [
+"Amos Jones"
+],
+"2014": [
+"Amos Jones"
+],
+"2015": [
+"Amos Jones"
+],
+"2016": [
+"Amos Jones"
+],
+"2017": [
+"Amos Jones"
+],
+"2018": [
+"Jeff Rodgers"
+],
+"2019": [
+"Jeff Rodgers"
+],
+"2020": [
+"Jeff Rodgers"
+],
+"2021": [
+"Jeff Rodgers"
+],
+"2022": [
+"Jeff Rodgers"
+],
+"2023": [
+"Jeff Rodgers"
+],
+"2024": [
+"Jeff Rodgers"
+],
+"2025": [
+"Jeff Rodgers"
+]
+},
+"ATL": {
+"2004": [
+"Joe DeCamillis"
+],
+"2005": [
+"Joe DeCamillis"
+],
+"2007": [
+"Jerry Rosburg"
+],
+"2008": [
+"Keith Armstrong"
+],
+"2009": [
+"Keith Armstrong"
+],
+"2010": [
+"Keith Armstrong"
+],
+"2011": [
+"Keith Armstrong"
+],
+"2012": [
+"Keith Armstrong"
+],
+"2013": [
+"Keith Armstrong"
+],
+"2014": [
+"Keith Armstrong"
+],
+"2015": [
+"Keith Armstrong"
+],
+"2016": [
+"Keith Armstrong"
+],
+"2017": [
+"Keith Armstrong"
+],
+"2018": [
+"Keith Armstrong"
+],
+"2019": [
+"Ben Kotwica"
+],
+"2020": [
+"Ben Kotwica"
+],
+"2021": [
+"Marquice Williams"
+],
+"2022": [
+"Marquice Williams"
+],
+"2023": [
+"Marquice Williams"
+],
+"2024": [
+"Marquice Williams"
+],
+"2025": [
+"Marquice Williams"
+]
+},
+"BAL": {
+"1999": [
+"Russ Purnell"
+],
+"2000": [
+"Russ Purnell"
+],
+"2001": [
+"Russ Purnell"
+],
+"2002": [
+"Gary Zauner"
+],
+"2003": [
+"Gary Zauner"
+],
+"2004": [
+"Gary Zauner"
+],
+"2005": [
+"Gary Zauner"
+],
+"2006": [
+"Frank Gansz",
+"Jr."
+],
+"2007": [
+"Frank Gansz",
+"Jr."
+],
+"2008": [
+"Jerry Rosburg"
+],
+"2009": [
+"Jerry Rosburg"
+],
+"2010": [
+"Jerry Rosburg"
+],
+"2011": [
+"Jerry Rosburg"
+],
+"2012": [
+"Jerry Rosburg"
+],
+"2013": [
+"Jerry Rosburg"
+],
+"2014": [
+"Jerry Rosburg"
+],
+"2015": [
+"Jerry Rosburg"
+],
+"2016": [
+"Jerry Rosburg"
+],
+"2017": [
+"Jerry Rosburg"
+],
+"2018": [
+"Jerry Rosburg"
+],
+"2020": [
+"Chris Horton"
+],
+"2021": [
+"Chris Horton"
+],
+"2022": [
+"Chris Horton"
+],
+"2023": [
+"Chris Horton"
+],
+"2024": [
+"Chris Horton"
+],
+"2025": [
+"Chris Horton"
+]
+},
+"BUF": {
+"2002": [
+"Danny Smith"
+],
+"2007": [
+"Bobby April"
+],
+"2008": [
+"Bobby April"
+],
+"2010": [
+"Bruce DeHaven"
+],
+"2011": [
+"Bruce DeHaven"
+],
+"2012": [
+"Bruce DeHaven"
+],
+"2013": [
+"Danny Crossman"
+],
+"2014": [
+"Danny Crossman"
+],
+"2015": [
+"Danny Crossman"
+],
+"2018": [
+"Danny Crossman"
+],
+"2019": [
+"Heath Farwell"
+],
+"2020": [
+"Heath Farwell"
+],
+"2021": [
+"Heath Farwell"
+],
+"2022": [
+"Matthew Smiley"
+],
+"2023": [
+"Matthew Smiley"
+],
+"2024": [
+"Matthew Smiley"
+],
+"2025": [
+"Chris Tabor"
+]
+},
+"CAR": {
+"2005": [
+"Danny Crossman"
+],
+"2006": [
+"Danny Crossman"
+],
+"2007": [
+"Danny Crossman"
+],
+"2008": [
+"Danny Crossman"
+],
+"2009": [
+"Danny Crossman"
+],
+"2010": [
+"Jeff Rodgers"
+],
+"2011": [
+"Brian Murphy"
+],
+"2012": [
+"Brian Murphy"
+],
+"2013": [
+"Richard Rodgers"
+],
+"2014": [
+"Richard Rodgers"
+],
+"2015": [
+"Bruce DeHaven"
+],
+"2016": [
+"Bruce DeHaven"
+],
+"2017": [
+"Thomas McGaughey"
+],
+"2018": [
+"Chase Blackburn"
+],
+"2019": [
+"Chase Blackburn"
+],
+"2020": [
+"Chase Blackburn"
+],
+"2021": [
+"Chase Blackburn"
+],
+"2022": [
+"Chris Tabor"
+],
+"2023": [
+"Chris Tabor"
+],
+"2024": [
+"Tracy Smith"
+],
+"2025": [
+"Tracy Smith"
+]
+},
+"CHI": {
+"2004": [
+"Dave Toub"
+],
+"2005": [
+"Dave Toub"
+],
+"2009": [
+"Dave Toub"
+],
+"2010": [
+"Dave Toub"
+],
+"2011": [
+"Dave Toub"
+],
+"2012": [
+"Dave Toub"
+],
+"2013": [
+"Joe DeCamillis"
+],
+"2014": [
+"Joe DeCamillis"
+],
+"2015": [
+"Jeff Rodgers"
+],
+"2016": [
+"Jeff Rodgers"
+],
+"2017": [
+"Jeff Rodgers"
+],
+"2018": [
+"Chris Tabor"
+],
+"2019": [
+"Chris Tabor"
+],
+"2020": [
+"Chris Tabor"
+],
+"2021": [
+"Chris Tabor"
+],
+"2022": [
+"Richard Hightower"
+],
+"2023": [
+"Richard Hightower"
+],
+"2024": [
+"Richard Hightower"
+],
+"2025": [
+"Richard Hightower"
+]
+},
+"CIN": {
+"2014": [
+"Darrin Simmons"
+],
+"2015": [
+"Darrin Simmons"
+],
+"2016": [
+"Darrin Simmons"
+],
+"2017": [
+"Darrin Simmons"
+],
+"2018": [
+"Darrin Simmons"
+],
+"2019": [
+"Darrin Simmons"
+],
+"2020": [
+"Darrin Simmons"
+],
+"2021": [
+"Darrin Simmons"
+],
+"2022": [
+"Darrin Simmons"
+],
+"2023": [
+"Darrin Simmons"
+],
+"2024": [
+"Darrin Simmons"
+],
+"2025": [
+"Darrin Simmons"
+]
+},
+"CLE": {
+"2001": [
+"Jerry Rosburg"
+],
+"2002": [
+"Jerry Rosburg"
+],
+"2003": [
+"Jerry Rosburg"
+],
+"2004": [
+"Jerry Rosburg"
+],
+"2005": [
+"Jerry Rosburg"
+],
+"2006": [
+"Jerry Rosburg"
+],
+"2007": [
+"Ted Daisher"
+],
+"2008": [
+"Ted Daisher"
+],
+"2010": [
+"Brad Seely"
+],
+"2011": [
+"Chris Tabor"
+],
+"2012": [
+"Chris Tabor"
+],
+"2013": [
+"Chris Tabor"
+],
+"2014": [
+"Chris Tabor"
+],
+"2015": [
+"Chris Tabor"
+],
+"2016": [
+"Chris Tabor"
+],
+"2017": [
+"Chris Tabor"
+],
+"2018": [
+"Amos Jones"
+],
+"2019": [
+"Mike Priefer"
+],
+"2020": [
+"Mike Priefer"
+],
+"2021": [
+"Mike Priefer"
+],
+"2022": [
+"Mike Priefer"
+],
+"2023": [
+"Raymond Ventrone"
+],
+"2024": [
+"Ray Ventrone"
+],
+"2025": [
+"Ray Ventrone"
+]
+},
+"DAL": {
+"2009": [
+"Joe DeCamillis"
+],
+"2010": [
+"Joe DeCamillis"
+],
+"2011": [
+"Joe DeCamillis"
+],
+"2012": [
+"Joe DeCamillis"
+],
+"2013": [
+"Rich Bisaccia"
+],
+"2014": [
+"Rich Bisaccia"
+],
+"2015": [
+"Rich Bisaccia"
+],
+"2016": [
+"Rich Bisaccia"
+],
+"2017": [
+"Rich Bisaccia"
+],
+"2018": [
+"Keith O'Quinn"
+],
+"2019": [
+"Keith O'Quinn"
+],
+"2020": [
+"John Fassel"
+],
+"2021": [
+"John Fassel"
+],
+"2022": [
+"John Fassel"
+],
+"2023": [
+"John Fassel"
+],
+"2024": [
+"John Fassel"
+],
+"2025": [
+"Nick Sorensen"
+]
+},
+"DEN": {
+"2007": [
+"Scott O'Brien"
+],
+"2008": [
+"Scott O'Brien"
+],
+"2009": [
+"Mike Priefer"
+],
+"2010": [
+"Mike Priefer"
+],
+"2011": [
+"Jeff Rodgers"
+],
+"2012": [
+"Jeff Rodgers"
+],
+"2013": [
+"Jeff Rodgers"
+],
+"2014": [
+"Jeff Rodgers"
+],
+"2015": [
+"Joe DeCamillis"
+],
+"2016": [
+"Joe DeCamillis"
+],
+"2017": [
+"Brock Olivo"
+],
+"2018": [
+"Tom McMahon"
+],
+"2019": [
+"Tom McMahon"
+],
+"2020": [
+"Tom McMahon"
+],
+"2021": [
+"Tom McMahon"
+],
+"2022": [
+"Mike Mallory"
+],
+"2023": [
+"Ben Kotwica"
+],
+"2024": [
+"Ben Kotwica"
+]
+},
+"DET": {
+"2004": [
+"Chuck Priefer"
+],
+"2005": [
+"Chuck Priefer"
+],
+"2006": [
+"Chuck Priefer"
+],
+"2009": [
+"Stan Kwan"
+],
+"2010": [
+"Danny Crossman"
+],
+"2011": [
+"Danny Crossman"
+],
+"2012": [
+"Danny Crossman"
+],
+"2013": [
+"John Bonamego"
+],
+"2014": [
+"John Bonamego"
+],
+"2015": [
+"Joe Marciano"
+],
+"2016": [
+"Joe Marciano"
+],
+"2017": [
+"Joe Marciano"
+],
+"2018": [
+"Joe Marciano"
+],
+"2019": [
+"John Bonamego"
+],
+"2020": [
+"Marquice Williams"
+],
+"2021": [
+"Dave Fipp"
+],
+"2022": [
+"Dave Fipp"
+],
+"2023": [
+"Dave Fipp"
+],
+"2024": [
+"Dave Fipp"
+],
+"2025": [
+"Dave Fipp"
+]
+},
+"GB": {
+"2003": [
+"John Bonamego"
+],
+"2004": [
+"John Bonamego"
+],
+"2005": [
+"John Bonamego"
+],
+"2006": [
+"Mike Stock"
+],
+"2007": [
+"Mike Stock"
+],
+"2008": [
+"Mike Stock"
+],
+"2009": [
+"Shawn Slocum"
+],
+"2010": [
+"Shawn Slocum"
+],
+"2011": [
+"Shawn Slocum"
+],
+"2012": [
+"Shawn Slocum"
+],
+"2013": [
+"Shawn Slocum"
+],
+"2014": [
+"Shawn Slocum"
+],
+"2015": [
+"Ron Zook"
+],
+"2016": [
+"Ron Zook"
+],
+"2017": [
+"Ron Zook"
+],
+"2018": [
+"Ron Zook"
+],
+"2019": [
+"Shawn Mennenga"
+],
+"2020": [
+"Shawn Mennenga"
+],
+"2021": [
+"Maurice Drayton"
+],
+"2022": [
+"Rich Bisaccia"
+],
+"2023": [
+"Rich Bisaccia"
+],
+"2024": [
+"Rich Bisaccia"
+],
+"2025": [
+"Rich Bisaccia"
+]
+},
+"HOU": {
+"2013": [
+"Joe Marciano"
+],
+"2014": [
+"Bob Ligashesky"
+],
+"2015": [
+"Bob Ligashesky"
+],
+"2016": [
+"Larry Izzo"
+],
+"2017": [
+"Larry Izzo"
+],
+"2018": [
+"Brad Seely"
+],
+"2019": [
+"Brad Seely"
+],
+"2020": [
+"Tracy Smith"
+],
+"2021": [
+"Frank Ross"
+],
+"2022": [
+"Frank Ross"
+],
+"2023": [
+"Frank Ross"
+],
+"2024": [
+"Frank Ross"
+],
+"2025": [
+"Frank Ross"
+]
+},
+"IND": {
+"2010": [
+"Ray Rychleski"
+],
+"2011": [
+"Ray Rychleski"
+],
+"2012": [
+"Marwan Maalouf"
+],
+"2013": [
+"Tom McMahon"
+],
+"2014": [
+"Tom McMahon"
+],
+"2015": [
+"Tom McMahon"
+],
+"2016": [
+"Tom McMahon"
+],
+"2017": [
+"Tom McMahon"
+],
+"2018": [
+"Raymond Ventrone"
+],
+"2019": [
+"Bubba Ventrone"
+],
+"2020": [
+"Raymond Ventrone"
+],
+"2021": [
+"Raymond Ventrone"
+],
+"2022": [
+"Raymond Ventrone"
+],
+"2023": [
+"Brian Mason"
+],
+"2024": [
+"Brian Mason"
+],
+"2025": [
+"Brian Mason"
+]
+},
+"JAX": {
+"1999": [
+"Larry Pasquale"
+],
+"2000": [
+"Frank Gansz"
+],
+"2001": [
+"Frank Gansz"
+],
+"2002": [
+"John Bonamego"
+],
+"2003": [
+"Bill Bates"
+],
+"2004": [
+"Pete Rodriguez"
+],
+"2005": [
+"Pete Rodriguez"
+],
+"2006": [
+"Pete Rodriguez"
+],
+"2009": [
+"Russ Purnell"
+],
+"2010": [
+"Russ Purnell"
+],
+"2011": [
+"Russ Purnell"
+],
+"2012": [
+"John Bonamego"
+],
+"2013": [
+"Mike Mallory"
+],
+"2014": [
+"Mike Mallory"
+],
+"2015": [
+"Mike Mallory"
+],
+"2016": [
+"Mike Mallory"
+],
+"2017": [
+"Joe DeCamillis"
+],
+"2018": [
+"Joe DeCamillis"
+],
+"2019": [
+"Joe DeCamillis"
+],
+"2020": [
+"Joe DeCamillis"
+],
+"2021": [
+"Brian Schneider",
+"Nick Sorensen"
+],
+"2022": [
+"Heath Farwell"
+],
+"2023": [
+"Heath Farwell"
+],
+"2024": [
+"Heath Farwell"
+],
+"2025": [
+"Heath Farwell"
+]
+},
+"KC": {
+"2006": [
+"Mike Priefer"
+],
+"2007": [
+"Mike Priefer"
+],
+"2008": [
+"Mike Priefer"
+],
+"2013": [
+"Dave Toub"
+],
+"2016": [
+"Dave Toub"
+],
+"2017": [
+"Dave Toub"
+],
+"2018": [
+"Dave Toub"
+],
+"2019": [
+"Dave Toub"
+],
+"2020": [
+"Dave Toub"
+],
+"2021": [
+"Dave Toub"
+],
+"2022": [
+"Dave Toub"
+],
+"2023": [
+"Dave Toub"
+],
+"2024": [
+"Dave Toub"
+],
+"2025": [
+"Dave Toub"
+]
+},
+"LAC": {
+"2017": [
+"George Stewart"
+],
+"2018": [
+"George Stewart"
+],
+"2019": [
+"George Stewart"
+],
+"2020": [
+"Keith Burns"
+],
+"2021": [
+"Derius Swinton"
+],
+"2022": [
+"Ryan Ficken"
+],
+"2023": [
+"Ryan Ficken"
+],
+"2024": [
+"Ryan Ficken"
+],
+"2025": [
+"Ryan Ficken"
+]
+},
+"LAR": {
+"2016": [
+"John Fassel"
+],
+"2017": [
+"John Fassel"
+],
+"2018": [
+"John Fassel"
+],
+"2019": [
+"John Fassel"
+],
+"2020": [
+"John Bonamego"
+],
+"2021": [
+"Joe DeCamillis"
+],
+"2022": [
+"Joe DeCamillis"
+],
+"2023": [
+"Chase Blackburn"
+],
+"2024": [
+"Chase Blackburn"
+],
+"2025": [
+"Ben Kotwica"
+]
+},
+"LV": {
+"2020": [
+"Rich Bisaccia"
+],
+"2021": [
+"Rich Bisaccia"
+],
+"2022": [
+"Tom McMahon"
+],
+"2023": [
+"Tom McMahon"
+],
+"2024": [
+"Tom McMahon"
+],
+"2025": [
+"Derius Swinton II"
+]
+},
+"MIA": {
+"2007": [
+"Keith Armstrong"
+],
+"2008": [
+"John Bonamego"
+],
+"2009": [
+"John Bonamego"
+],
+"2011": [
+"Darren Rizzi"
+],
+"2012": [
+"Darren Rizzi"
+],
+"2013": [
+"Darren Rizzi"
+],
+"2014": [
+"Darren Rizzi"
+],
+"2015": [
+"Darren Rizzi"
+],
+"2016": [
+"Darren Rizzi"
+],
+"2017": [
+"Darren Rizzi"
+],
+"2018": [
+"Darren Rizzi"
+],
+"2019": [
+"Danny Crossman"
+],
+"2020": [
+"Danny Crossman"
+],
+"2021": [
+"Danny Crossman"
+],
+"2022": [
+"Danny Crossman"
+],
+"2023": [
+"Danny Crossman"
+],
+"2024": [
+"Danny Crossman"
+],
+"2025": [
+"Craig Aukerman"
+]
+},
+"MIN": {
+"2001": [
+"Gary Zauner"
+],
+"2005": [
+"Rusty Tillman"
+],
+"2006": [
+"Paul Ferraro"
+],
+"2007": [
+"Paul Ferraro"
+],
+"2008": [
+"Paul Ferraro"
+],
+"2009": [
+"Brian Murphy"
+],
+"2010": [
+"Brian Murphy"
+],
+"2011": [
+"Mike Priefer"
+],
+"2012": [
+"Mike Priefer"
+],
+"2013": [
+"Mike Priefer"
+],
+"2014": [
+"Mike Priefer"
+],
+"2015": [
+"Mike Priefer"
+],
+"2016": [
+"Mike Priefer"
+],
+"2017": [
+"Mike Priefer"
+],
+"2018": [
+"Mike Priefer"
+],
+"2019": [
+"Marwan Maalouf"
+],
+"2020": [
+"Marwan Maalouf"
+],
+"2021": [
+"Ryan Ficken"
+],
+"2022": [
+"Matt Daniels"
+],
+"2023": [
+"Matt Daniels"
+],
+"2024": [
+"Matt Daniels"
+],
+"2025": [
+"Matt Daniels"
+]
+},
+"NE": {
+"2020": [
+"Cam Achord"
+],
+"2021": [
+"Cam Achord"
+],
+"2022": [
+"Cam Achord"
+],
+"2023": [
+"Cam Achord"
+],
+"2024": [
+"Jeremy Springer"
+],
+"2025": [
+"Jeremy Springer"
+]
+},
+"NO": {
+"2004": [
+"Al Everest"
+],
+"2005": [
+"Al Everest"
+],
+"2006": [
+"John Bonamego"
+],
+"2007": [
+"John Bonamego"
+],
+"2008": [
+"Greg McMahon"
+],
+"2009": [
+"Greg McMahon"
+],
+"2010": [
+"Greg McMahon"
+],
+"2011": [
+"Greg McMahon"
+],
+"2012": [
+"Greg McMahon"
+],
+"2013": [
+"Greg McMahon"
+],
+"2014": [
+"Greg McMahon"
+],
+"2015": [
+"Greg McMahon"
+],
+"2016": [
+"Greg McMahon"
+],
+"2017": [
+"Bradford Banta"
+],
+"2018": [
+"Bradford Banta"
+],
+"2019": [
+"Darren Rizzi"
+],
+"2020": [
+"Darren Rizzi"
+],
+"2021": [
+"Darren Rizzi"
+],
+"2022": [
+"Darren Rizzi"
+],
+"2023": [
+"Darren Rizzi"
+],
+"2024": [
+"Darren Rizzi"
+],
+"2025": [
+"Phil Galiano"
+]
+},
+"NYG": {
+"2001": [
+"Fred von Appen"
+],
+"2006": [
+"Mike Sweatman"
+],
+"2007": [
+"Tom Quinn"
+],
+"2008": [
+"Tom Quinn"
+],
+"2009": [
+"Tom Quinn"
+],
+"2010": [
+"Tom Quinn"
+],
+"2011": [
+"Tom Quinn"
+],
+"2012": [
+"Tom Quinn"
+],
+"2013": [
+"Tom Quinn"
+],
+"2014": [
+"Tom Quinn"
+],
+"2015": [
+"Tom Quinn"
+],
+"2016": [
+"Tom Quinn"
+],
+"2017": [
+"Tom Quinn"
+],
+"2018": [
+"Thomas McGaughey"
+],
+"2019": [
+"Thomas McGaughey"
+],
+"2020": [
+"Thomas McGaughey"
+],
+"2021": [
+"Thomas McGaughey"
+],
+"2022": [
+"Thomas McGaughey"
+],
+"2023": [
+"Thomas McGaughey"
+],
+"2024": [
+"Michael Ghobrial"
+],
+"2025": [
+"Michael Ghobrial"
+]
+},
+"NYJ": {
+"2001": [
+"Mike Westhoff"
+],
+"2002": [
+"Mike Westhoff"
+],
+"2003": [
+"Mike Westhoff"
+],
+"2004": [
+"Mike Westhoff"
+],
+"2005": [
+"Mike Westhoff"
+],
+"2006": [
+"Mike Westhoff"
+],
+"2007": [
+"Mike Westhoff"
+],
+"2008": [
+"Mike Westhoff",
+"Kevin O'Dea"
+],
+"2009": [
+"Mike Westhoff",
+"Kevin O'Dea"
+],
+"2010": [
+"Mike Westhoff"
+],
+"2011": [
+"Mike Westhoff"
+],
+"2012": [
+"Mike Westhoff"
+],
+"2013": [
+"Ben Kotwica"
+],
+"2014": [
+"Thomas McGaughey"
+],
+"2016": [
+"Brant Boyer"
+],
+"2017": [
+"Brant Boyer"
+],
+"2018": [
+"Brant Boyer"
+],
+"2019": [
+"Brant Boyer"
+],
+"2020": [
+"Brant Boyer"
+],
+"2021": [
+"Brant Boyer"
+],
+"2022": [
+"Brant Boyer"
+],
+"2023": [
+"Brant Boyer"
+],
+"2024": [
+"Brant Boyer"
+],
+"2025": [
+"Chris Banjo"
+]
+},
+"OAK": {
+"2002": [
+"Bob Casullo"
+],
+"2003": [
+"Bob Casullo"
+],
+"2004": [
+"Joe Avezzano"
+],
+"2005": [
+"Joe Avezzano"
+],
+"2007": [
+"Brian Schneider"
+],
+"2008": [
+"Brian Schneider"
+],
+"2009": [
+"John Fassel"
+],
+"2010": [
+"John Fassel"
+],
+"2011": [
+"John Fassel"
+],
+"2012": [
+"Steve Hoffman"
+],
+"2013": [
+"Bobby April"
+],
+"2014": [
+"Bobby April"
+],
+"2015": [
+"Brad Seely"
+],
+"2016": [
+"Brad Seely"
+],
+"2017": [
+"Brad Seely"
+],
+"2018": [
+"Rich Bisaccia"
+],
+"2019": [
+"Rich Bisaccia"
+]
+},
+"PHI": {
+"2000": [
+"John Harbaugh"
+],
+"2001": [
+"John Harbaugh"
+],
+"2002": [
+"John Harbaugh"
+],
+"2003": [
+"John Harbaugh"
+],
+"2004": [
+"John Harbaugh"
+],
+"2005": [
+"John Harbaugh"
+],
+"2006": [
+"John Harbaugh"
+],
+"2007": [
+"Rory Segrest"
+],
+"2008": [
+"Rory Segrest"
+],
+"2009": [
+"Ted Daisher"
+],
+"2010": [
+"Bobby April"
+],
+"2011": [
+"Bobby April"
+],
+"2012": [
+"Bobby April"
+],
+"2013": [
+"Dave Fipp"
+],
+"2014": [
+"Dave Fipp"
+],
+"2015": [
+"Dave Fipp"
+],
+"2016": [
+"Dave Fipp"
+],
+"2017": [
+"Dave Fipp"
+],
+"2018": [
+"Dave Fipp"
+],
+"2019": [
+"Dave Fipp"
+],
+"2020": [
+"Dave Fipp"
+],
+"2021": [
+"Michael Clay"
+],
+"2022": [
+"Michael Clay"
+],
+"2023": [
+"Michael Clay"
+],
+"2024": [
+"Michael Clay"
+],
+"2025": [
+"Michael Clay"
+]
+},
+"PIT": {
+"2010": [
+"Al Everest"
+],
+"2011": [
+"Al Everest"
+],
+"2012": [
+"Al Everest"
+],
+"2013": [
+"Danny Smith"
+],
+"2014": [
+"Danny Smith"
+],
+"2015": [
+"Danny Smith"
+],
+"2016": [
+"Danny Smith"
+],
+"2017": [
+"Danny Smith"
+],
+"2018": [
+"Danny Smith"
+],
+"2019": [
+"Danny Smith"
+],
+"2020": [
+"Danny Smith"
+],
+"2021": [
+"Danny Smith"
+],
+"2022": [
+"Danny Smith"
+],
+"2023": [
+"Danny Smith"
+],
+"2024": [
+"Danny Smith"
+],
+"2025": [
+"Danny Smith"
+]
+},
+"SD": {
+"2013": [
+"Kevin Spencer"
+],
+"2014": [
+"Kevin Spencer"
+],
+"2015": [
+"Craig Aukerman"
+],
+"2016": [
+"Craig Aukerman"
+]
+},
+"SEA": {
+"1999": [
+"Pete Rodriguez"
+],
+"2000": [
+"Pete Rodriguez"
+],
+"2001": [
+"Pete Rodriguez"
+],
+"2002": [
+"Pete Rodriguez"
+],
+"2003": [
+"Pete Rodriguez"
+],
+"2004": [
+"Mark Michaels"
+],
+"2005": [
+"Bob Casullo"
+],
+"2006": [
+"Bob Casullo"
+],
+"2007": [
+"Bruce DeHaven"
+],
+"2008": [
+"Bruce DeHaven"
+],
+"2010": [
+"Brian Schneider"
+],
+"2011": [
+"Brian Schneider"
+],
+"2012": [
+"Brian Schneider"
+],
+"2013": [
+"Brian Schneider"
+],
+"2014": [
+"Brian Schneider"
+],
+"2015": [
+"Brian Schneider"
+],
+"2016": [
+"Brian Schneider"
+],
+"2017": [
+"Brian Schneider"
+],
+"2018": [
+"Brian Schneider"
+],
+"2019": [
+"Brian Schneider"
+],
+"2020": [
+"Larry Izzo"
+],
+"2021": [
+"Larry Izzo"
+],
+"2022": [
+"Larry Izzo"
+],
+"2023": [
+"Larry Izzo"
+],
+"2024": [
+"Jay Harbaugh"
+],
+"2025": [
+"Jay Harbaugh"
+]
+},
+"SF": {
+"1999": [
+"George Stewart"
+],
+"2003": [
+"Larry Mac Duff"
+],
+"2004": [
+"Larry Mac Duff"
+],
+"2005": [
+"Larry Mac Duff"
+],
+"2006": [
+"Larry Mac Duff"
+],
+"2007": [
+"Al Everest"
+],
+"2008": [
+"Al Everest"
+],
+"2009": [
+"Al Everest"
+],
+"2010": [
+"Kurt Schottenheimer"
+],
+"2011": [
+"Brad Seely"
+],
+"2012": [
+"Brad Seely"
+],
+"2013": [
+"Brad Seely"
+],
+"2014": [
+"Brad Seely"
+],
+"2015": [
+"Thomas McGaughey"
+],
+"2016": [
+"Derius Swinton"
+],
+"2017": [
+"Richard Hightower"
+],
+"2018": [
+"Richard Hightower"
+],
+"2019": [
+"Richard Hightower"
+],
+"2020": [
+"Richard Hightower"
+],
+"2021": [
+"Richard Hightower"
+],
+"2022": [
+"Brian Schneider"
+],
+"2023": [
+"Brian Schneider"
+],
+"2024": [
+"Brian Schneider"
+],
+"2025": [
+"Brant Boyer"
+]
+},
+"STL": {
+"2007": [
+"Al Roberts"
+],
+"2009": [
+"Tom McMahon"
+],
+"2010": [
+"Tom McMahon"
+],
+"2011": [
+"Tom McMahon"
+],
+"2012": [
+"John Fassel"
+],
+"2013": [
+"John Fassel"
+],
+"2014": [
+"John Fassel"
+],
+"2015": [
+"John Fassel"
+]
+},
+"TB": {
+"2002": [
+"Richard Bisaccia"
+],
+"2003": [
+"Richard Bisaccia"
+],
+"2004": [
+"Richard Bisaccia"
+],
+"2005": [
+"Rich Bisaccia"
+],
+"2006": [
+"Richard Bisaccia"
+],
+"2007": [
+"Richard Bisaccia"
+],
+"2008": [
+"Richard Bisaccia"
+],
+"2009": [
+"Richard Bisaccia"
+],
+"2010": [
+"Richard Bisaccia"
+],
+"2011": [
+"Dwayne Stukes"
+],
+"2012": [
+"Bob Ligashesky"
+],
+"2013": [
+"Dave Wannstedt"
+],
+"2014": [
+"Kevin O'Dea"
+],
+"2015": [
+"Kevin O'Dea"
+],
+"2016": [
+"Nate Kaczor"
+],
+"2017": [
+"Nate Kaczor"
+],
+"2018": [
+"Nate Kaczor"
+],
+"2019": [
+"Keith Armstrong"
+],
+"2020": [
+"Keith Armstrong"
+],
+"2021": [
+"Keith Armstrong"
+],
+"2022": [
+"Keith Armstrong"
+],
+"2023": [
+"Keith Armstrong"
+],
+"2024": [
+"Thomas McGaughey"
+],
+"2025": [
+"Thomas McGaughey"
+]
+},
+"TEN": {
+"2016": [
+"Bobby April"
+],
+"2017": [
+"Steve Hoffman"
+],
+"2018": [
+"Craig Aukerman"
+],
+"2019": [
+"Craig Aukerman"
+],
+"2020": [
+"Craig Aukerman"
+],
+"2021": [
+"Craig Aukerman"
+],
+"2022": [
+"Craig Aukerman"
+],
+"2023": [
+"Tom Quinn"
+],
+"2024": [
+"Colt Anderson"
+],
+"2025": [
+"John Fassel"
+]
+},
+"WAS": {
+"2005": [
+"Danny Smith"
+],
+"2008": [
+"Danny Smith"
+],
+"2009": [
+"Danny Smith"
+],
+"2010": [
+"Danny Smith"
+],
+"2011": [
+"Danny Smith"
+],
+"2012": [
+"Danny Smith"
+],
+"2013": [
+"Keith Burns"
+],
+"2014": [
+"Ben Kotwica"
+],
+"2015": [
+"Ben Kotwica"
+],
+"2016": [
+"Ben Kotwica"
+],
+"2017": [
+"Ben Kotwica"
+],
+"2018": [
+"Ben Kotwica"
+],
+"2019": [
+"Nate Kaczor"
+],
+"2020": [
+"Nate Kaczor"
+],
+"2021": [
+"Nate Kaczor"
+],
+"2022": [
+"Nate Kaczor"
+],
+"2023": [
+"Nate Kaczor"
+],
+"2024": [
+"Larry Izzo"
+],
+"2025": [
+"Larry Izzo"
 ]
 }
 },
