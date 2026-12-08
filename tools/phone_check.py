@@ -3,7 +3,7 @@
 
 Serves the repo, opens it in a phone-sized Chromium and plays a seeded run end to end:
 shop perks + cosmetics, the draft (one spin screenshot), Training Camp, staff hire, one live
-game (answering every coach call and Defense Card), the rest of the season and playoffs as sims,
+game (answering every coach call, halftime and momentum prompt), the rest of the season and playoffs as sims,
 the run-end screen, then the Legacy tab, shop, collection, a player page, NFL Stats and prestige.
 Prints page errors and a few counts; saves screenshots.
 
@@ -92,7 +92,7 @@ try:
         shot(pg, 'hub-staff')
         games = 0
         if not A.no_live:
-            pg.click('#play'); t0 = time.time(); mid = False
+            pg.click('#play'); pg.wait_for_timeout(400); shot(pg, 'pregame'); pg.click('#cmX'); t0 = time.time(); mid = False
             while time.time() - t0 < 300:
                 if ex(pg, "$('#fin').classList.contains('on')"): break
                 if ex(pg, "$('#prompt').classList.contains('on')"):

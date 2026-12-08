@@ -15,6 +15,7 @@ Nick's NFL run-based draft sim (inspired by 82-0). Spin a Team + Era, draft a 7-
 - `tools/build_data.py`: rebuilds data.json from nflverse; `tools/calib.js`: engine calibration (`node tools/calib.js 7`)
 - `tools/phone_check.py`: one-command phone check (`python3 tools/phone_check.py [--out DIR] [--quick] [--no-live]`): plays a seeded run end to end in a phone-sized browser (shop perks, draft, Training Camp, staff, one live game answering every prompt, the rest as sims, run end, Legacy, shop, collection, player pages, NFL Stats, prestige), saves ~18 screenshots and prints errors + counts. Uses the page's `window.__gr` test hook.
 - `tools/hooks_sim.js`: heat, pack, league and XP pacing (`node tools/hooks_sim.js 200 pro`)
+- `tools/balance_sim.js`: Build H1 season balance with the expansion start (`node tools/balance_sim.js 150 pro [startReady]`)
 - `tools/meta_sim.js`: award, mastery, goal and Training Camp calibration (`node tools/meta_sim.js 100 pro`)
 
 ## Status
@@ -71,6 +72,14 @@ Nick's NFL run-based draft sim (inspired by 82-0). Spin a Team + Era, draft a 7-
   - Real DCs: hire candidates are real defensive coordinators, styled by their real defenses (Blitz Happy / Ball Hawk / Run Stopper) and starred by how good those defenses were. If your DC coached your DEF card's franchise in that decade: +2 team D, a glowing 'Coached them' link on the roster, a badge on the hire screen and a kickoff toast. One linked DC is offered when one exists.
   - Split spin: Team and Era each have their own re-spin pill on the box (Team 2 + perks, Era 1; none on daily or event runs or with No Re-spins heat); a team re-spin keeps the era, an era re-spin keeps the team. The pick shows on a draft-board card before the cards land. RB/WR/TE cards get 'Draft as' chips (e.g. RB or FLEX).
 - Blank-screen root cause (12/08): the Pages deploy never published the fonts, meta.js, hooks.js or coaches.json. `tools/stage_site.sh` is now the one publish list; the deploy fails if a needed file is missing, and `phone_check.py` tests that staged copy.
-- Next: G2 in a fresh chat: 82-0-style home hub (no bottom bar, animated tiles, Continue Season) + visual pass.
+- Build H1 (12/08, after Nick's playtest: won week 1 56-7 with a middling roster; Defense Cards felt like nothing):
+  - Expansion start: a new run opens rusty (readiness 0 = −6 offense, −4 defense) and earns it back every game (+5, +1 with a practice focus, +2 per Training Complex level, +2 a win), shown on the Franchise panel. Prestige starts readiness at +12 a level (max 60). Saves from before H1 start game-ready.
+  - Opponents add +0/+1/+2/+3 by season section and +4 in the playoffs (`E.RAMP`, `E.RAMP_PO`).
+  - Weak slots cost more: O-line pass block and run block count ~35% more, hands count more, and the defense shades to your best receiver (−0.5 yd separation on him).
+  - KICK OFF opens a pregame screen: scouting report plus game plans that show only what they buff and by how much (+2, +1 per Film Room level, max +4; no fit hints). Balanced gives +1 across the board.
+  - Defense Cards are out of the game. In: a halftime adjustment (Open it up, Lean on the run, Max protect, Tighten coverage, Load the box, with the first-half yards shown) and a momentum meter on the score bug (big plays, TDs, takeaways, sacks and stops fill it; turnovers drain it). Full meter: spend on a Hot Drive (+0.4 yd separation, +0.3 s pocket, +0.3 yd lanes) or a Goal-Line Stand (+6 D for their drive). Card Shark DCs build momentum 25% faster; the Short hand heat slows it 20%; pack Defense Card variants stay collectibles (play skins in H2) and the extra-card boost is now a momentum boost.
+  - Pacing: 1x is 20% slower; look-in drives march steadily and end on one drive-summary banner; longer holds after TDs and turnovers.
+  - Balance (`node tools/balance_sim.js 150 pro [startReady]`, fan drafter): week-1 blowouts (28+) fell from 26.7% to 5.3%, games 1-5 win rate from 78% to 52%. Hands-off season 5.48 wins (11.3% playoffs, 0.7% titles); managed 6.93 (25.3%, 6.7%). Without the expansion start: 7.28 and 9.70.
+- Next: H2 in a fresh chat (card 20261208-side-gridiron-build-h2): unique player looks, taller cards, tier reveals, TD celebrations, trick plays (momentum spend), broadcast animation pass. Home hub (G2) stays parked.
 
 Saves live in the browser on each device; move them with Home → Save code.
