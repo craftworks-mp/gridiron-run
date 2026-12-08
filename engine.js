@@ -433,6 +433,6 @@
 
     return { DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
-  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h1';
+  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h2';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
 })(typeof window !== 'undefined' ? window : globalThis);
