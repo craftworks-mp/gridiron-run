@@ -25,6 +25,10 @@
     { id: 'broke', name: 'Cash-strapped', desc: 'Start with $6M less for staff and facilities.', h: 1 },
     { id: 'nobye', name: 'No bye', desc: 'Even the best record plays the wild-card round.', h: 1 },
     { id: 'cut', name: 'Higher cut', desc: 'One more win to make the playoffs.', h: 2 },
+    { id: 'tight', name: 'Tight budget', desc: 'Starting budget and every game, sponsor and goal payout 20% smaller (same as prices +25%).', h: 2 },
+    { id: 'nodeal', name: 'No deadline deals', desc: 'No 2-Minute Drill and no trade offers at the deadline.', h: 2 },
+    { id: 'prime', name: 'Prime-time pressure', desc: 'Marquee, rival and playoff opponents +2.', h: 2 },
+    { id: 'locked', name: 'Locked playbook', desc: 'Game plan stuck on Balanced and no halftime adjustment.', h: 1 },
   ];
   const HEAT_BY = Object.fromEntries(HEAT.map(x => [x.id, x]));
   const heatPts = ids => (ids || []).reduce((a, id) => a + (HEAT_BY[id] ? HEAT_BY[id].h : 0), 0);
@@ -141,6 +145,18 @@
     A('heat3', 'Turn Up the Heat', 'Win a title with 3+ heat.', 150, s => s.heatTitle >= 3),
     A('heat7', 'Hot Seat', 'Win a title with 7+ heat.', 300, s => s.heatTitle >= 7),
     A('heat11', 'Inferno', 'Win a title with 11+ heat.', 600, s => s.heatTitle >= 11),
+    A('heat15', 'Meltdown', 'Win a title with 15+ heat.', 800, s => s.heatTitle >= 15),
+    A('hw3', 'Heat Check', 'Win 11+ regular-season games with 3+ heat.', 100, s => s.heatWin11 >= 3),
+    A('hw7', 'Sweat Equity', 'Win 11+ regular-season games with 7+ heat.', 175, s => s.heatWin11 >= 7),
+    A('hw11', 'Hot Streak', 'Win 11+ regular-season games with 11+ heat.', 300, s => s.heatWin11 >= 11),
+    A('hw15', 'Furnace', 'Win 11+ regular-season games with 15+ heat.', 450, s => s.heatWin11 >= 15),
+    A('hp3', 'Flawless Heat', 'Unbeaten season and the title with 3+ heat.', 400, s => s.heatPerfT >= 3),
+    A('hp7', 'Perfect Storm', 'Unbeaten season and the title with 7+ heat.', 600, s => s.heatPerfT >= 7),
+    A('hp11', 'Untouchable', 'Unbeaten season and the title with 11+ heat.', 900, s => s.heatPerfT >= 11),
+    A('hp15', 'Immortal', 'Unbeaten season and the title with 15+ heat.', 1500, s => s.heatPerfT >= 15),
+    A('dT2', 'All-Pro Champion', 'Win a title on All-Pro or harder.', 200, s => s.diffTitle >= 2),
+    A('dT3', 'Legendary Run', 'Win a title on Legend or harder.', 350, s => s.diffTitle >= 3),
+    A('dT4', 'Hall of Famer', 'Win a title on Hall of Fame.', 600, s => s.diffTitle >= 4),
     A('heatR', 'Brave Face', 'Finish a run with 5+ heat.', 75, s => s.heatRun >= 5),
     A('d1', 'Daily Driver', 'Play a Daily Draft.', 40, s => s.dailyN >= 1),
     A('d7', 'Seven Straight', 'Play the Daily Draft 7 days in a row.', 200, s => s.dailyStreak >= 7),
@@ -175,6 +191,6 @@
   function checkAch(st, got) { return ACH.filter(a => !got[a.id] && a.test(st)).map(a => a.id); }
 
   const api = { hash, rng, dayKey, weekKey, weekStart, weekFrac, daysBetween, HEAT, HEAT_BY, heatPts, heatMul, has, oppBump, EVENT_ERAS, eventOf, dailySeed, dailyScore, FX, FX_COST, FRAMES, CELS, PACKS, openPack, WINS_PER_PACK, RIVAL_AT, rivalAfter, isRival, TIERS, TIER_EXP, leagueGMs, gmPts, runPts, table, leagueRoll, XP, xpNeed, levelOf, ACH, checkAch };
-  api.BUILD = 'h13';
+  api.BUILD = 'h14';
   if (typeof module !== 'undefined') module.exports = api; else root.GridHooks = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -135,7 +135,7 @@ try:
             pg.click('#stCh'); shot(pg, 'staff-change'); pg.click('#hireGo')
         games = 0
         if not A.no_live:
-            pg.click('#play'); pg.wait_for_timeout(400); shot(pg, 'pregame'); pg.click('#cmX'); t0 = time.time(); mid = False; tricks = []; seen = set()
+            pg.click('#play'); pg.wait_for_timeout(400); shot(pg, 'pregame'); pg.click('[data-cs="trick:0"][data-v="flea"]'); pg.click('[data-cs="fourth"][data-v="aggr"]'); pg.wait_for_timeout(250); pg.eval_on_selector('.csw', 'e=>e.scrollIntoView({block:"center"})'); pg.wait_for_timeout(150); shot(pg, 'pregame-callsheet'); pg.click('#cmX'); t0 = time.time(); mid = False; tricks = []; seen = set()
             while time.time() - t0 < 300:
                 if ex(pg, "$('#fin').classList.contains('on')"): break
                 if ex(pg, "$('#prompt').classList.contains('on')"):

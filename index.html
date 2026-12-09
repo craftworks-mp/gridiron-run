@@ -155,6 +155,10 @@ p{margin:0}
 .fx-glitch.l3::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#ff3df022,#0000 20%,#0000 80%,#3df9ff22);animation:fxJit .4s steps(2) infinite}
 @keyframes fxScan{0%{background-position:0 120%}100%{background-position:0 -120%}}@keyframes fxJit{50%{transform:translateX(3px)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.csw{display:grid;gap:6px;width:100%}.csr{display:grid;gap:3px}.csl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.cs{display:flex;flex-wrap:wrap;gap:4px}.csb{flex:0 0 auto;min-height:32px;padding:0 10px;font-size:12.5px;border-radius:16px;border:1px solid #ffffff2a;background:#ffffff0d;color:inherit}
+.csb.on{border-color:var(--cy);background:#3fe0e82a;font-weight:700}.csb:disabled{opacity:.45}.csn{font-size:11.5px;opacity:.7}
 </style></head><body><div id="app">
 
 <style>
@@ -513,10 +517,10 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 <canvas id="fx" aria-hidden="true"></canvas>
 
 
-<script src="engine.js?v=h13"></script>
-<script src="meta.js?v=h13"></script>
-<script src="hooks.js?v=h13"></script>
-<script src="econ.js?v=h13"></script>
+<script src="engine.js?v=h14"></script>
+<script src="meta.js?v=h14"></script>
+<script src="hooks.js?v=h14"></script>
+<script src="econ.js?v=h14"></script>
 <script>
 {
 'use strict';
@@ -562,7 +566,7 @@ addEventListener('popstate',()=>{let stay=true;try{stay=backNav()}catch(e){}if(!
 function prestigeOpp(o,lvl){if(!lvl)return o;const b=Math.min(8,lvl),cl=JSON.parse(JSON.stringify(o));for(const k in cl.def)cl.def[k]=Math.min(99,cl.def[k]+b);cl.offRating+=b;for(const s in cl.roster)bumpP(cl.roster[s],b);return cl}
 function bumpP(p,b){for(const k of ['ovr','acc','arm','iq','mob','burst','power','hands','route','speed','yac','pb','rb'])if(typeof p[k]==='number')p[k]=Math.max(30,Math.min(99,Math.round(p[k]+b)));return p}
 function myRoster(){const r=SAVE.run,out={};for(const s of E.SLOTS){out[s]=Object.assign({},r.roster[s]);if(r.prestige)bumpP(out[s],1.5*r.prestige);if(r.camp&&r.camp[s])bumpP(out[s],r.camp[s])}return out}
-function oppOf(ref){const r=SAVE.run;return heatOpp(prestigeOpp(E.opponent(E.teamSeason(ref.fk,ref.s),r.diff),r.prestige),GH.oppBump(r.heat,!!(r.po&&r.po.opp===ref)))}
+function oppOf(ref){const r=SAVE.run;return heatOpp(prestigeOpp(E.opponent(E.teamSeason(ref.fk,ref.s),r.diff),r.prestige),GH.oppBump(r.heat,!!(r.po&&r.po.opp===ref))+(GH.has(r.heat,'prime')&&((r.po&&r.po.opp===ref)||(r.marq&&r.marq[r.sched.indexOf(ref)]!=null))?2:0))}
 const tOvr=ro=>Math.round(E.SLOTS.reduce((a,s)=>a+(ro[s]?ro[s].ovr:0),0)/E.SLOTS.length);
 const legacyFor=(r,w,pw,champ)=>Math.round((w+5*pw+(champ?20:0))*E.DIFF[r.diff].pay);
 // ---------- records, stat lines, Hall of Fame (Build B) ----------
@@ -609,7 +613,7 @@ const primeOf=(po,o)=>po||o.offRating>=90||o.ts.w>=13;
 
 
 // ---------- loading ----------
-const BUILD='h13';
+const BUILD='h14';
 function buildMismatch(){return [window.GR_BUILD_ENGINE,window.GridMeta&&window.GridMeta.BUILD,window.GridHooks&&window.GridHooks.BUILD,window.GridEcon&&window.GridEcon.BUILD].some(b=>b!==BUILD)}
 async function freshReload(){let n=0;try{n=+sessionStorage.getItem('grFix')||0}catch(e){}if(n>=2)return false;try{sessionStorage.setItem('grFix',n+1)}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.reload();return true}
@@ -1203,7 +1207,9 @@ let posF='ALL',spinning=false,selI=0,shown=[];
 function reelSet(el,txt){el.style.transition='none';el.style.transform='none';el.classList.remove('blur');el.innerHTML=`<div>${esc(txt)}</div>`}
 function reelSpin(el,items,fin,ms,done){const L=[...items,fin];el.innerHTML=L.map(s=>`<div>${esc(s)}</div>`).join('');el.style.transition='none';el.style.transform='translateY(0)';el.classList.add('blur');void el.offsetHeight;
   el.style.transition=`transform ${ms}ms cubic-bezier(.12,.62,.22,1)`;el.style.transform=`translateY(-${(L.length-1)*40}px)`;setTimeout(()=>{el.classList.remove('blur');done&&done()},ms)}
-function slotsHTML(nx){const r=SAVE.run;return DSLOTS().map(s=>{const p=s==='DEF'?r.def:r.roster[s];return`<div class="glass slot ${p?'f':''} ${s===nx?'nx':''}"><div class="c">${s}</div><div class="d">${p?p.ovr:'—'}</div></div>`}).join('')}
+function slotsHTML(nx){const r=SAVE.run;return DSLOTS().map(s=>{const p=s==='DEF'?r.def:r.roster[s];const c=p?ovrHue(p.ovr):'';return`<div class="glass slot ${p?'f':''} ${s===nx?'nx':''}" ${p&&s!==nx?`style="border-color:${ovrHue(p.ovr,.55)}"`:''}><div class="c">${s}</div><div class="d" ${p?`style="color:${c}"`:''}>${p?p.ovr:'—'}</div></div>`}).join('')}
+// 12/09: draft strip OVRs on a red -> orange -> yellow -> green scale (50 and under red, 95+ bright green)
+function ovrHue(v,a){const t=Math.max(0,Math.min(1,(v-50)/45));return`hsla(${Math.round(t*135)},${88-t*10}%,${56+t*4}%,${a||1})`}
 function draft(landed){
   show('draft');const r=SAVE.run;if(r.erespins==null)r.erespins=r.era||r.daily?0:1;
   $('#dInfo').innerHTML=`↻ Team ${r.respins} · Year ${r.erespins}`;
@@ -1295,7 +1301,7 @@ function hub(){
     $('#hRos [data-def]').onclick=()=>{Snd.tap();cardModal(Object.assign({slot:'DEF'},d))}}}
   $$('#hRos .rc[data-s]').forEach(b=>b.onclick=()=>{Snd.tap();cardModal(Object.assign({slot:b.dataset.s},ro[b.dataset.s]))});
   $('#hSched').innerHTML=r.sched.map((ref,i)=>{const x=r.res[i],t=E.teamSeason(ref.fk,ref.s);return (SB.includes(i)&&i<n?`<p class="secH">${SECN[secOf(n,i)]}</p>`:'')+`<div class="${!x&&i===done&&r.phase==='season'?'nx':''}"><span class="mu">WK ${i+1}</span><span>${ref.s} ${esc(t.city)} <span class="mu">${t.w}-${t.l}</span>${MQ[i]!=null?` <span class="pill mqp">★ ${esc(MQ[i])}</span>`:''}</span><span class="${x?(x.won?'gr':x.tie?'ye':'rd'):'mu'}">${x?(x.won?'W ':x.tie?'T ':'L ')+x.me+'-'+x.them:''}</span></div>`}).join('')+(r.po&&r.po.log?r.po.log.map(x=>`<div><span class="or">${esc(x.rd.slice(0,4))}</span><span>${esc(x.opp)}</span><span class="${x.won?'gr':'rd'}">${x.won?'W':'L'} ${x.me}-${x.them}</span></div>`).join(''):'');
-  const need=bm.find(b=>b===done&&!r.moves[b]);
+  const need=GH.has(r.heat,'nodeal')?null:bm.find(b=>b===done&&!r.moves[b]);
   if(r.phase==='season'&&need){
     $('#hNext').innerHTML=`<div class="glass alert"><span class="pill" style="background:var(--or);color:#1a0800">⚡ Trade deadline</span><div class="d" style="font-size:30px;margin-top:10px">THE BIG MOVE</div><p class="li sm" style="margin:8px 0 12px">Run the 2-Minute Drill: own 25, 2:00 left, every snap is yours. Read the defense's look before each snap. A TD earns a pick of 3 elite offers (87-93 OVR), field-goal range 2 solid ones (81-86), anything else 1 depth offer (76-82) for your weakest starter. Clout ${r.clout} gives a ${Math.round(r.clout/1.4)}% shot at a +3 better band. Every trade costs something.</p>${(()=>{const f=frOf(r),on=r.chest&&r.chest[need],c=E.WAR_CHEST;return`<button class="opt ${on?'sel':''}" id="chest" ${!on&&(f.budget||0)<c?'disabled':''}><b>💰 ${on?'WAR CHEST OPEN':'OPEN THE WAR CHEST · $'+c+'M'}</b><span>${on?'Every rung of the ladder adds one more choice (4 elite, 3 solid, 2 depth).':(f.budget||0)<c?'Need $'+c+'M (you have $'+(f.budget||0)+'M).':'One more choice at every rung: 4 elite, 3 solid, 2 depth. You have $'+(f.budget||0)+'M.'}</span></button>`})()}<div class="hb"><button class="btn ghost" id="pass">PASS</button><button class="btn pri" id="drill">RUN THE DRILL</button></div></div>`;
     $('#chest').onclick=()=>{const f=frOf(r);r.chest=r.chest||{};if(r.chest[need]){r.chest[need]=0;f.budget=(f.budget||0)+E.WAR_CHEST}else if((f.budget||0)>=E.WAR_CHEST){r.chest[need]=1;f.budget-=E.WAR_CHEST}Snd.tap();save();hub()};
@@ -1746,8 +1752,8 @@ function askFG(ev){
         $('#fgH').textContent=p<ev.need?'Short of the line: this one won’t get there.':over?'Over-hit: the green zone narrows.':'Clean strike. Now stop the needle in the green.';$('#fgTap').textContent='KICK IT';return}
       if(ph===1){a=Math.sin((ts-t1)/1000*2*Math.PI/ev.period);$('#fgAb').style.left=pc((a+1)/2);ph=2;Snd.tap();$('#fgTap').disabled=true;setTimeout(()=>{$('#prompt').onpointerdown=null;$('#prompt').onclick=null;$('#prompt').classList.remove('on');res({p:+p.toFixed(3),a:+a.toFixed(3)})},350)}};
     // respond on touch-down and read the meters at the tap's own timestamp (not the last drawn frame, not after release)
-    let pd=-1e9;const hit=e=>{e.preventDefault();e.stopPropagation();if(ph>=2)return;const n=performance.now();let ts=e.timeStamp;if(!(ts>0)||ts>1e11||ts>n)ts=n;pd=n;tap(Math.max(ts,ph===1?t1:t0))};
-    const clk=e=>{e.stopPropagation();if(ph<2&&performance.now()-pd>700)tap(performance.now())}; // a click with no touch-down before it (keyboard, scripted)
+    let pd=-1e9;const stale=e=>!(e.timeStamp>0)||e.timeStamp<t0+120||performance.now()-t0<180;const hit=e=>{e.preventDefault();e.stopPropagation();if(ph>=2||stale(e))return;const n=performance.now();let ts=e.timeStamp;if(!(ts>0)||ts>1e11||ts>n)ts=n;pd=n;tap(Math.max(ts,ph===1?t1:t0))};
+    const clk=e=>{e.stopPropagation();if(stale(e))return;if(ph<2&&performance.now()-pd>700)tap(performance.now())}; // 12/09 fix: ignore the click still bubbling from the tap that opened the meter (it set the power to ~0 by itself, so every kick fell short) // a click with no touch-down before it (keyboard, scripted)
     $('#fgTap').onpointerdown=hit;$('#prompt').onpointerdown=hit;$('#fgTap').onclick=clk;$('#prompt').onclick=clk})}
 function askCoach(ev){
   if(V.auto)return Promise.resolve(null);V.skip=false;setG(ev.g);V.hud=null;V.metric=null;V.ticker='';if(ev.st){const st=ev.st;V.los=st.yl;V.down=st.down;V.togo=st.togo;V.pose=form(st.yl);V.camT=st.yl-5}
@@ -1806,7 +1812,7 @@ function realDCs(r,R){const all=Object.values(DCX),out=[],used=new Set(),take=c=
   if(r.def){const L=all.filter(c=>dcLinked(c,r.def));if(L.length)take(L[Math.floor(R()*L.length)])}
   for(let g=0;out.length<3&&g<60;g++){const want=out.length+1,P=all.filter(c=>c.stars===want&&!used.has(c.name));take((P.length?P:all)[Math.floor(R()*(P.length?P:all).length)])}
   return out.sort((a,b)=>a.stars-b.stars)}
-function frOf(r){if(!r.fr)r.fr={budget:GH.has(r.heat,'broke')?8:14,chem:50,hype:20,fac:GE.blank(),xf:[],staff:null,plan:'balanced',prac:'protect',cands:null,ready:startReady()};if(r.fr.ready==null)r.fr.ready=100;if(!('weight' in r.fr.fac))r.fr.fac=GE.migrate(r.fr.fac);if(!r.fr.xf)r.fr.xf=[];return r.fr}
+function frOf(r){if(!r.fr)r.fr={budget:Math.round((GH.has(r.heat,'broke')?8:14)*(GH.has(r.heat,'tight')?0.8:1)),chem:50,hype:20,fac:GE.blank(),xf:[],staff:null,plan:'balanced',prac:'protect',cands:null,ready:startReady()};if(r.fr.ready==null)r.fr.ready=100;if(!('weight' in r.fr.fac))r.fr.fac=GE.migrate(r.fr.fac);if(!r.fr.xf)r.fr.xf=[];return r.fr}
 // ---------- front office (Build E2b): staff trees, real position coaches, analytics, marketing, single-game boosts ----------
 let POSX=null;
 function posIndex(j){if(!j.pos)return null;const out={};const src={qb:['qb'],rb:['rb'],wr:['wr','te'],ol:['ol']};
@@ -1850,7 +1856,7 @@ function staffCands(r){const f=frOf(r);if(f.cands)return f.cands;const R=gridRng
 // how their defense compares with the league (70 = average): the fit of each plan against it
 function planFit(r,o){const f=frOf(r),d=o.def,bon=Math.min(5,1+GE.fx(f.fac).plan+GE.fofx(GE.foOf(f)).plan+(f.staff&&f.staff.oc.trait==='schemer'?f.staff.oc.stars:0));
   const w={air:70-d.cov,ground:70-d.rund,quick:d.rush-70,balanced:0};const fit={};for(const k in w)fit[k]=k==='balanced'?0:w[k]>=4?bon:w[k]<=-6?-1:0;return fit}
-function planFor(r,o){const f=frOf(r);if(f.plan!=='auto')return f.plan;const fit=planFit(r,o);return['ground','air','quick','balanced'].sort((a,b)=>fit[b]-fit[a])[0]}
+function planFor(r,o){const f=frOf(r);if(GH.has(r.heat,'locked'))return'balanced';if(f.plan!=='auto')return f.plan;const fit=planFit(r,o);return['ground','air','quick','balanced'].sort((a,b)=>fit[b]-fit[a])[0]}
 // ratings and game options for one game, from everything above
 function frApply(r,my,o){const f=frOf(r),plan=planFor(r,o),fit=planFit(r,o)[plan]||0,s=f.staff,opts={},add=(slots,keys,b)=>{if(!b)return;slots.forEach(sl=>{const p=my[sl];if(p)keys.forEach(k=>{if(typeof p[k]==='number')p[k]=Math.max(30,Math.min(99,Math.round(p[k]+b)))})})};
   const OFFS=['QB','RB','WR1','WR2','TE','FLEX','OL'],chem=Math.round((f.chem-50)/25),X=GE.fx(f.fac),tr=X.off;
@@ -1877,18 +1883,18 @@ function frApply(r,my,o){const f=frOf(r),plan=planFor(r,o),fit=planFit(r,o)[plan
   opts.kickAdj=(opts.kickAdj||0)+X.kickAdj+FO.kickAdj;Object.assign(opts,{ocCall:FO.ocCall,trickPlus:FO.trickPlus,dcWide:FO.dcWide,dcStrong:FO.dcStrong,dcTwo:FO.dcTwo,dcCost:FO.dcCost,stRange:FO.stRange});if(BO==='speech')opts.momStart=50;if(BO==='film')for(const k in md)md[k]+=2;{const S0=f.staff;opts.dcStars=S0&&S0.dc?S0.dc.stars:0;opts.stStars=S0&&S0.st?S0.st.stars:0;opts.stLeg=!!(S0&&S0.st&&S0.st.trait==='bigleg');opts.dcOwn=(SAVE.hk&&SAVE.hk.dc)||[]}opts.puntAdj=(opts.puntAdj||0)+X.puntAdj;opts.momGain=(opts.momGain||1)*X.momGain;
   const gi=r.res.length,po=r.phase==='po';opts.xf=(f.xf||[]).filter(k=>GE.unlocked(f.fac).includes(k));opts.home=isHome(r,gi);opts.marquee=po||marqOf(r)[gi]!=null;
   if(f.prac==='defense'){if(o.passRate>=.56)md.cov+=2+pb;else md.rund+=2+pb}
-  for(const k in md)md[k]-=rp.def;opts.myDef=md;hkOpts(r,opts);return{my,opts,plan,fit:pb2}}
+  for(const k in md)md[k]-=rp.def;opts.myDef=md;opts.sheet=sheetOf(f);if(GH.has(r.heat,'locked'))opts.noHalf=1;hkOpts(r,opts);return{my,opts,plan,fit:pb2}}
 // after every game: budget, chemistry, hype
 function frAfter(r,fin,po,marq){const f=frOf(r),w=fin.won,t=fin.tie,X=GE.fx(f.fac),gi=r.res.length;if(f.fo)f.fo.boost=null;
   const gc=GE.gameCash({won:w,tie:t,po,marq,hype:f.hype,fac:f.fac});let inc=gc.total,sp=null;
-  if(!po&&secB(r.sched.length).includes(gi+1)){sp=GE.sponsorCash(f.hype,f.fac);inc+=sp.total}f.budget+=inc;
+  if(!po&&secB(r.sched.length).includes(gi+1)){sp=GE.sponsorCash(f.hype,f.fac);inc+=sp.total}if(GH.has(r.heat,'tight'))inc=Math.round(inc*0.8);f.budget+=inc;
   const c0=f.chem,h0=f.hype;f.chem=Math.max(0,Math.min(100,f.chem+(w?4:t?0:X.chemL-3)+(marq&&w?2:0)+(f.prac==='rest'?2:0)));
   f.hype=GE.hypeAfter(f.hype,{won:w,tie:t,po,marq,fac:f.fac,xf:f.xf});
   const r0=f.ready;f.ready=Math.min(100,f.ready+5+X.ready+(f.prac!=='rest'?1:0)+(w?2:0));
   return`${f.ready>r0?`Readiness ${f.ready} (+${f.ready-r0}) · `:''}+$${gc.total}M${gc.gate?` (gate $${gc.gate}M)`:''}${sp?` · ${sp.tier} sponsors +$${sp.total}M`:''} · Chemistry ${f.chem}${f.chem!==c0?` (${f.chem>c0?'+':''}${f.chem-c0})`:''} · Hype ${f.hype}${f.hype!==h0?` (${f.hype>h0?'+':''}${f.hype-h0})`:''}`}
 // season goals pay $ the week they're reached (Legacy points still come at run end)
 function frGoals(r){if(!r.goals||!r.goals.length)return'';const f=frOf(r),st=goalSt(r);f.gPaid=f.gPaid||[];let n=0;
-  r.goals.forEach(id=>{if(f.gPaid.includes(id))return;if(GM.goalState(id,st).done){f.gPaid.push(id);n++}});if(!n)return'';const v=n*GE.GOAL_CASH;f.budget+=v;return` · Goal bonus +$${v}M`}
+  r.goals.forEach(id=>{if(f.gPaid.includes(id))return;if(GM.goalState(id,st).done){f.gPaid.push(id);n++}});if(!n)return'';const v=Math.round(n*GE.GOAL_CASH*(GH.has(r.heat,'tight')?0.8:1));f.budget+=v;return` · Goal bonus +$${v}M`}
 // regular season alternates home and away; playoffs are at home for a 12-win team
 const isHome=(r,gi)=>r.phase==='po'?r.res.filter(x=>x.won).length>=12:gi%2===0;
 const barH=(v,c)=>`<div class="bar"><i style="display:block;height:100%;width:${v}%;background:${c}"></i></div>`;
@@ -1920,15 +1926,31 @@ function facModal(r){const f=frOf(r);const draw=()=>{const un=GE.unlocked(f.fac)
     if(f.fac[k]>=GE.MAX&&f.xf.length<GE.XF_SLOTS)f.xf.push(GE.FAC[k].xf);save();draw()});
   $$('#mbox .xfb').forEach(x=>x.onclick=()=>{const k=x.dataset.x,i=f.xf.indexOf(k);if(i>=0)f.xf.splice(i,1);else if(f.xf.length<GE.XF_SLOTS)f.xf.push(k);else return;Snd.tap();save();draw()});
   $('#cmX').onclick=()=>{closeModal();hub()}};draw()}
+// ---------- Call Sheet (12/09): presets replace in-game calls; only the halftime adjustment (and a late tying/winning kick's meter) stay live ----------
+function sheetOf(f){if(!f.sheet)f.sheet={trick:['none','none'],dcall:['none','none'],fourth:'odds',two:'chart',mom:'both',kick:'range'};return f.sheet}
+function sheetHtml(f){const sh=sheetOf(f),s=f.staff||{},sch=s.oc&&s.oc.trait==='schemer'?s.oc.stars:0,PK0=PK().playbook||0,T=Math.min(3,E.trickTier(sch,PK0)),FO=GE.fofx(GE.foOf(f));
+  const rng=E.fgRange({stStars:s.st?s.st.stars:0,stLeg:!!(s.st&&s.st.trait==='bigleg'),stRange:FO.stRange});
+  const row=(lab,k,i,opts,note)=>{const cur=i!=null?sh[k][i]:sh[k];return`<div class="csr"><span class="csl">${lab}</span><div class="cs">${opts.map(([v,t,lk])=>`<button class="csb ${cur===v?'on':''}" data-cs="${k}${i!=null?':'+i:''}" data-v="${v}" ${lk?'disabled':''}>${lk?'🔒 ':''}${esc(t)}</button>`).join('')}</div>${note?`<span class="csn">${note}</span>`:''}</div>`};
+  const tr=[['none','None'],...Object.entries(E.TRICKS).map(([k,t])=>[k,t.label,sch<(t.sch||0)])],dcs=[['none','None'],...Object.entries(E.DCALLS).map(([k,d])=>[k,d.label])];
+  const tn=i=>{const k=sh.trick[i];return E.TRICKS[k]?`Arms with ${E.TCOST[T]} meter · fires on ${E.trickWinTxt(k,T)}`:''},dn=i=>{const k=sh.dcall[i];return E.DCALLS[k]?`Arms with half the meter · ${E.dcallWinTxt(k,false)}`:''};
+  return`<div class="k">CALL SHEET</div><div class="csw">
+  ${row('Trick · 1st half','trick',0,tr,tn(0))}${row('Trick · 2nd half','trick',1,tr,tn(1))}
+  ${row('D call · 1st half','dcall',0,dcs,dn(0))}${row('D call · 2nd half','dcall',1,dcs,dn(1))}
+  ${row('4th down','fourth',null,[['safe','Safe'],['odds','By the odds'],['aggr','Aggressive']],{safe:'Kick or punt unless trailing late',odds:'Go on short yardage past midfield',aggr:'Go on 4th & 2 or less past your 40, 4th & 4 or less in their end · a stop costs momentum'}[sh.fourth])}
+  ${row('2-pt tries','two',null,[['chart','By the chart'],['never','Never'],['always','Always']])}
+  ${row('Full meter','mom',null,[['both','Use it'],['hot','Hot Drive only'],['stand','Goal-Line Stand only'],['off','Save it']],sh.mom==='both'?'First chance: Hot Drive on offense, Goal-Line Stand on defense':sh.mom==='off'?'Keeps the meter for your trick and D call':'')}
+  ${row('Field goals','kick',null,[['safe','Safe · '+(rng-6)],['range','Up to '+rng],['long','Long shots · '+(rng+4)]],'Normal kicks go on their own · the timing meter only comes up for a late game-tying or winning kick')}
+  </div>`}
 function planModal(r,go){const f=frOf(r),po=r.phase==='po',ref=po?r.po.opp:r.sched[r.res.length];if(!ref)return;const o=oppOf(ref),fit=planFit(r,o),d=o.def,lg=v=>v>=76?'gr':v<=64?'rd':'';
   const star=f.fac.film>=2?Object.values(o.roster).filter(p=>p&&p.pos!=='OL').sort((a,b)=>b.ovr-a.ovr)[0]:null;
   const draw=()=>{modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">${go?'PREGAME':'SCOUTING REPORT'}</span><span class="c mu sm">${esc(o.name)} · ${o.record}</span></div>
   <div class="m3" style="margin:0"><div><div class="d ${lg(d.rush)}">${d.rush}</div><div class="c">PASS RUSH</div></div><div><div class="d ${lg(d.cov)}">${d.cov}</div><div class="c">COVERAGE</div></div><div><div class="d ${lg(d.rund)}">${d.rund}</div><div class="c">RUN D</div></div></div>
   <p class="li sm" style="margin:2px 0">Their offense: ${o.offRating} rating, passes ${Math.round(o.passRate*100)}% of the time, ${o.deep>=.14?'likes the deep ball':'mostly underneath'}.${star?` Watch ${esc(star.name)} (${star.pos}, ${star.ovr}).`:''} League average is 70.${GE.fofx(GE.foOf(f)).scout?(()=>{const u=[['pass rush',d.rush],['coverage',d.cov],['run D',d.rund]].sort((a,b)=>a[1]-b[1])[0];return` <b class="cy">Analytics: their weakest unit is ${u[0]} (${u[1]}).</b>`})():''}</p>
-  <div class="k">GAME PLAN</div><div class="g3">${Object.keys(PLANS).filter(k=>k!=='auto').map(k=>{const lk=PLANS[k][2]&&f.fac.film<PLANS[k][2];return lk?`<button class="opt" disabled style="opacity:.55"><b>🔒 ${PLANS[k][0]}</b><span>Unlocks at Film Room LV ${PLANS[k][2]} · ${planTxt(k,f)}</span></button>`:`<button class="opt ${(f.plan==='auto'?'balanced':f.plan)===k?'on':''}" data-p="${k}"><b>${PLANS[k][0]}</b><span>${planTxt(k,f)}</span></button>`}).join('')}</div>
+  <div class="k">GAME PLAN</div><div class="g3">${Object.keys(PLANS).filter(k=>k!=='auto').map(k=>{const hl=k!=='balanced'&&GH.has(r.heat,'locked'),lk=hl||(PLANS[k][2]&&f.fac.film<PLANS[k][2]);return lk?`<button class="opt" disabled style="opacity:.55"><b>🔒 ${PLANS[k][0]}</b><span>${hl?'Locked playbook heat':'Unlocks at Film Room LV '+PLANS[k][2]} · ${planTxt(k,f)}</span></button>`:`<button class="opt ${(f.plan==='auto'?'balanced':f.plan)===k?'on':''}" data-p="${k}"><b>${PLANS[k][0]}</b><span>${planTxt(k,f)}</span></button>`}).join('')}</div>
   <div class="k">PRACTICE FOCUS</div><div class="g3">${Object.keys(PRACS).map(k=>`<button class="opt ${f.prac===k?'on':''}" data-q="${k}"><b>${PRACS[k][0]}</b><span>${PRACS[k][1]}${GE.fx(f.fac).prac&&k!=='rest'&&k!=='defense'?' (+1 facility)':''}</span></button>`).join('')}</div>
-  <p class="mu sm" style="margin:0">Your plan and practice carry over week to week, sims included, until you change them.</p><button class="btn pri" id="cmX">${go?'KICK OFF':'Set it'}</button>`);
-  $$('#mbox [data-p]').forEach(x=>x.onclick=()=>{Snd.tap();f.plan=x.dataset.p;save();draw()});$$('#mbox [data-q]').forEach(x=>x.onclick=()=>{Snd.tap();f.prac=x.dataset.q;save();draw()});$('#cmX').onclick=()=>{closeModal();go?go():hub()}};draw()}
+  ${sheetHtml(f)}
+  <p class="mu sm" style="margin:0">Your plan, practice and call sheet carry over week to week, sims included, until you change them.</p><button class="btn pri" id="cmX">${go?'KICK OFF':'Set it'}</button>`);
+  $$('#mbox [data-p]').forEach(x=>x.onclick=()=>{Snd.tap();f.plan=x.dataset.p;save();draw()});$$('#mbox [data-q]').forEach(x=>x.onclick=()=>{Snd.tap();f.prac=x.dataset.q;save();draw()});$$('#mbox [data-cs]').forEach(x=>x.onclick=()=>{Snd.tap();const sh=sheetOf(f),[k,i]=x.dataset.cs.split(':');if(i!=null)sh[k][+i]=x.dataset.v;else sh[k]=x.dataset.v;save();draw()});$('#cmX').onclick=()=>{closeModal();go?go():hub()}};draw()}
 
 // ---------- season sections + marquee games ----------
 const SECN=['OPENING STRETCH','MIDSEASON','DEADLINE','STRETCH RUN'];
@@ -2277,7 +2299,7 @@ function hkGame(r,fin,po,ref){const h=HK();hkXP(GH.XP.game+(fin.won?(po?GH.XP.po
 // end of run: heat, daily, event, league points, XP, achievements
 function hkRunEnd(r,w){const h=HK(),pay=E.DIFF[r.diff].pay,hp=GH.heatPts(r.heat),out={lp:0,lg:0,xp:0,heat:hp,packs:{std:0,gold:0},daily:null,ev:null,grudge:r.grudge||0};
   hkInc('runs');if(r.champ)hkInc('titles');if(r.po)hkInc('playoffs');if(r.meta&&r.meta.perfect){hkInc('perfect');if(r.champ)hkInc('perfectTitle')}
-  if(hp){hkMax('heatRun',hp);if(r.champ)hkMax('heatTitle',hp)}
+  if(hp){hkMax('heatRun',hp);if(r.champ)hkMax('heatTitle',hp);if(r.mode!=='quick'&&r.res.filter(x=>x.won).length>=11)hkMax('heatWin11',hp);if(r.champ&&r.meta&&r.meta.perfect)hkMax('heatPerfT',hp)}if(r.champ)hkMax('diffTitle',['rookie','pro','allpro','legend','hof'].indexOf(r.diff))
   if(r.grudge)out.lp+=Math.round(6*pay*r.grudge);
   if(r.daily){const d=h.daily,pd=r.res.reduce((a,x)=>a+x.me-x.them,0),sc=GH.dailyScore({w,poWins:r.poWins,champ:r.champ,pd});
     d.streak=d.last&&GH.daysBetween(d.last,r.daily)===1?(d.streak||0)+1:d.last===r.daily?(d.streak||1):1;d.last=r.daily;d.done=r.daily;d.score=sc;d.best=Math.max(d.best||0,sc);
