@@ -66,7 +66,7 @@
   // hype after a game (same rules the game used, now with the facility multipliers + Showtime)
   function hypeAfter(hype, o) { const x = fx(o.fac || {}), big = o.marq || o.po, mul = x.hypeMul * (big && (o.xf || []).includes('show') ? 2 : 1);
     return Math.max(0, Math.min(100, Math.round(hype + (o.won ? (5 + (big ? 3 : 0)) * mul + x.hypeW : o.tie ? 0 : -4)))); }
-  const BUILD = 'h7';
+  const BUILD = 'h8';
   const E = { BUILD, MAX, COST, FAC, FAC_IDS, XF, XF_SLOTS, blank, migrate, nextCost, unlocked, fx, gameCash, SPONSOR, sponsorCash, GOAL_CASH, hypeAfter };
   if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.GridEcon = E;
 })(typeof window !== 'undefined' ? window : globalThis);
