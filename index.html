@@ -517,10 +517,10 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 <canvas id="fx" aria-hidden="true"></canvas>
 
 
-<script src="engine.js?v=h14"></script>
-<script src="meta.js?v=h14"></script>
-<script src="hooks.js?v=h14"></script>
-<script src="econ.js?v=h14"></script>
+<script src="engine.js?v=h15"></script>
+<script src="meta.js?v=h15"></script>
+<script src="hooks.js?v=h15"></script>
+<script src="econ.js?v=h15"></script>
 <script>
 {
 'use strict';
@@ -613,7 +613,7 @@ const primeOf=(po,o)=>po||o.offRating>=90||o.ts.w>=13;
 
 
 // ---------- loading ----------
-const BUILD='h14';
+const BUILD='h15';
 function buildMismatch(){return [window.GR_BUILD_ENGINE,window.GridMeta&&window.GridMeta.BUILD,window.GridHooks&&window.GridHooks.BUILD,window.GridEcon&&window.GridEcon.BUILD].some(b=>b!==BUILD)}
 async function freshReload(){let n=0;try{n=+sessionStorage.getItem('grFix')||0}catch(e){}if(n>=2)return false;try{sessionStorage.setItem('grFix',n+1)}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.reload();return true}
@@ -1460,7 +1460,7 @@ const shellOf=ev=>ev.card==='blitz'||ev.blitz?'blitz':ev.card==='box'||ev.card==
 // route shapes: [time share, dx (outside +), dy]
 const ROUTES={slant:[[.25,0,2.5],[1,-5,8]],out:[[.55,0,6],[1,5,6.5]],go:[[1,.6,26]],post:[[.4,0,10],[1,-7,22]],corner:[[.4,0,10],[1,7,20]],curl:[[.75,0,11],[1,-.8,9.5]],drag:[[.2,0,2],[1,-15,4]],flat:[[1,7,1.5]],dig:[[.5,0,12],[1,-9,12.5]],seam:[[1,0,22]],wheel:[[.4,6,1],[1,8,18]]};
 const PICK_R={short:['slant','out','curl','drag'],pa:['dig','post','corner'],deep:['go','post','corner','seam']};
-function trailCB(tr,F){[['CB0','WR1'],['CB1','WR2']].forEach(([c,w])=>{if(tr[c]||!F[c])return;const f=tr[w],s0=F[c];tr[c]=t=>{const p=f(Math.max(0,t-.14)),u=ease(Math.min(1,t/.85)),tx=p[0]+(p[0]<C?1.05:-1.05),ty=p[1]+.35+Math.max(0,1.8-t*1.4);return[s0[0]+(tx-s0[0])*u,Math.min(109.2,s0[1]+(ty-s0[1])*u)]}})}
+function trailCB(tr,F,sp){[['CB0','WR1'],['CB1','WR2']].forEach(([c,w])=>{if(tr[c]||!F[c])return;const f=tr[w],s0=F[c],q=Math.min(5,(sp&&sp[w]!=null?sp[w]:1.3)),lg=.06+q*.1;tr[c]=t=>{const p=f(Math.max(0,t-lg)),u=ease(Math.min(1,t/.85)),tx=p[0]+(p[0]<C?1:-1)*(.7+q*.35),ty=p[1]+.2+q*.55+Math.max(0,1.8-t*1.4);return[s0[0]+(tx-s0[0])*u,Math.min(109.2,s0[1]+(ty-s0[1])*u)]}})}
 // route concepts (Drill v2 follow-up): every receiver runs his part of one real play call, no two on a side run the same route
 const CONC={short:[['MESH',{WR1:'slant',WR2:'curl',TE:'drag',FLEX:'dig'}],['STICK',{WR1:'go',WR2:'out',TE:'curl',FLEX:'flat'}],['CURL-FLAT',{WR1:'curl',WR2:'curl',TE:'seam',FLEX:'flat'}],['SLANT-FLAT',{WR1:'slant',WR2:'slant',TE:'out',FLEX:'flat'}]],
   deep:[['FOUR VERTS',{WR1:'go',WR2:'go',TE:'seam',FLEX:'seam'}],['FLOOD',{WR1:'go',WR2:'corner',TE:'out',FLEX:'flat'}],['POST-DIG',{WR1:'post',WR2:'dig',TE:'curl',FLEX:'wheel'}]],
@@ -1559,16 +1559,16 @@ function buildAnim(ev){
       decoy.forEach(id=>{const f=tr[id],pts=[];for(let t=.15;t<=2.4;t+=.25)pts.push(f(t));ov.push(t=>t>.15&&t<thr+.25?{k:'route',pts,c:'#c3cee8',a:'66',w:1.8}:null)});
       ov.push(t=>t>.05&&t<.75?{k:'tag',p:F.QB,t:cc[0],c:'#c3cee8'}:null);
       {const rd=(ev.readOrder||[]).filter(r=>tr[r]&&r!==tg);if(!rd.length){const lo=decoy.find(d=>d!=='RB'&&(F[d][0]<C)!==(sx<C));if(lo)rd.push(lo)}const seq=[...rd.slice(0,3),tg],t0=.5,st=Math.max(.22,(thr-t0)/seq.length);
-        seq.forEach((r,i)=>{const last=i===seq.length-1,a=t0+i*st,b=last?thr+.05:a+st;ov.push(t=>t>a&&t<b?{k:'route',pts:[tr.QB(t),tr[r](t)],c:last?'#3fe0e8':'#ff9f6b',a:'55',w:1.4}:null);ov.push(t=>t>a&&t<b?{k:'tag',p:tr[r](t),t:last?(ev.checkdown?'CHECKDOWN':`READ ${i+1} · THROW`):`READ ${i+1} · ${ev.readOrder&&ev.readOrder.includes(r)?'COVERED':'LOOKS OFF'}`,c:last?'#3fe0e8':'#ff9f6b'}:null)})}
-      trailCB(tr,F);
+        seq.forEach((r,i)=>{const last=i===seq.length-1,a=t0+i*st,b=last?thr+.05:a+st;ov.push(t=>t>a&&t<b?{k:'route',pts:[tr.QB(t),tr[r](t)],c:last?'#3fe0e8':'#ff9f6b',a:'55',w:1.4}:null);ov.push(t=>t>a&&t<b?{k:'tag',p:tr[r](t),t:last?(ev.checkdown?'CHECKDOWN':ev.spotted?'OFF-SCRIPT · THROW':`READ ${i+1} · THROW`):`READ ${i+1} · ${ev.readOrder&&ev.readOrder.includes(r)?(ev.seps&&ev.seps[r]>=1.5?ev.seps[r]+' YD':'COVERED'):'LOOKS OFF'}`,c:last?'#3fe0e8':'#ff9f6b'}:null)})}
+      trailCB(tr,F,ev.seps);
       if(sh==='c2'){['S0','S1'].forEach(s=>{if(tr[s])return;const[x,y]=F[s];tr[s]=path([[0,x,y],[1.4,x+(C-x)*.12,y+2.5]])})}
       {const q0=tr.QB,su=ev.pressured?1.15:.45,t0=Math.max(.55,thr-.42);tr.QB=t=>{const p=q0(t),u=Math.max(0,Math.min(1,(t-t0)/.36));return[p[0],p[1]+su*u*u*(3-2*u)]}}
       const chase=res==='complete'?t=>tr[tg](t):t=>cp;
       // coverage (Build H5): hook/curl drops for the backers, one deep middle + a robber (or two deep halves on Cover 2); they match the nearest receiver, keep a cushion, and leave an open target alone
-      const Z={},zs=sh==='c2'?{LB0:[C-8,L+6.5],LB1:[C,L+7.5],LB2:[C+8,L+6.5]}:{LB0:[C-7.5,L+6.5],LB1:[C,L+8],LB2:[C+7.5,L+6.5],S0:[C+(side>0?-9:9),L+9],S1:[C,L+17]},rcv=['WR1','WR2','TE','FLEX','RB'].filter(r=>!(r===tg&&ev.sep>=1.5));
+      const Z={},zs=sh==='c2'?{LB0:[C-8,L+6.5],LB1:[C,L+7.5],LB2:[C+8,L+6.5]}:{LB0:[C-7.5,L+6.5],LB1:[C,L+8],LB2:[C+7.5,L+6.5],S0:[C+(side>0?-9:9),L+9],S1:[C,L+17]},rcv=['WR1','WR2','TE','FLEX','RB'].filter(r=>!(r===tg&&ev.sep>=1.5)&&!(ev.seps&&ev.seps[r]>=3)),cu=r=>Math.max(1.2,Math.min(4.5,.9+((ev.seps||{})[r]??1)*.9));
       Object.keys(zs).forEach(id=>{if(tr[id]||!F[id])return;const s0=F[id],[zx,zy0]=zs[id],zy=Math.min(zy0,108);Z[id]=t=>{const u=ease(Math.min(1,t/.9));let x=s0[0]+(zx-s0[0])*u,y=s0[1]+(zy-s0[1])*u;
-        if(t>.5){let b=null,bd=1e9;rcv.forEach(r=>{if(!tr[r])return;const q=tr[r](Math.max(0,t-.25)),d=Math.abs(q[0]-zx)+Math.abs(q[1]-zy)*.8;if(d<bd&&d<11){bd=d;b=q}});
-          if(b){const k=Math.min(1,(t-.5)/.5);x+=(b[0]-x)*.5*k;y+=(b[1]+1.6-y)*.3*k;const dx=x-b[0],dy=y-b[1],dd=Math.hypot(dx,dy);if(dd<1.5&&dd>.01){x=b[0]+dx/dd*1.5;y=b[1]+dy/dd*1.5}}}
+        if(t>.5){let b=null,bd=1e9;let bc=1.5;rcv.forEach(r=>{if(!tr[r])return;const q=tr[r](Math.max(0,t-.25)),d=Math.abs(q[0]-zx)+Math.abs(q[1]-zy)*.8;if(d<bd&&d<11){bd=d;b=q;bc=cu(r)}});
+          if(b){const k=Math.min(1,(t-.5)/.5);x+=(b[0]-x)*.5*k;y+=(b[1]+1.6-y)*.3*k;const dx=x-b[0],dy=y-b[1],dd=Math.hypot(dx,dy);if(dd<bc&&dd>.01){x=b[0]+dx/dd*bc;y=b[1]+dy/dd*bc}}}
         return[fxc(x),y]}});
       converge(tr,F,['LB0','LB1','LB2','CB0','CB1','S0','S1'],arr,dur-.2,chase,res==='complete'?(ev.td&&ev.big?.8:.95):.5,Z);
       if(ev.checkdown)ov.push(t=>t>thr-.45&&t<thr+.8?{k:'tag',p:qbAt(t),t:'EVERYONE COVERED · CHECKDOWN',c:'#3fe0e8'}:null);
@@ -1577,6 +1577,8 @@ function buildAnim(ev){
         if(res==='complete'){const p=tr[tg](t);return{fx:p[0],ay:p[1],h:1}}if(res==='int'){const p=tr[cd](t);return{fx:p[0],ay:p[1],h:1}}
         const u=Math.min(1,(t-arr)/.45);return{fx:cp[0]+dir*1.5*u,ay:cp[1]+2*u,h:1*(1-u)}};
       const tp=off[tg]||{},sc=res==='int'?'#ff5a5a':ev.sep>=2?'#5cf28a':ev.sep>=1?'#ffd23f':'#ff5a5a';
+      if(ev.seps){const oc=v=>v>=3?'#5cf28a':v>=1.5?'#ffd23f':'#ff5a5a';Object.keys(ev.seps).forEach(r=>{if(!tr[r])return;const v=ev.seps[r],c=oc(v);ov.push(t=>t>.45&&t<thr+.05?{k:'oring',p:tr[r](t),c,u:Math.min(1,(t-.45)/.3)}:null)});
+        if(ev.spotted)ov.push(t=>t>thr-.4&&t<thr+.5?{k:'tag',p:tr[tg](t),t:'SPOTS THE OPEN MAN',c:'#5cf28a'}:null)}
       ov.push(t=>t<thr?{k:'shield',u:Math.min(1,t/pk)*(press?1:.55),L,c:press?'#ff5a5a':'#4aa3ff'}:null);
       ov.push(t=>t>.15&&t<arr?{k:'route',pts:[F[tg],...(brk?[brk]:[]),cp],c:sc}:null);
       ov.push(t=>t>=thr&&t<arr&&!M.bat?{k:'arc',from:qbAt(thr),to:cp,dep}:null);
@@ -2140,6 +2142,7 @@ function draw(now){
   if(live&&M.tackle&&car&&t>live.dur-.5){const e=(t-(live.dur-.5))/.5,[dx,dy]=PA(car[0],car[1]);cx.save();for(let i=0;i<9;i++){const a=i/9*6.28+.3,r=(8+e*26)*(1+(i%3)*.25);cx.globalAlpha=Math.max(0,.45*(1-e));cx.fillStyle='#d8c9a3';cx.beginPath();cx.arc(dx+Math.cos(a)*r,dy-4+Math.sin(a)*r*.35,3+e*6,0,7);cx.fill()}cx.restore()}
   ovs.filter(o=>o.k==='gap').forEach(o=>chip(o.cx,o.cy,o.t1,o.t2,o.c));
   const placed=[];
+  ovs.filter(o=>o.k==='oring').forEach(o=>{const[x,y]=PA(...o.p);cx.globalAlpha=.85*o.u;cx.strokeStyle=o.c;cx.lineWidth=2.5;cx.beginPath();cx.ellipse(x,y-1,13+4*o.u,5+1.5*o.u,0,0,7);cx.stroke();cx.globalAlpha=1});
   ovs.filter(o=>o.k==='ring').forEach(o=>{const[x,y]=PA(...o.p);placed.push({x:Math.min(W-180,Math.max(10,x+(x>W/2?-196:28))),y:y-74,w:186,h:58});cx.strokeStyle=o.c;cx.lineWidth=3;cx.shadowColor=o.c;cx.shadowBlur=14;cx.beginPath();cx.ellipse(x,y-2,22,8,0,0,7);cx.stroke();cx.shadowBlur=0;chip(Math.min(W-180,Math.max(10,x+(x>W/2?-196:28))),y-74,o.t1,o.t2,o.c)});
   ovs.filter(o=>o.k==='tag').forEach(o=>{const[x,y]=PA(...o.p);cx.font=BCF('italic 800',13);const w=cx.measureText(o.t).width+14,tx=Math.min(W-w-6,Math.max(6,x-w/2));let ty=y-78;for(let n=0;n<6;n++){const hit=placed.find(q=>tx<q.x+q.w&&tx+w>q.x&&ty<q.y+q.h&&ty+22>q.y);if(!hit)break;ty=hit.y-24}placed.push({x:tx,y:ty,w,h:22});cx.fillStyle='#000c';cx.beginPath();cx.roundRect(tx,ty,w,20,6);cx.fill();cx.fillStyle=o.c;cx.fillRect(tx,ty+18,w,2);cx.fillText(o.t,tx+7,ty+15)});
   ovs.filter(o=>o.k==='arc').forEach(o=>{const[a1,b1]=PA(...o.from),[a2,b2]=PA(...o.to);cx.setLineDash([6,6]);cx.strokeStyle='#ffffffcc';cx.lineWidth=2;cx.beginPath();cx.moveTo(a1,b1-40);cx.quadraticCurveTo((a1+a2)/2,Math.min(b1,b2)-60-o.dep*3,a2,b2-32);cx.stroke();cx.setLineDash([])});
