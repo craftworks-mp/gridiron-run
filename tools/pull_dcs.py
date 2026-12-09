@@ -75,6 +75,10 @@ def staff_dc(text, role='defensive coordinator'):
     return out
 
 
+POS_ROLES = {'qb': r'quarterbacks? coach', 'rb': r'running backs? coach', 'wr': r'wide receivers? coach',
+             'te': r'tight ends? coach', 'ol': r'offensive line coach'}
+
+
 def fill_gaps(dc, want):
     """A season with no staff list on its page takes the DC named on both sides of it (same man the year before and after)."""
     n = 0
@@ -97,6 +101,7 @@ def main():
             want['%s %s season' % (s, team_name(fk, int(s)))] = (fk, s)
     titles, dc, missing = list(want), {}, []
     oc, st = {}, {}
+    pos = {k: {} for k in POS_ROLES}
     for i in range(0, len(titles), 50):
         chunk = titles[i:i + 50]
         r = get({'action': 'query', 'prop': 'revisions', 'rvprop': 'content', 'rvslots': 'main', 'redirects': 1,
@@ -120,6 +125,10 @@ def main():
             t = clean(field(text, r'(?:st|spec)_coord(?:inator)?')) or staff_dc(text, 'special teams coordinator')
             if t:
                 st.setdefault(fk, {})[s] = t
+            for k, role in POS_ROLES.items():  # Build E2b: real position coaches
+                n = staff_dc(text, role)
+                if n:
+                    pos[k].setdefault(fk, {})[s] = n[:2]
         time.sleep(4)
     filled = fill_gaps(dc, want)
     print('gaps filled', filled, '| OC', fill_gaps(oc, want), '| ST', fill_gaps(st, want))
@@ -128,11 +137,12 @@ def main():
             missing.append(fk + ' ' + s)
     srt = lambda d: {k: dict(sorted(v.items())) for k, v in sorted(d.items())}
     out = {'note': 'Defensive, offensive and special teams coordinators by franchise-season, from Wikipedia team-season pages, pulled by tools/pull_dcs.py',
-           'dc': srt(dc), 'oc': srt(oc), 'st': srt(st), 'missing': sorted(missing)}
+           'dc': srt(dc), 'oc': srt(oc), 'st': srt(st), 'pos': {k: srt(v) for k, v in pos.items()}, 'missing': sorted(missing)}
     json.dump(out, open(a.out, 'w'), indent=0, sort_keys=False)
     n = sum(len(v) for v in dc.values())
     print('team-seasons', len(want), '| with DC', n, '| OC', sum(len(v) for v in oc.values()), '| ST', sum(len(v) for v in st.values()), '| missing', len(missing))
     print('missing sample', missing[:25])
+    print('position coaches', {k: sum(len(v) for v in d.values()) for k, d in pos.items()})
     print('sample', {k: dc.get(k, {}).get(y) for k, y in [('SEA', '2013'), ('NE', '2004'), ('WAS', '2020'), ('LV', '2024'), ('TEN', '1999')]})
 
 
