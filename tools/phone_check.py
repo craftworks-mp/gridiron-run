@@ -92,6 +92,17 @@ try:
         shot(pg, 'hub-staff')
         # H3: facility pips, the phone back button closes popups, staff can change before game 1
         pg.click('#frFac'); pg.wait_for_selector('#modal.on .pips'); shot(pg, 'facilities')
+        # E1: 8 facilities x 5 levels; max two (a third goes in with cash), equip their X-Factors
+        print('facilities:', ex(pg, "$$('#mbox .opt.fac').length"), '| pips each:', ex(pg, "$$('#mbox .opt.fac')[0].querySelectorAll('.pips i').length"))
+        ev(pg, "frOf(SAVE.run).budget+=200;facModal(SAVE.run)")
+        for k in ['train', 'def', 'kick']:
+            for _ in range(5):
+                pg.click(f"#mbox .chip[data-k='{k}']"); pg.wait_for_timeout(60)
+        shot(pg, 'facilities-xfactors')
+        print('x-factors unlocked:', ex(pg, "$$('#mbox .xfb').length"), '| equipped:', ex(pg, "frOf(SAVE.run).xf.join(',')"))
+        pg.click('#mbox .xfb.on'); pg.wait_for_timeout(80)
+        print('unequip works:', ex(pg, "frOf(SAVE.run).xf.length"))
+        ev(pg, "frOf(SAVE.run).budget=Math.max(0,frOf(SAVE.run).budget-200)")
         pg.go_back(); pg.wait_for_timeout(300)
         print('back closes popup:', not ex(pg, "$('#modal').classList.contains('on')"), '| still on hub:', ex(pg, "$('#hub').classList.contains('on')"))
         pg.click('#frStaff'); pg.wait_for_selector('#modal.on')
