@@ -92,7 +92,7 @@
 
     // ---------- play resolution ----------
     // off = roster {QB,RB,WR1,WR2,TE,FLEX,OL}; def = {rush,cov,rund}; call = run_in|run_out|short|deep|pa
-    const LEAGUE = { pocket: 2.85, sep: 1.8 };
+    const LEAGUE = { pocket: 2.85, sep: 1.72 };
     // Build H5: how a carrier beats a tackle (animation only; picked after the result)
     const MOVES = ['juke', 'spin', 'stiff', 'hurdle', 'truck'];
     function moveRoll(p, n) { const sp = (p.burst || p.speed || 64) - 64, pw = (p.power || 60) - 64, out = [];
@@ -227,9 +227,15 @@
       const sepOf = s0 => { const p = off[s0]; return clamp(LEAGUE.sep - (s0 === topS ? K.shade : 0) + (ctx.hot ? 0.4 : 0) + ((p.route || 62) - dCov) * 0.05 + (call !== 'short' ? ((p.speed || 60) - dCov) * 0.03 : 0) + (call === 'pa' ? 0.5 : 0) + gauss(R) * 0.9, 0, 6); };
       const first = wpick(R, cands, w), order = [first, ...cands.filter(c => c !== first).sort((a, b) => w[cands.indexOf(b)] - w[cands.indexOf(a)])];
       const nReads = Math.max(1, 1 + (qb.iq >= 66 ? 1 : 0) + (qb.iq >= 76 ? 1 : 0) - (ev.pressured ? 1 : 0));
-      let slot = first, sep = sepOf(first); ev.reads = 1;
-      for (let i = 1; i < nReads && sep < 1.5; i++) { const s2 = sepOf(order[i]); ev.reads++; if (s2 > sep + 0.3) { slot = order[i]; sep = s2; } }
+      // every receiver gets real separation on every snap (what the animation draws is what the engine knows)
+      const seps = {}; cands.forEach(c => seps[c] = sepOf(c));
+      let slot = first, sep = seps[first]; ev.reads = 1;
+      for (let i = 1; i < nReads && sep < 1.5; i++) { const s2 = seps[order[i]]; ev.reads++; if (s2 > sep + 0.3) { slot = order[i]; sep = s2; } }
       ev.readOrder = order.slice(0, ev.reads); // who the QB looked at, in order (the animation shows the progression)
+      // off-script: a man WIDE OPEN (3+ yds, 1+ more than the read he's on) outside the progression gets spotted by IQ (~50% at 60, ~90% at 80+), less under pressure
+      { const wide = cands.filter(c => !ev.readOrder.includes(c) && seps[c] >= 3 && seps[c] > sep + 1).sort((a, b) => seps[b] - seps[a]);
+        if (wide.length && R() < clamp(0.5 + (qb.iq - 60) * 0.02 - (ev.pressured ? 0.15 : 0), 0.2, 0.92)) { slot = wide[0]; sep = seps[slot]; ev.spotted = true; ev.readOrder.push(slot); } }
+      ev.seps = {}; cands.forEach(c => ev.seps[c] = +seps[c].toFixed(2));
       // everyone covered: a smart QB checks it down to the back instead of forcing it
       let chk = false;
       if (sep < 0.8 && off.RB && slot !== 'RB' && R() < clamp(0.3 + (qb.iq - 64) * 0.025, 0.15, 0.8)) { slot = 'RB'; sep = 1.6 + R() * 1.4; chk = true; ev.checkdown = true; }
@@ -657,6 +663,6 @@
 
     return { DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
-  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h14';
+  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h15';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
 })(typeof window !== 'undefined' ? window : globalThis);

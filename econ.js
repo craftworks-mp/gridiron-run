@@ -99,7 +99,7 @@
     return { ocCall: t.oc.calls + (a >= 1 ? 1 : 0), trickPlus: t.oc.tricks, dcWide: t.dc.calls >= 1, dcStrong: t.dc.calls >= 2, dcTwo: t.dc.calls >= 3,
       dcCost: 50 - 5 * t.dc.cost, stRange: 2 * t.st.range, kickAdj: 0.02 * t.st.acc, plan: a >= 2 ? 1 : 0, scout: a >= 1, rate: a >= 2, tips: a >= 3,
       pos: POS_IDS.reduce((o, k) => { const c = fo.pos[k]; o[k] = c ? posBonus(c.lv, c.stars) : 0; return o; }, {}) }; }
-  const BUILD = 'h14';
+  const BUILD = 'h15';
   const E = { BUILD, MAX, COST, FAC, FAC_IDS, XF, XF_SLOTS, blank, migrate, nextCost, unlocked, fx, gameCash, SPONSOR, sponsorCash, GOAL_CASH, hypeAfter, TREE, TREE_COST, POS, POS_IDS, POS_COST, posHire, posBonus, AN, MKT, BOOSTS, foBlank, foOf, treeNext, boostsOpen, fofx };
   if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.GridEcon = E;
 })(typeof window !== 'undefined' ? window : globalThis);
