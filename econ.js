@@ -2,22 +2,22 @@
 // unlocks one; equip up to 3), and every income source. Pure logic: window.GridEcon in the game,
 // require('./econ.js') in Node (tools/econ_sim.js prices it all against simulated seasons).
 (function (root) {
-  const MAX = 5, COST = [4, 6, 9, 13, 18]; // $M for levels 1-5: $50M a facility, $400M for all 8
+  const MAX = 5, COST = [2, 4, 6, 8, 11]; // $M for levels 1-5: $31M a facility, $248M for all 8 (a playoff team has 3 X-Factors by the playoffs)
   const at = (a, lv) => a[Math.max(0, Math.min(MAX, lv | 0))];
   // per-level effects (index 0 = not built); `lv` = what each level adds, shown in the shop
   const FAC = {
-    train: { n: 'Training Complex', xf: 'fuel', off: [0, 0, 0, 0, 1, 2], prac: [0, 0, 1, 1, 1, 1], ready: [0, 1, 1, 2, 2, 3],
-      lv: ['Readiness +1 a week', '+1 to practice gains', 'Readiness +2 a week', '+1 to your whole offense', '+2 to your whole offense, readiness +3'] },
+    train: { n: 'Training Complex', xf: 'fuel', off: [0, 0, 0, 0, 1, 1], prac: [0, 0, 1, 1, 1, 1], ready: [0, 1, 1, 2, 2, 2],
+      lv: ['Readiness +1 a week', '+1 to practice gains', 'Readiness +2 a week', '+1 to your whole offense', 'Unlocks its X-Factor'] },
     film: { n: 'Film Room', xf: 'tells', plan: [0, 1, 1, 2, 3, 3],
       lv: ['Game plans +1', 'Scouting shows their top playmaker', 'Game plans +2', 'Game plans +3', 'Unlocks its X-Factor'] },
-    def: { n: 'Defensive Facility', xf: 'bend', d: [[0, 0, 0], [0, 1, 0], [1, 1, 1], [1, 2, 1], [2, 2, 2], [3, 3, 3]], // rush, cov, rund
-      lv: ['+1 coverage', '+1 team D', '+1 more coverage', '+2 team D', '+3 team D'] },
+    def: { n: 'Defensive Facility', xf: 'bend', d: [[0, 0, 0], [0, 1, 0], [1, 1, 1], [1, 2, 1], [2, 2, 1], [2, 2, 2]], // rush, cov, rund
+      lv: ['+1 coverage', '+1 team D', '+1 more coverage', '+1 more pass rush', '+2 team D'] },
     fans: { n: 'Fan Experience', xf: 'pit', hype: [0, 10, 20, 30, 40, 50], winCash: [0, 1, 1, 2, 2, 3],
       lv: ['Hype +10%, +$1M a win', 'Hype +20%', 'Hype +30%, +$2M a win', 'Hype +40%', 'Hype +50%, +$3M a win'] },
     weight: { n: 'Weight Room', xf: 'rty', rbP: [0, 1, 1, 1, 2, 2], olR: [0, 0, 1, 1, 1, 2], olP: [0, 0, 0, 1, 1, 1],
       lv: ['+1 RB power and burst', '+1 O-line run block', '+1 O-line pass block', '+2 RB power and burst', '+2 O-line run block'] },
-    sci: { n: 'Sports Science', xf: 'fresh', ready: [0, 0, 1, 1, 2, 2], chemL: [0, 1, 1, 2, 2, 2], mom: [0, 0, 0, 5, 5, 10],
-      lv: ['Losses cost 1 less chemistry', 'Readiness +1 a week', 'Losses cost 2 less chemistry', 'Momentum builds 5% faster, readiness +2', 'Momentum builds 10% faster'] },
+    sci: { n: 'Sports Science', xf: 'fresh', ready: [0, 0, 1, 1, 1, 1], chemL: [0, 1, 1, 2, 2, 2], mom: [0, 0, 0, 5, 5, 10],
+      lv: ['Losses cost 1 less chemistry', 'Readiness +1 a week', 'Losses cost 2 less chemistry', 'Momentum builds 5% faster', 'Momentum builds 10% faster'] },
     kick: { n: 'Kicking Complex', xf: 'ice', fg: [0, 2, 2, 4, 4, 6], punt: [0, 0, 1, 1, 2, 2],
       lv: ['+2% on field goals', '+1 yd net on punts', '+4% on field goals', '+2 yds net on punts', '+6% on field goals'] },
     media: { n: 'Media Center', xf: 'show', spons: [0, 10, 20, 30, 40, 50], hypeW: [0, 0, 1, 1, 2, 2],
@@ -66,7 +66,7 @@
   // hype after a game (same rules the game used, now with the facility multipliers + Showtime)
   function hypeAfter(hype, o) { const x = fx(o.fac || {}), big = o.marq || o.po, mul = x.hypeMul * (big && (o.xf || []).includes('show') ? 2 : 1);
     return Math.max(0, Math.min(100, Math.round(hype + (o.won ? (5 + (big ? 3 : 0)) * mul + x.hypeW : o.tie ? 0 : -4)))); }
-  const BUILD = 'e1';
+  const BUILD = 'h7';
   const E = { BUILD, MAX, COST, FAC, FAC_IDS, XF, XF_SLOTS, blank, migrate, nextCost, unlocked, fx, gameCash, SPONSOR, sponsorCash, GOAL_CASH, hypeAfter };
   if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.GridEcon = E;
 })(typeof window !== 'undefined' ? window : globalThis);

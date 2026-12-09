@@ -152,6 +152,8 @@ try:
         hk = ev(pg, "const id=Object.keys(SAVE.pl)[0];SAVE.hk.fx.flame=20;SAVE.hk.fx.sparks=3;if(!SAVE.hk.frames.includes('neon'))SAVE.hk.frames.push('neon');cardStyleModal(id);return id")
         ev(pg, "$('#mbox [data-up=\"flame\"]').click()"); ev(pg, "$('#mbox [data-up=\"flame\"]').click()"); ev(pg, "$('#mbox [data-fr=\"neon\"]').click()")
         shot(pg, 'card-style')
+        ev(pg, "const m=$('#mbox');m.scrollTop=m.scrollHeight;const f=$('#mbox .frG');if(f)f.scrollIntoView({block:'center'})"); pg.wait_for_timeout(300); shot(pg, 'card-style-frames')
+        print('style sheet: effect rows', ex(pg, "$$('#mbox .fxR').length"), '| frame tiles', ex(pg, "$$('#mbox .frT').length"), '| celebration tiles', ex(pg, "$$('#mbox .celB').length"))
         ev(pg, "achModal()"); shot(pg, 'achievements')
         ev(pg, "rivalsModal()"); shot(pg, 'rivals')
         ev(pg, "SAVE.hk.lg.news={wk:'2026-11-30',tier:0,rank:2,move:1,lp:55,packs:{gold:1},pts:88};SAVE.hk.lg.tier=1;leagueModal()"); shot(pg, 'league')

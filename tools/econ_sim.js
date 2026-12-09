@@ -39,10 +39,11 @@ for (let n = 0; n < N; n++) {
     const before = goals.size; if (goals.size > (f.paid || 0)) { pay((goals.size - (f.paid || 0)) * X.GOAL_CASH); f.paid = goals.size; }
     const mx0 = X.unlocked(f.fac).length; buy(f); if (X.unlocked(f.fac).length > mx0) maxedAt.push(gi); };
   sch.forEach((op, gi) => { const fin = play(op, gi, false); if (fin.won) w++; after(fin, gi, false); });
+  const mxReg = X.unlocked(f.fac).length;
   if (w >= 10) { po = true; let rd = w >= 13 ? 1 : 0, alive = true; for (; rd < 4 && alive; rd++) { const fin = play(E.playoffOpp(Rd, diff, rd), 16, true); alive = fin.won; after(fin, 17 + rd, true); } if (alive) ti = true; }
-  rows.push({ w, inc, maxed: X.unlocked(f.fac).length, levels: X.FAC_IDS.reduce((a, k) => a + f.fac[k], 0), left: f.budget, po, ti, first: maxedAt[0] });
+  rows.push({ w, inc, mxReg, maxed: X.unlocked(f.fac).length, levels: X.FAC_IDS.reduce((a, k) => a + f.fac[k], 0), left: f.budget, po, ti, first: maxedAt[0] });
 }
 const B = [['0-6 wins', r => r.w <= 6], ['7-9', r => r.w >= 7 && r.w <= 9], ['10-12', r => r.w >= 10 && r.w <= 12], ['13+', r => r.w >= 13], ['all', () => true]];
 console.log(`econ${OLD ? ' (old)' : ''} ${diff} runs ${N} ready0 ${R0} · wins ${avg(rows.map(r => r.w)).toFixed(2)} playoffs ${(rows.filter(r => r.po).length / N * 100).toFixed(1)}% titles ${(rows.filter(r => r.ti).length / N * 100).toFixed(1)}%`);
 B.forEach(([lab, fn]) => { const s = rows.filter(fn); if (!s.length) return; const fm = s.filter(r => r.first != null);
-  console.log(lab.padEnd(9), 'n', String(s.length).padStart(3), '· income $' + avg(s.map(r => r.inc)).toFixed(0) + 'M', '· maxed', avg(s.map(r => r.maxed)).toFixed(2), '· levels', avg(s.map(r => r.levels)).toFixed(1) + '/40', '· first max wk', fm.length ? (avg(fm.map(r => r.first)) + 1).toFixed(1) : '-', '· unspent $' + avg(s.map(r => r.left)).toFixed(0) + 'M'); });
+  console.log(lab.padEnd(9), 'n', String(s.length).padStart(3), '· income $' + avg(s.map(r => r.inc)).toFixed(0) + 'M', '· maxed (by playoffs)', avg(s.map(r => r.maxed)).toFixed(2), '(' + avg(s.map(r => r.mxReg)).toFixed(2) + ')', '3+ by playoffs', (s.filter(r => r.mxReg >= 3).length / s.length * 100).toFixed(0) + '%', '· levels', avg(s.map(r => r.levels)).toFixed(1) + '/40', '· first max wk', fm.length ? (avg(fm.map(r => r.first)) + 1).toFixed(1) : '-', '· unspent $' + avg(s.map(r => r.left)).toFixed(0) + 'M'); });

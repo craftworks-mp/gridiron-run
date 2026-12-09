@@ -76,14 +76,62 @@ p{margin:0}
 @keyframes pkIn{0%{transform:rotateY(90deg) scale(.7);opacity:0}100%{transform:none;opacity:1}}
 .hkToast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translateX(-50%);z-index:200;display:grid;gap:2px;min-width:240px;max-width:90vw;padding:10px 16px;border-radius:14px;background:linear-gradient(180deg,#1c2b55,#0e1730);border:1px solid #ffd23f66;box-shadow:0 8px 24px #0008;color:#fff;text-align:center;animation:rise .3s cubic-bezier(.2,.9,.3,1);transition:opacity .3s}
 .hkToast b{font:800 18px BC;letter-spacing:.6px}.hkToast span{font-size:12px;color:var(--mu)}.hkToast.out{opacity:0}
-/* card frames (from packs) */
-.tcard.fr-gold{--f:linear-gradient(160deg,#fff3b0,#d4a017 35%,#fff6c8 55%,#a87808)}
-.tcard.fr-neon{--f:linear-gradient(160deg,#ff3df0,#3df9ff);box-shadow:0 0 16px #3df9ff88}
-.tcard.fr-carbon{--f:repeating-linear-gradient(45deg,#1c1c1c 0 4px,#3a3a3a 4px 8px)}
-.tcard.fr-marble{--f:linear-gradient(135deg,#f4f4f4,#c4c4c4 30%,#fff 45%,#b8b8b8 62%,#efefef)}
-.tcard.fr-camo{--f:radial-gradient(circle at 20% 30%,#4b5320 0 18%,#0000 19%),radial-gradient(circle at 70% 60%,#2f3a1d 0 22%,#0000 23%),radial-gradient(circle at 40% 85%,#7a6a3a 0 15%,#0000 16%),#5b6b2f}
-.tcard.fr-holo{--f:linear-gradient(125deg,#ff6ad5,#6af0ff,#ffe96a,#9a6aff,#ff6ad5);background-size:300% 300%;animation:fxHolo 5s linear infinite}
+/* card frames (from packs), Build H6: deluxe. 6px ring, layered materials, a ring-only gloss sweep (::after) */
+.tcard[class*="fr-"]{padding:10px}.tcard[class*="fr-"] .in{border-radius:11px}
+.tcard[class*="fr-"]::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:7;box-shadow:inset 0 1.5px 0 #ffffff90,inset 0 -2px 1px #00000080,inset 1.5px 0 0 #ffffff38,inset -1.5px 0 0 #00000050}
+.tcard.fr-gold::before{background:radial-gradient(circle at 15px 15px,#fff8d8 0 1.5px,#d9a520 2.5px 4px,#5a3a00 4.6px,#0000 5.2px),radial-gradient(circle at calc(100% - 15px) 15px,#fff8d8 0 1.5px,#d9a520 2.5px 4px,#5a3a00 4.6px,#0000 5.2px),radial-gradient(circle at 15px calc(100% - 15px),#fff8d8 0 1.5px,#d9a520 2.5px 4px,#5a3a00 4.6px,#0000 5.2px),radial-gradient(circle at calc(100% - 15px) calc(100% - 15px),#fff8d8 0 1.5px,#d9a520 2.5px 4px,#5a3a00 4.6px,#0000 5.2px)}
+.tcard[class*="fr-"]::after,.frSw[class*="fr-"]::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:10px;pointer-events:none;z-index:8;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;background:linear-gradient(115deg,#fff0 35%,#ffffffa0 47%,#fff0 59%) 0 0/260% 100% no-repeat;animation:frSweep 4.6s ease-in-out infinite}
+@keyframes frSweep{0%,30%{background-position:130% 0}70%,100%{background-position:-30% 0}}
+.tcard.fr-gold,.frSw.fr-gold{--f:linear-gradient(160deg,#fff8cf,#e8bd3a 14%,#8d5c05 28%,#ffe27a 44%,#c58f17 58%,#fff1a8 72%,#9a6a0a 86%,#f6d66a);box-shadow:0 0 0 1px #5a3a00,0 0 18px #ffcf4a55}
+.tcard.fr-gold .in{box-shadow:0 0 0 1.5px #5a3a00,0 0 0 2.5px #fff6c880}
+.tcard.fr-neon,.frSw.fr-neon{--f:linear-gradient(#0b0716,#0b0716);box-shadow:0 0 0 2px #ff3df0,0 0 10px 2px #ff3df0bb,0 0 28px 6px #ff3df055;animation:frNeon 3.2s steps(1) infinite}
+.tcard.fr-neon .in{box-shadow:0 0 0 2px #3df9ff,0 0 12px 2px #3df9ffaa}
+.tcard.fr-neon::after,.frSw.fr-neon::after{background:linear-gradient(90deg,#3df9ff00,#3df9ff66,#ff3df066,#ff3df000) 0 0/260% 100% no-repeat}
+@keyframes frNeon{0%,100%{filter:none}91%{filter:brightness(.55)}93%{filter:none}95%{filter:brightness(.7)}}
+.tcard.fr-carbon,.frSw.fr-carbon{--f:linear-gradient(150deg,#ffffff26,#fff0 28%,#fff0 62%,#ffffff1a 80%,#fff0),repeating-linear-gradient(45deg,#ffffff0a 0 1px,#fff0 1px 3px),linear-gradient(90deg,#00000055,#fff0 18%,#fff0 82%,#00000055),conic-gradient(#121418 0 25%,#3b4049 0 50%,#0c0d10 0 75%,#2f333b 0) 0 0/10px 10px;box-shadow:0 0 0 1.5px #b9c2cc,0 0 0 3px #22262c,0 8px 18px #000b}
+.tcard.fr-carbon .in{box-shadow:0 0 0 1.5px #e0202e,0 0 0 3px #0b0c0f,0 0 0 4px #c9d1db66}
+.tcard.fr-marble,.frSw.fr-marble{--f:linear-gradient(115deg,#fff0 38%,#8e949c 39%,#fff0 41.5%),linear-gradient(62deg,#fff0 58%,#a9aeb6 59%,#fff0 60.5%),linear-gradient(150deg,#fff0 70%,#c3c7cd 71%,#fff0 72%),linear-gradient(25deg,#fff0 20%,#b5b9c0 21%,#fff0 22%),radial-gradient(circle at 30% 20%,#ffffff,#eceef1 55%,#d4d7dc);box-shadow:0 0 0 1px #9a9fa6,0 6px 16px #0007}
+.tcard.fr-marble .in{box-shadow:0 0 0 2px #d4a017,0 0 0 3px #fff3b0aa}
+.tcard.fr-camo,.frSw.fr-camo{--f:radial-gradient(ellipse 15px 9px at 12px 10px,#343c1b 96%,#0000) 0 0/58px 58px,radial-gradient(ellipse 11px 15px at 40px 34px,#222914 96%,#0000) 0 0/58px 58px,radial-gradient(ellipse 13px 8px at 22px 48px,#86743f 96%,#0000) 0 0/58px 58px,radial-gradient(ellipse 9px 13px at 50px 10px,#6d5f33 96%,#0000) 0 0/58px 58px,radial-gradient(ellipse 10px 7px at 30px 26px,#47532a 96%,#0000) 0 0/58px 58px,#5b6b2f;box-shadow:0 0 0 1px #20260f,0 6px 16px #0008}
+.tcard.fr-camo .in{box-shadow:0 0 0 1.5px #c9b98a;outline:1.5px dashed #e6d7a6aa;outline-offset:3px}
+.tcard.fr-holo,.frSw.fr-holo{--f:linear-gradient(125deg,#ff6ad5,#6af0ff,#ffe96a,#9a6aff,#6affb0,#ff6ad5);background-size:300% 300%;animation:fxHolo 5s linear infinite;box-shadow:0 0 0 1px #ffffffaa,0 0 20px #9a6aff66}
+.tcard.fr-holo::after,.frSw.fr-holo::after{background:radial-gradient(#fff 0 1px,#fff0 1.6px) 0 0/9px 9px,radial-gradient(#fff 0 .8px,#fff0 1.4px) 4px 5px/11px 11px;animation:frTwinkle 1.8s ease-in-out infinite}
+.tcard.fr-holo .in{box-shadow:0 0 0 1.5px #ffffffcc}
+@keyframes frTwinkle{0%,100%{opacity:.25}50%{opacity:.9}}
 @keyframes fxHolo{to{background-position:300% 0}}
+/* frame preview tiles (card style sheet) */
+.frG{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.frT{display:grid;justify-items:center;gap:6px;padding:8px 4px;border-radius:14px;border:1px solid #ffffff1a;background:#ffffff08;color:var(--li);font:700 11px BC;letter-spacing:.6px;text-transform:uppercase;cursor:pointer}
+.frT.on{border-color:var(--cy);background:#3fe0e81a;box-shadow:0 0 12px #3fe0e844}.frT.lock{opacity:.4}
+.frSw{--f:linear-gradient(160deg,#c8d3e6,#7b8aa6 40%,#e8eef8 60%,#7b8aa6);position:relative;width:48px;height:68px;border-radius:9px;padding:6px;background:var(--f)}.frSw[class*="fr-"]::after{padding:6px}.frSw.fr-carbon>i{box-shadow:0 0 0 1px #e0202e}
+.frSw>i{display:block;height:100%;border-radius:5px;background:linear-gradient(170deg,var(--c1,#0a3d7a),var(--c0,#002c5f) 50%,#00152f)}
+.frSw.fr-neon>i{box-shadow:0 0 0 1.5px #3df9ff,0 0 8px #3df9ffaa}.frSw.fr-marble>i{box-shadow:0 0 0 1.5px #d4a017}.frSw.fr-carbon>i{box-shadow:0 0 0 1px #c9d1db}.frSw.fr-camo>i{outline:1px dashed #e6d7a6aa;outline-offset:2px}
+/* effect rows: preview swatch, name + description, shard progress under it, fixed-width actions */
+.fxR{display:grid;grid-template-columns:48px minmax(0,1fr) 104px;gap:12px;align-items:center;padding:12px 0;border-top:1px solid #ffffff12;text-align:left}
+.fxSw{position:relative;width:48px;height:48px;border-radius:12px;overflow:hidden;background:linear-gradient(160deg,var(--c1,#0a3d7a),var(--c0,#002c5f) 60%,#00152f);box-shadow:inset 0 0 0 1px #ffffff22}
+.fxR b{font:800 16px BC;letter-spacing:.5px;text-transform:uppercase}.fxR .ds{display:block;font-size:13px;color:var(--mu);line-height:1.3;margin-top:2px}
+.shb{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-top:6px}.shb .bar{height:6px;border-radius:9px;background:#ffffff14;overflow:hidden}.shb .bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#ffd23f,#ff9f1c)}
+.shb em{font:700 12px BC;letter-spacing:.5px;font-style:normal;color:var(--ye);white-space:nowrap}
+.fxA{display:grid;gap:6px}.fxA .chip{width:100%;padding:0 6px;min-height:34px;white-space:nowrap;font-size:13px}.fxA .chip:disabled{opacity:.45}.fxA .pill{justify-self:stretch;text-align:center}
+.fxNone{width:100%;margin-top:4px}
+/* TD celebrations: even 2-column grid */
+.celG{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.celB{display:grid;gap:2px;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid #ffffff1a;background:#ffffff08;color:var(--li);cursor:pointer;min-height:58px}
+.celB b{font:800 15px BC;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.celB span{font-size:12px;color:var(--mu)}
+.celB.on{border-color:var(--cy);background:#3fe0e81a}.celB.on span{color:var(--cy)}.celB:disabled{opacity:.5}
+.csK{margin:18px 0 6px;text-align:left}
+/* collection: filter rows + player tiles */
+#colFilt{display:grid;gap:10px;margin:4px 0 14px}#colFilt .filt{gap:8px;padding:2px 0}#colFilt .chip{white-space:nowrap;flex:none}
+#colFilt .chip i{font-style:normal;opacity:.6;margin-left:6px;font-size:12px}
+#colList{align-items:stretch}#colList .rc{border:1.5px solid #ffffff1f;padding:10px 10px 10px 12px;min-height:84px;height:100%;margin:0;box-sizing:border-box;position:relative;overflow:hidden}#colList .rc .mtB{font:800 9.5px BC;letter-spacing:.8px;padding:1px 6px;border-radius:6px;background:var(--mc,#ffffff33);color:#111}
+#colList .rc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--tc,#ffffff33)}
+#colList .rc .rcB{display:grid;gap:2px;min-width:0}
+#colList .rc .rcT{display:flex;gap:5px;align-items:center;flex-wrap:nowrap;overflow:hidden}#colList .rc .rcT b{white-space:nowrap;flex:none;text-transform:uppercase}
+#colList .rc .posB{font:800 11px BC;letter-spacing:.8px;padding:1px 6px;border-radius:6px;background:#00000059;color:#fff}
+#colList .rc .tierB{font:800 9.5px BC;letter-spacing:.8px;padding:1px 6px;border-radius:6px;color:#111}
+#colList .rc .nm{font:800 18px BC;letter-spacing:.3px;text-transform:uppercase;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:clip}
+#colList .rc .rcS{font-size:11.5px;color:#c9d4e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 /* card effects (calling cards): level 1 subtle, 2 stronger, 3 full with a glow rim */
 .cfx{position:absolute;inset:0;pointer-events:none;border-radius:inherit;overflow:hidden;z-index:4}
 .cfx.l1{opacity:.5}.cfx.l2{opacity:.78}.cfx.l3{opacity:1}
@@ -463,10 +511,10 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 <canvas id="fx" aria-hidden="true"></canvas>
 
 
-<script src="engine.js?v=e1"></script>
-<script src="meta.js?v=e1"></script>
-<script src="hooks.js?v=e1"></script>
-<script src="econ.js?v=e1"></script>
+<script src="engine.js?v=h7"></script>
+<script src="meta.js?v=h7"></script>
+<script src="hooks.js?v=h7"></script>
+<script src="econ.js?v=h7"></script>
 <script>
 {
 'use strict';
@@ -559,7 +607,7 @@ const primeOf=(po,o)=>po||o.offRating>=90||o.ts.w>=13;
 
 
 // ---------- loading ----------
-const BUILD='e1';
+const BUILD='h7';
 function buildMismatch(){return [window.GR_BUILD_ENGINE,window.GridMeta&&window.GridMeta.BUILD,window.GridHooks&&window.GridHooks.BUILD,window.GridEcon&&window.GridEcon.BUILD].some(b=>b!==BUILD)}
 async function freshReload(){let n=0;try{n=+sessionStorage.getItem('grFix')||0}catch(e){}if(n>=2)return false;try{sessionStorage.setItem('grFix',n+1)}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.reload();return true}
@@ -865,15 +913,17 @@ let COLTOT=null,colF={pos:'ALL',tier:'ALL',fk:''};
 function colTot(){if(COLTOT)return COLTOT;const T={};E.P.forEach(p=>{(T[p.fk]=T[p.fk]||new Set()).add(GM.pid(p))});COLTOT={};for(const k in E.DATA.teams)COLTOT[k]=(T[k]?T[k].size:0)+1;return COLTOT}
 function colGroups(){const G={};Object.values(SAVE.col||{}).forEach(c=>{const id=GM.pid(c.p),g=G[id]||(G[id]={id,cards:[],fks:new Set()});g.cards.push(c);g.fks.add(c.p.fk)});
   Object.values(G).forEach(g=>{g.cards.sort((a,b)=>(TRK[tkey(b.p)]||0)-(TRK[tkey(a.p)]||0)||b.p.ovr-a.p.ovr);g.best=g.cards[0].p;g.n=g.cards.reduce((a,c)=>a+Object.values(c.v).reduce((x,y)=>x+y,0),0)});return G}
+const TIERC={probowl:'#8fc7ff',allpro:'#ffd23f',legend:'#ffffff',arch:'#e0a8ff'};
 function collection(){show('col');const G=colGroups(),L=Object.values(G),T=colTot();
   const ownFk={};L.forEach(g=>g.fks.forEach(fk=>{const pl=g.cards.some(c=>c.p.fk===fk);if(pl)(ownFk[fk]=ownFk[fk]||new Set()).add(g.id)}));
   const vars=Object.values(SAVE.col||{}).reduce((a,c)=>a+Object.keys(c.v).length,0);
   $('#colTop').innerHTML=`<div><div class="d">${L.length}</div><div class="k">Players</div></div><div><div class="d">${Object.keys(SAVE.col||{}).length}</div><div class="k">Player-seasons</div></div><div><div class="d ye">${vars}</div><div class="k">Variations</div></div>`;
-  const chips=(k,vals,lab)=>vals.map(v=>`<button class="chip ${colF[k]===v?'on':''}" data-cf="${k}:${v}">${lab?lab(v):v}</button>`).join('');
+  const cnt={pos:v=>v==='ALL'?L.length:L.filter(g=>GM.pid(g.best).startsWith(v+'|')).length,tier:v=>v==='ALL'?L.length:L.filter(g=>g.cards.some(c=>c.v[v])).length};
+  const chips=(k,vals,lab)=>vals.map(v=>`<button class="chip ${colF[k]===v?'on':''}" data-cf="${k}:${v}">${lab?lab(v):v}<i>${cnt[k](v)}</i></button>`).join('');
   $('#colFilt').innerHTML='<div class="filt">'+chips('pos',['ALL','QB','RB','WR','TE','OL'],v=>v==='ALL'?'All':v)+'</div><div class="filt">'+chips('tier',['ALL','base','probowl','allpro','legend'],v=>v==='ALL'?'Any tier':TKL(v))+(colF.fk?`<button class="chip on" data-cf="fk:">${esc(colF.fk)} ✕</button>`:'')+'</div>';
   const vis=L.filter(g=>(colF.pos==='ALL'||GM.pid(g.best).startsWith(colF.pos+'|'))&&(colF.tier==='ALL'||g.cards.some(c=>c.v[colF.tier]))&&(!colF.fk||g.fks.has(colF.fk)))
     .sort((a,b)=>((mOf(b.best)||{}).mp||0)-((mOf(a.best)||{}).mp||0)||b.best.ovr-a.best.ovr);
-  $('#colList').innerHTML=vis.length?vis.map(g=>{const p=g.best,c=TEAMC[p.fk]||YOU,m=mOf(p)||{};return`<button class="glass rc ${p.tier?'tb-'+p.tier:''} ${mcls(p)}" data-id="${esc(g.id)}" style="background:linear-gradient(110deg,${c[0]},#0e1730 70%)"><span class="ovr ${ovc(p.ovr)}">${p.ovr}</span><span style="min-width:0"><div class="c">${p.pos} · ${g.cards.length} season${g.cards.length>1?'s':''} · ${g.n} card${g.n>1?'s':''}${m.mt?' · '+GM.MTN[m.mt]:''}</div><div class="d">${esc(shortNm(p))}</div></span></button>`}).join(''):'<p class="mu sm">Draft players to start your collection.</p>';
+  $('#colList').innerHTML=vis.length?vis.map(g=>{const p=g.best,c=TEAMC[p.fk]||YOU,m=mOf(p)||{};const nm=shortNm(p),fs=nm.length>15?14:nm.length>12?15.5:18,tc=TIERC[p.tier]||null;return`<button class="glass rc ${p.tier?'tb-'+p.tier:''} ${mcls(p)}" data-id="${esc(g.id)}" style="--tc:${tc||c[1]};background:linear-gradient(110deg,${c[0]}cc,#0e1730 72%)"><span class="ovr ${ovc(p.ovr)}">${p.ovr}</span><span class="rcB"><span class="rcT"><b class="posB">${p.pos}</b>${tc?`<b class="tierB" style="background:${tc}">${TKL(p.tier)}</b>`:''}${m.mt?`<b class="mtB">${GM.MTN[m.mt]}</b>`:''}</span><span class="nm" style="font-size:${fs}px">${esc(nm)}</span><span class="rcS">${g.cards.length} season${g.cards.length>1?'s':''} · ${g.n} card${g.n>1?'s':''}</span></span></button>`}).join(''):'<p class="mu sm">Draft players to start your collection.</p>';
   $$('#colList [data-id]').forEach(b=>b.onclick=()=>{Snd.tap();playerModal(b.dataset.id)});
   $('#colSets').innerHTML=Object.keys(T).map(fk=>({fk,o:ownFk[fk]?ownFk[fk].size:0,t:T[fk]})).filter(x=>x.o).sort((a,b)=>b.o/b.t-a.o/a.t).map(x=>{const c=TEAMC[x.fk]||YOU;return`<button class="glass setR" data-fk="${x.fk}"><span class="d" style="color:${lum(c[0])<60?c[1]:c[0]}">${x.fk}</span><div class="bar"><i style="width:${x.o/x.t*100}%;background:var(--ye)"></i></div><span class="sm mu">${x.o}/${x.t}</span></button>`}).join('')||'<p class="mu sm">Each franchise is a set: every player who suited up for it (1999-2026), plus its O-line.</p>';
   $$('#colFilt [data-cf]').forEach(b=>b.onclick=()=>{const[k,v]=b.dataset.cf.split(':');colF[k]=v;Snd.tap();collection()});
@@ -2055,13 +2105,13 @@ function rivalsModal(){const R=Object.entries(HK().riv).filter(([,v])=>v.w+v.l>0
 const ccOf=p=>SAVE&&SAVE.hk&&p&&!p.hid?SAVE.hk.cc[GM.pid(p)]:null;
 const ccCls=p=>{const c=ccOf(p);return c&&c.fr?'fr-'+c.fr:''};
 const ccFx=p=>{const c=ccOf(p);if(!c||!c.fx)return'';const l=(c.lv||{})[c.fx]||0;return l?`<i class="cfx fx-${c.fx} l${l}"></i>`:''};
-function cardStyleModal(id){const G=colGroups()[id];if(!G)return;const h=HK(),c=h.cc[id]||(h.cc[id]={fx:null,lv:{},fr:null}),p=G.best,cc=c,c2=x=>cc.cel&&CEL[cc.cel]&&cc.cel!==CEL_BASE[p.pos];
+function cardStyleModal(id){const G=colGroups()[id];if(!G)return;const h=HK(),c=h.cc[id]||(h.cc[id]={fx:null,lv:{},fr:null}),p=G.best,cc=c,c2=x=>cc.cel&&CEL[cc.cel]&&cc.cel!==CEL_BASE[p.pos],tm=TEAMC[p.fk]||YOU,tc0=`--c0:${tm[0]};--c1:${shade(tm[0],30)}`;
   modal(`<p class="h" style="font-size:24px">CARD STYLE · ${esc(shortNm(p))}</p>${tcard(p,0,'big')}
-   <p class="k">EFFECTS · shards are spent on this card only</p>
-   ${GH.FX.map(f=>{const l=c.lv[f.id]||0,cost=GH.FX_COST[l],sh=h.fx[f.id]||0;return`<div class="mrow"><span><b>${f.name}</b>${l?` <span class="pill">LV ${l}</span>`:''}<br><span class="mu sm">${esc(f.desc)} · ${sh} shard${sh===1?'':'s'}</span></span><span class="hkChips" style="justify-content:flex-end">${l?`<button class="chip ${c.fx===f.id?'on':''}" data-eq="${f.id}">${c.fx===f.id?'On':'Equip'}</button>`:''}${l<3?`<button class="chip" data-up="${f.id}" ${sh>=cost?'':'disabled'}>${l?'Lv '+(l+1):'Unlock'} · ${cost}✨</button>`:'<span class="pill ye">MAX</span>'}</span></div>`}).join('')}
-   <button class="chip ${c.fx?'':'on'}" data-eq="">No effect</button>
-   <p class="k">FRAME</p><div class="hkChips"><button class="chip ${c.fr?'':'on'}" data-fr="">Tier frame</button>${h.frames.map(f=>`<button class="chip ${c.fr===f?'on':''}" data-fr="${f}">${frName(f)}</button>`).join('')}</div>${h.frames.length?'':'<p class="mu sm" style="margin:0">Frames come from packs.</p>'}
-   ${p.pos==='OL'||p.pos==='DEF'?'':`<p class="k">TD CELEBRATION</p><div class="hkChips">${Object.entries(CEL).filter(([k,c])=>c.g!=='base'||k===CEL_BASE[p.pos]).map(([k,c])=>{const u=celUnlocked(p,k),on=(c.g==='base'&&!c2(c))||(cc.cel===k);return`<button class="chip ${on?'on':''}" data-cel="${k}" ${u?'':'disabled'}>${u?'':'🔒 '}${esc(c.n)}${c.g==='sig'&&!u?' · '+GM.MTN[c.mt]:''}${c.g==='pack'&&!u?' · packs':''}</button>`}).join('')}</div><p class="mu sm" style="margin:0">Signature moves unlock with his mastery (Gold and up); more come from packs.</p>`}
+   <p class="k csK">EFFECTS · shards are spent on this card only</p>
+   <div style="width:100%">${GH.FX.map(f=>{const l=c.lv[f.id]||0,cost=GH.FX_COST[l],sh=h.fx[f.id]||0,mx=l>=3;return`<div class="fxR"><span class="fxSw" style="${tc0}"><i class="cfx fx-${f.id} l3"></i></span><span style="min-width:0"><b>${f.name}</b>${l?` <span class="pill">LV ${l}/3</span>`:''}<span class="ds">${esc(f.desc)}</span>${mx?'<div class="shb"><span class="mu sm">Fully upgraded</span></div>':`<div class="shb"><div class="bar"><i style="width:${Math.min(100,sh/cost*100)}%"></i></div><em>${sh}/${cost} ✨</em></div>`}</span><span class="fxA">${l?`<button class="chip ${c.fx===f.id?'on':''}" data-eq="${f.id}">${c.fx===f.id?'ON':'EQUIP'}</button>`:''}${mx?'<span class="pill ye">MAX</span>':`<button class="chip" data-up="${f.id}" ${sh>=cost?'':'disabled'}>${l?'LV '+(l+1):'UNLOCK'}</button>`}</span></div>`}).join('')}</div>
+   <button class="chip fxNone ${c.fx?'':'on'}" data-eq="">No effect</button>
+   <p class="k csK">FRAME</p><div class="frG" style="width:100%"><button class="frT ${c.fr?'':'on'}" data-fr=""><span class="frSw" style="${tc0}"><i></i></span>Tier</button>${GH.FRAMES.map(x=>x.id).map(f=>{const own=h.frames.includes(f);return`<button class="frT ${c.fr===f?'on':''} ${own?'':'lock'}" ${own?`data-fr="${f}"`:'disabled'}><span class="frSw fr-${f}" style="${tc0}"><i></i></span>${own?'':'🔒 '}${frName(f)}</button>`}).join('')}</div><p class="mu sm" style="margin:6px 0 0">Locked frames come from packs.</p>
+   ${p.pos==='OL'||p.pos==='DEF'?'':`<p class="k csK">TD CELEBRATION</p><div class="celG" style="width:100%">${Object.entries(CEL).filter(([k,c])=>c.g!=='base'||k===CEL_BASE[p.pos]).map(([k,c])=>{const u=celUnlocked(p,k),on=(c.g==='base'&&!c2(c))||(cc.cel===k);return`<button class="celB ${on?'on':''}" data-cel="${k}" ${u?'':'disabled'}><b>${u?'':'🔒 '}${esc(c.n)}</b><span>${on?'Equipped':u?'Tap to equip':c.g==='sig'?'Unlocks at '+GM.MTN[c.mt]+' mastery':'From packs'}</span></button>`}).join('')}</div><p class="mu sm" style="margin:6px 0 0">Signature moves unlock with his mastery (Gold and up); more come from packs.</p>`}
    <button class="btn ghost" id="csX">Done</button>`);
   $('#mbox').classList.add('center');cardArt($('#mbox canvas'),p);
   $$('#mbox [data-up]').forEach(b=>b.onclick=()=>{const f=b.dataset.up,l=c.lv[f]||0,cost=GH.FX_COST[l];if(l>=3||(h.fx[f]||0)<cost)return;h.fx[f]-=cost;c.lv[f]=l+1;c.fx=f;Snd.fanfare();save();hkAch();cardStyleModal(id)});
