@@ -129,6 +129,29 @@ try:
                 errors.append('live game did not finish in 300 s')
             shot(pg, 'game-final'); games += 1; print('trick plays seen:', len(tricks), '| prompts seen:', sorted(seen))
             ev(pg, "V=null;hub()")
+        # Drill v2: the deadline 2-Minute Drill, read the look on every snap, then take an offer
+        READ = {'blitz': 'short', 'two': 'short', 'box': 'pa', 'soft': 'deep'}
+        ev(pg, "runDrill(6)"); t0 = time.time(); looks = []; first = True
+        while time.time() - t0 < 120:
+            if ex(pg, "$('#fin').classList.contains('on')"): break
+            if ex(pg, "$('#prompt').classList.contains('on')&&!!$('#prompt .look')"):
+                lk = ex(pg, "$('#prompt .look b').textContent")
+                if first: pg.wait_for_timeout(400); shot(pg, 'drill-look'); first = False
+                looks.append(lk); key = next((v for k, v in (('BLITZ', 'blitz'), ('TWO-HIGH', 'two'), ('STACKED', 'box'), ('SOFT', 'soft')) if k in lk), 'short')
+                ev(pg, "const b=$('#prompt .pc[data-c=\"%s\"]');b&&b.click()" % READ.get(key, 'short'))
+            time.sleep(.3)
+        else:
+            errors.append('drill did not finish in 120 s')
+        pg.wait_for_timeout(300); shot(pg, 'drill-offer')
+        print('drill looks:', looks, '| result:', ex(pg, "SAVE.run.moves[6]"), '| offers:', ex(pg, "$$('#fin .opt[data-i]').length"))
+        if ex(pg, "$$('#fin .opt[data-i]').length"): pg.click('#fin .opt[data-i]')
+        pg.wait_for_timeout(200); shot(pg, 'drill-cost')
+        if pg.query_selector('#payHit'): pg.click('#payHit')
+        print('drill offer taken, back on hub:', ex(pg, "$('#hub').classList.contains('on')"))
+        # the elite ladder (forced TD): three offers, each a different slot
+        ev(pg, "window.__drill=E.drill;E.drill=function*(){return 'elite'};runDrill(12)"); pg.wait_for_selector('#fin.on .opt[data-i]', timeout=5000)
+        print('elite offers:', ex(pg, "$$('#fin .opt[data-i]').length"), '| slots:', ex(pg, "[...$$('#fin .opt[data-i] .or')].map(x=>x.textContent.split('· ')[1]).join(',')")); shot(pg, 'drill-elite')
+        pg.click('#decl'); ev(pg, "E.drill=window.__drill;SAVE.run.moves[12]=null;save()")
         # the rest as sims (trade deadline: pass)
         games += ev(pg, """const r=SAVE.run;let g=0,guard=0;while(r.phase!=='done'&&guard++<40){
             if(r.phase==='season'){const bm=r.mode==='quick'?[3,6]:[6,12],need=bm.find(b=>b===r.res.length&&!r.moves[b]);if(need){r.moves[need]='pass';continue}}
