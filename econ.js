@@ -57,16 +57,49 @@
   // ---------- income ----------
   // a game check: result + hype + gate (marquee and playoff games) + playoff win bonus
   function gameCash(o) { const x = fx(o.fac || {});
-    const base = o.won ? 3 + x.winCash : o.tie ? 2 : 1, hype = Math.floor((o.hype || 0) / 25), gate = o.marq || o.po ? 3 : 0, po = o.po && o.won ? 5 : 0;
+    const base = o.won ? 4 + x.winCash : o.tie ? 2 : 1, hype = Math.floor((o.hype || 0) / 25), gate = o.marq || o.po ? 3 : 0, po = o.po && o.won ? 5 : 0;
     return { base, hype, gate, po, total: base + hype + gate + po }; }
   // sponsors pay at the end of each of the 4 season sections, by hype tier
-  const SPONSOR = [[0, 3, 'Local'], [25, 5, 'Regional'], [50, 8, 'National'], [75, 12, 'Marquee']];
+  const SPONSOR = [[0, 4, 'Local'], [25, 7, 'Regional'], [50, 11, 'National'], [75, 16, 'Marquee']]; // E2b retune (was 3/5/8/12)
   function sponsorCash(hype, fac) { let t = SPONSOR[0]; SPONSOR.forEach(s => { if ((hype || 0) >= s[0]) t = s; }); return { tier: t[2], total: Math.round(t[1] * fx(fac || {}).spons) }; }
   const GOAL_CASH = 6; // a season goal paid the week it's reached
   // hype after a game (same rules the game used, now with the facility multipliers + Showtime)
   function hypeAfter(hype, o) { const x = fx(o.fac || {}), big = o.marq || o.po, mul = x.hypeMul * (big && (o.xf || []).includes('show') ? 2 : 1);
     return Math.max(0, Math.min(100, Math.round(hype + (o.won ? (5 + (big ? 3 : 0)) * mul + x.hypeW : o.tie ? 0 : -4)))); }
-  const BUILD = 'h11';
-  const E = { BUILD, MAX, COST, FAC, FAC_IDS, XF, XF_SLOTS, blank, migrate, nextCost, unlocked, fx, gameCash, SPONSOR, sponsorCash, GOAL_CASH, hypeAfter };
+  // ---------- Build E2b: the front office (staff trees, position coaches, analytics, marketing, single-game boosts) ----------
+  // every buy is in-season and resets with the run; levels show as 3 boxes like facilities
+  const TREE = {
+    oc: { calls: { n: 'Calls', lv: ['+1 to your offense on 4th-down and 2-point calls', '+2 on those snaps', '+3 on those snaps'] },
+          tricks: { n: 'Tricks', lv: ['+1 trick tier: wider windows, bigger edge', '+2 trick tiers', '+3 trick tiers (tier caps at 3 with your Playbook)'] } },
+    dc: { calls: { n: 'Calls', lv: ['Wider windows on every defensive call', 'Every call plays as its stronger ★ version', 'A 2nd defensive call each half'] },
+          cost: { n: 'Cost', lv: ['Defensive calls cost 45 momentum (from 50)', 'They cost 40', 'They cost 35'] } },
+    st: { range: { n: 'Range', lv: ['+2 yds of field goal range', '+4 yds', '+6 yds'] },
+          acc: { n: 'Accuracy', lv: ['+2% on field goals', '+4%', '+6%'] } }
+  };
+  const TREE_COST = [3, 5, 8]; // $M per level: $16M a branch, $96M for all 6
+  const POS = {
+    qb: { n: 'QB coach', slots: ['QB'], keys: ['acc', 'iq'], what: 'QB accuracy and IQ' },
+    rb: { n: 'RB coach', slots: ['RB'], keys: ['burst', 'power'], what: 'RB burst and power' },
+    wr: { n: 'WR/TE coach', slots: ['WR1', 'WR2', 'TE', 'FLEX'], keys: ['route', 'hands'], what: 'route and hands for WRs and the TE' },
+    ol: { n: 'O-line coach', slots: ['OL'], keys: ['pb', 'rb'], what: 'pass and run block' }
+  };
+  const POS_IDS = Object.keys(POS), POS_COST = [3, 4, 6], POS_B = [0, 1, 2, 3];
+  const posHire = () => 3; // hiring is level 1: a flat $3M, so a coach's stars stay hidden until Analytics LV 2
+  const posBonus = (lv, stars) => lv ? POS_B[Math.min(3, lv)] + ((stars || 1) >= 3 ? 1 : 0) : 0; // a ★★★ coach adds +1 more
+  const AN = { n: 'Analytics dept', cost: [4, 7, 10], lv: ['+1 to your offense on coach calls; scouting shows their weakest unit', 'Game plans +1; coach ratings shown on every hire', 'Tips: the best deadline offer and the best hire are marked'] };
+  const MKT = { cost: 4, hype: 12 }; // once per season section, before its sponsor check
+  const BOOSTS = { hype: ['Hype video', '+1 to your whole offense this game', 4], film: ['Film binge', '+2 team D this game', 4], speech: ['Tunnel speech', 'Momentum starts this game at 50%', 3] };
+  const foBlank = () => ({ tree: { oc: { calls: 0, tricks: 0 }, dc: { calls: 0, cost: 0 }, st: { range: 0, acc: 0 } }, pos: {}, an: 0, mkt: {}, boost: null });
+  const foOf = f => { if (!f.fo) f.fo = foBlank(); return f.fo; };
+  const treeNext = lv => lv >= 3 ? null : TREE_COST[lv];
+  // boosts open once every tree branch and every position coach is maxed (the last money sink)
+  const boostsOpen = fo => Object.keys(TREE).every(r => Object.keys(TREE[r]).every(b => fo.tree[r][b] >= 3)) && POS_IDS.every(k => fo.pos[k] && fo.pos[k].lv >= 3);
+  // every number a game uses from the front office
+  function fofx(fo) { const t = fo.tree, a = fo.an || 0;
+    return { ocCall: t.oc.calls + (a >= 1 ? 1 : 0), trickPlus: t.oc.tricks, dcWide: t.dc.calls >= 1, dcStrong: t.dc.calls >= 2, dcTwo: t.dc.calls >= 3,
+      dcCost: 50 - 5 * t.dc.cost, stRange: 2 * t.st.range, kickAdj: 0.02 * t.st.acc, plan: a >= 2 ? 1 : 0, scout: a >= 1, rate: a >= 2, tips: a >= 3,
+      pos: POS_IDS.reduce((o, k) => { const c = fo.pos[k]; o[k] = c ? posBonus(c.lv, c.stars) : 0; return o; }, {}) }; }
+  const BUILD = 'h12';
+  const E = { BUILD, MAX, COST, FAC, FAC_IDS, XF, XF_SLOTS, blank, migrate, nextCost, unlocked, fx, gameCash, SPONSOR, sponsorCash, GOAL_CASH, hypeAfter, TREE, TREE_COST, POS, POS_IDS, POS_COST, posHire, posBonus, AN, MKT, BOOSTS, foBlank, foOf, treeNext, boostsOpen, fofx };
   if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.GridEcon = E;
 })(typeof window !== 'undefined' ? window : globalThis);
