@@ -31,6 +31,11 @@ for (const pick of ['none', 'any', 'zero', 'prevent', 'robber', 'bear', 'press']
 }
 for (const kick of ['fair', 'clean']) { const r = games.map(gm => play(gm.seed, gm.ro, gm.op, 'none', kick)); const k = r.reduce((a, x) => a + x.kicks, 0), m = r.reduce((a, x) => a + x.made, 0);
   console.log('kicks', kick.padEnd(6), 'meter FGs/game', (k / N).toFixed(2), '· made', (m / Math.max(1, k) * 100).toFixed(1) + '%', '· your pts', avg(r.map(x => x.me)).toFixed(2), '· win%', (avg(r.map(x => x.won ? 1 : 0)) * 100).toFixed(1)); }
+// Build E2b: front office trees maxed (DC Calls + Cost, ST Range + Accuracy, OC Calls + Analytics 1), arming any call, fair kicks, accepting the default coach calls
+{ const FO = { dcWide: true, dcStrong: true, dcTwo: true, dcCost: 35, stRange: 6, kickAdj: 0.06, ocCall: 4 };
+  for (const [lab, o] of [['fo none', {}], ['fo DC', { dcWide: true, dcStrong: true, dcTwo: true, dcCost: 35 }], ['fo ST', { stRange: 6, kickAdj: 0.06 }], ['fo OC', { ocCall: 4 }], ['fo all', FO]]) {
+    const r = games.map(gm => play(gm.seed, gm.ro, gm.op, 'any', 'fair', o));
+    console.log(lab.padEnd(8), 'opp pts', avg(r.map(x => x.them)).toFixed(2), '· your pts', avg(r.map(x => x.me)).toFixed(2), '· win%', (avg(r.map(x => x.won ? 1 : 0)) * 100).toFixed(1), '· armed/game', avg(r.map(x => x.armed)).toFixed(2)); } }
 // sims (auto) for reference: kickP
 const ra = games.map(gm => E.playAuto(rng(gm.seed), gm.ro, gm.op, { diff, myDef: { rush: 71, cov: 71, rund: 71 } }).final);
 console.log('auto     your pts', avg(ra.map(x => x.me)).toFixed(2), '· opp pts', avg(ra.map(x => x.them)).toFixed(2), '· win%', (avg(ra.map(x => x.won ? 1 : 0)) * 100).toFixed(1));
