@@ -131,6 +131,10 @@ try:
             ev(pg, "V=null;hub()")
         # Drill v2: the deadline 2-Minute Drill, read the look on every snap, then take an offer
         READ = {'blitz': 'short', 'two': 'short', 'box': 'pa', 'soft': 'deep'}
+        # war chest: open it from the deadline card (+1 choice at every rung)
+        ev(pg, "const r=SAVE.run;let g=0;while(r.res.length<6&&g++<10){simHeadless()}r.secSeen=9;frOf(r).budget=Math.max(frOf(r).budget||0,10);save();hub()")
+        if pg.query_selector('#chest'): pg.click('#chest'); pg.wait_for_timeout(200); shot(pg, 'deadline-chest')
+        print('war chest open:', ex(pg, "!!(SAVE.run.chest&&SAVE.run.chest[6])"), '| budget after:', ex(pg, "frOf(SAVE.run).budget"))
         ev(pg, "runDrill(6)"); t0 = time.time(); looks = []; first = True
         while time.time() - t0 < 120:
             if ex(pg, "$('#fin').classList.contains('on')"): break

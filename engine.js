@@ -229,6 +229,7 @@
       const nReads = Math.max(1, 1 + (qb.iq >= 66 ? 1 : 0) + (qb.iq >= 76 ? 1 : 0) - (ev.pressured ? 1 : 0));
       let slot = first, sep = sepOf(first); ev.reads = 1;
       for (let i = 1; i < nReads && sep < 1.5; i++) { const s2 = sepOf(order[i]); ev.reads++; if (s2 > sep + 0.3) { slot = order[i]; sep = s2; } }
+      ev.readOrder = order.slice(0, ev.reads); // who the QB looked at, in order (the animation shows the progression)
       // everyone covered: a smart QB checks it down to the back instead of forcing it
       let chk = false;
       if (sep < 0.8 && off.RB && slot !== 'RB' && R() < clamp(0.3 + (qb.iq - 64) * 0.025, 0.15, 0.8)) { slot = 'RB'; sep = 1.6 + R() * 1.4; chk = true; ev.checkdown = true; }
@@ -350,7 +351,7 @@
           if (u === 'hot' || u === 'stand') { momUse = u; g.mom = 0; g.impact.mom++; yield { kind: 'momUse', use: u, mine, g: snap(g) }; }
         }
         let dOn = null; let def = mine ? opp.def : myDefH; if (momUse === 'stand') def = { rush: def.rush + 6, cov: def.cov + 6, rund: def.rund + 6 };
-        const halfN = g.q <= 2 ? 1 : 2, T = trickTier(opts.schemer, opts.playbook), cost = TCOST[T]; g.trk = g.trk || {}; let trickNext = null, trickAdj = 0; const dr = { runs: 0, outs: 0 };
+        const halfN = g.q <= 2 ? 1 : 2, T = trickTier(opts.schemer, opts.playbook), cost = TCOST[T]; g.trk = g.trk || {}; let trickNext = null, trickAdj = 0, trickLast = false; const dr = { runs: 0, outs: 0 };
         if (mine && !auto && !momUse && !g.armed && g.mom >= cost && (g.trk[halfN] || 0) < TCAP[T]) {
           let u = 'none';
           if (!auto) { const tm = trickMenu(off, def, opts.schemer, T); u = yield* coach('trick', tm.concat([{ id: 'none', label: 'Not now', sub: 'keep the meter for later' }]), 'none', { st: Object.assign({}, st), mom: g.mom, cost }); }
@@ -389,6 +390,8 @@
             if (dec === 'punt') { const net = Math.round(clamp(40 + gauss(R) * 6 + (mine ? opts.puntAdj || 0 : 0), 25, 64)); yl = clamp(100 - (st.yl + net), 5, 40); if (st.yl + net >= 100) yl = 20; g.clock -= 8; result = 'punt'; yield { kind: 'punt', mine, net, g: snap(g) }; g.poss = mine ? 'them' : 'me'; break; }
           }
           if (mine && g.armed && !trickNext && st.down < 4 && trickWin(g.armed, st, dr, T)) { trickNext = g.armed; trickAdj = TBON[T]; g.armed = null; }
+          // last chance: an armed trick never goes unused. Inside the last 4:00 of Q4 (or OT) it fires on the next snap before 4th down, at plain odds
+          else if (mine && g.armed && !trickNext && st.down < 4 && (g.q > 4 || (g.q === 4 && g.clock <= 240)) && TRICKS[g.armed].when !== 'fourth') { trickNext = g.armed; trickAdj = 0; g.armed = null; trickLast = true; }
           let call = forced || (mine ? autoCall(R, st, off, hurry ? 0.8 : opts.myPass, opts.myDeep) : autoCall(R, st, off, hurry ? Math.max(0.8, opp.passRate) : opp.passRate, opp.deep));
           const ctx = { hurry, hot: momUse === 'hot', tells: mine && XF.has('tells'), rty: mine && XF.has('rty') };
           let offS = off, defS = def;
@@ -405,7 +408,7 @@
             else { pc = yield { kind: 'dcard', st: Object.assign({}, st), hint, hand: hand.slice(), fit: hand.map(id => +cardFit(id, hint).toFixed(1)), g: snap(g) }; if (pc === 'auto') pc = aiPick(); }
             if (pc && hand.includes(pc)) { hand.splice(hand.indexOf(pc), 1); ctx.card = pc; g.impact.cards++; }
           }
-          const ev = trickNext ? trickPlay(R, off, def, st, trickNext, opts.schemer, trickAdj) : resolvePlay(R, offS, defS, st, call, ctx); if (trickNext) { ev.trickWin = trickAdj > 0; ev.trickCost = cost; } trickNext = null; trickAdj = 0;
+          const ev = trickNext ? trickPlay(R, off, def, st, trickNext, opts.schemer, trickAdj) : resolvePlay(R, offS, defS, st, call, ctx); if (trickNext) { ev.trickWin = trickAdj > 0; ev.trickLast = trickLast; ev.trickCost = cost; } trickNext = null; trickAdj = 0; trickLast = false;
           if (mine) { dr.runs = ev.type === 'run' && !ev.trick ? dr.runs + 1 : 0; dr.outs = ev.call === 'run_out' && !ev.trick ? dr.outs + 1 : 0; } ev.kind = 'play'; ev.mine = mine; ev.team = mine ? 'You' : opp.short; ev.ctx = ctx; ev.hurry = hurry;
           if (hurry) ev.clock = ev.result === 'incomplete' ? 6 : ev.type === 'run' ? 20 : 15;
           if (forced) ev.goForIt = true;
@@ -493,9 +496,10 @@
     }
     // offer ladder: elite = pick 1 of 3 (87-93), solid = pick 1 of 2 (81-86), depth = 1 (76-82) for the weakest starter.
     // Each choice is a different slot; a slot with no upgrade in the band hands its spot to the next slot. Clout can lift the band +3.
+    const WAR_CHEST = 6; // $M per deadline: one more choice at every rung of the offer ladder
     const OFFER = { elite: { lo: 87, hi: 93, n: 3, hit: 6 }, solid: { lo: 81, hi: 86, n: 2, hit: 3 }, depth: { lo: 76, hi: 82, n: 1, hit: 2 } };
-    function offer(R, tier, clout, roster) {
-      const O = OFFER[tier]; if (!O) return null;
+    function offer(R, tier, clout, roster, extra) {
+      const O = OFFER[tier]; if (!O) return null; const n = O.n + (extra || 0); // war chest: +1 choice at every rung
       const bump = tier !== 'depth' && R() < clout / 140 ? 3 : 0;
       const have = new Set(Object.values(roster).filter(Boolean).map(x => x.name));
       let slots = SLOTS.filter(s => s !== 'OL' && roster[s]);
@@ -503,7 +507,7 @@
       else slots = slots.map(s => [R(), s]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
       const picks = [];
       for (const slot of slots) {
-        if (picks.length >= O.n) break; const cur = roster[slot];
+        if (picks.length >= n) break; const cur = roster[slot];
         const cands = P.filter(p => slotFits(slot, p.pos) && p.ovr >= Math.min(O.lo + bump, 91) && p.ovr <= O.hi + bump && p.ovr > cur.ovr && !have.has(p.name));
         if (!cands.length) continue; const p = pick(R, cands); have.add(p.name);
         // the cost: a different slot takes a hit, or you spend a trade chip
@@ -632,8 +636,8 @@
     const hasA = (p, id) => !!(p && p.abil && p.abil.includes(id));
     const aM = p => p && p.tier === 'legend' ? 1.5 : 1;
 
-    return { DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
+    return { DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
-  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h10';
+  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h11';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
 })(typeof window !== 'undefined' ? window : globalThis);
