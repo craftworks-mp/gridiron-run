@@ -457,32 +457,60 @@
     function snap(g) { return { me: g.me, them: g.them, q: g.q, clock: Math.max(0, g.clock), mom: Math.round(g.mom || 0), armed: g.armed || null, darmed: g.darmed || null }; }
     function playAuto(R, my, opp, opts) { const it = game(R, my, opp, Object.assign({ auto: true }, opts)); let r = it.next(); const evs = []; while (!r.done) { evs.push(r.value); r = it.next(); } return { final: r.value, events: evs }; }
 
-    // ---------- 2-Minute Drill (Big Move gate) ----------
-    // own 25, 2:00 left, every snap is yours, defense is strong. TD = elite offer, FG = solid, nothing = no offer.
-    function* drill(R, myRoster, diff) {
-      const def = { rush: 82 + DIFF[diff].opp, cov: 82 + DIFF[diff].opp, rund: 80 + DIFF[diff].opp };
-      const st = { down: 1, togo: 10, yl: 25, q: 4, clock: 120 }; let clock = 120;
-      while (clock > 0) {
-        const call = yield { kind: 'callPlay', st: Object.assign({}, st, { clock }), drill: true };
-        const ev = resolvePlay(R, myRoster, def, st, call || 'short'); ev.kind = 'play'; ev.mine = true;
-        clock -= ev.result === 'incomplete' ? 6 : ev.type === 'run' || ev.result === 'sack' ? 30 : 22;
-        if (ev.turnover || ev.result === 'int' || ev.fumble) { yield ev; return 'none'; }
-        st.yl += ev.yards; if (st.yl >= 100) { ev.td = true; yield ev; return 'elite'; }
-        if (ev.yards >= st.togo) { st.down = 1; st.togo = 10; } else { st.down++; st.togo -= ev.yards; }
-        yield ev; if (st.down > 4) return 'none';
-      }
-      return (100 - st.yl + 17) <= 50 ? 'solid' : 'none';
+    // ---------- 2-Minute Drill v2 (Big Move gate) ----------
+    // own 25, 2:00 left, every snap is yours. Before each snap the Deadline D shows a look, and every look has a real weakness:
+    // blitz -> quick pass; two-high shell -> run or underneath; stacked box -> deep / play-action; soft zone -> time to throw deep.
+    // The look is applied as a real Defense Card effect, so reading it right is a real edge. Every drive ends in an offer:
+    // TD = pick 1 of 3 elite, FG range = pick 1 of 2 solid, stalled (or a turnover) = 1 depth offer for your weakest starter.
+    const DLOOKS = {
+      blitz: { label: 'Blitz look', tell: 'Safety walked down, linebackers creeping into the A-gaps', eff: { rush: 18, cov: -10, shortCov: -4, blitz: true } },
+      two: { label: 'Two-high shell', tell: 'Both safeties 15 yards deep, six in the box', eff: { deepCov: 18, rund: -22, shortCov: -6 } },
+      box: { label: 'Stacked box', tell: 'Eight in the box, one safety deep', eff: { rund: 18, cov: -12, shortCov: 16, rush: -5 } },
+      soft: { label: 'Soft zone', tell: 'Corners bailing 8 yards off, only three rushing', eff: { rush: -16, shortCov: 14, deepCov: -4 } } };
+    const DLOOK_IDS = Object.keys(DLOOKS);
+    const DRILL_D = { rush: 76, cov: 76, rund: 76 }, DRILL_T = { incomplete: 6, run: 20, sack: 30, play: 12 }; // completions = hurry-up to the line or out of bounds;
+    const drillDef = diff => ({ rush: DRILL_D.rush + DIFF[diff].opp, cov: DRILL_D.cov + DIFF[diff].opp, rund: DRILL_D.rund + DIFF[diff].opp });
+    function drillLook(R, last) { // never the same look three snaps running
+      let ids = DLOOK_IDS; if (last.length >= 2 && last[0] === last[1]) ids = ids.filter(k => k !== last[0]);
+      return pick(R, ids);
     }
-    // offer: tier from drill + clout (0-100 raises the odds of the better band)
+    function* drill(R, myRoster, diff) {
+      const def = drillDef(diff);
+      const st = { down: 1, togo: 10, yl: 25, q: 4, clock: 120 }; let clock = 120; const last = [];
+      const fgRangeNow = () => (100 - st.yl + 17) <= 50;
+      while (clock > 0) {
+        const look = drillLook(R, last); last.unshift(look);
+        const call = yield { kind: 'callPlay', st: Object.assign({}, st, { clock }), drill: true, look, lookInfo: { label: DLOOKS[look].label, tell: DLOOKS[look].tell } };
+        const ev = resolvePlay(R, myRoster, def, st, call || 'short', { card: 'dl_' + look }); ev.kind = 'play'; ev.mine = true; ev.look = look;
+        clock -= ev.result === 'incomplete' ? DRILL_T.incomplete : ev.result === 'sack' ? DRILL_T.sack : ev.type === 'run' ? DRILL_T.run : DRILL_T.play;
+        ev.cardStop = !!(ev.turnover || ev.result === 'int' || ev.fumble || (ev.yards || 0) < st.togo);
+        if (ev.turnover || ev.result === 'int' || ev.fumble) { yield ev; return 'depth'; }
+        st.yl += ev.yards; if (st.yl >= 100) { ev.td = true; yield ev; return 'elite'; }
+        if (ev.yards >= st.togo) { st.down = 1; st.togo = Math.min(10, 100 - st.yl); } else { st.down++; st.togo -= ev.yards; }
+        yield ev; if (st.down > 4) return fgRangeNow() ? 'solid' : 'depth'; // in range on 4th, you'd have kicked it
+      }
+      return fgRangeNow() ? 'solid' : 'depth';
+    }
+    // offer ladder: elite = pick 1 of 3 (87-93), solid = pick 1 of 2 (81-86), depth = 1 (76-82) for the weakest starter.
+    // Each choice is a different slot; a slot with no upgrade in the band hands its spot to the next slot. Clout can lift the band +3.
+    const OFFER = { elite: { lo: 87, hi: 93, n: 3, hit: 6 }, solid: { lo: 81, hi: 86, n: 2, hit: 3 }, depth: { lo: 76, hi: 82, n: 1, hit: 2 } };
     function offer(R, tier, clout, roster) {
-      if (tier === 'none') return null;
-      const lo = tier === 'elite' ? 87 : 81, hi = tier === 'elite' ? 93 : 86; const bump = R() < clout / 140 ? 3 : 0;
-      const slots = SLOTS.filter(s => s !== 'OL'); const slot = pick(R, slots); const cur = roster[slot];
-      const cands = P.filter(p => slotFits(slot, p.pos) && p.ovr >= Math.min(lo + bump, 91) && p.ovr <= hi + bump && p.ovr > cur.ovr);
-      if (!cands.length) return null; const p = pick(R, cands);
-      // the cost: a different slot takes a hit, or you lose a re-spin
-      const costSlot = pick(R, SLOTS.filter(s => s !== slot));
-      return { slot, current: cur, player: p, cost: { slot: costSlot, ovrHit: tier === 'elite' ? 6 : 3, altRespin: 1 } };
+      const O = OFFER[tier]; if (!O) return null;
+      const bump = tier !== 'depth' && R() < clout / 140 ? 3 : 0;
+      const have = new Set(Object.values(roster).filter(Boolean).map(x => x.name));
+      let slots = SLOTS.filter(s => s !== 'OL' && roster[s]);
+      if (tier === 'depth') slots.sort((a, b) => roster[a].ovr - roster[b].ovr);
+      else slots = slots.map(s => [R(), s]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+      const picks = [];
+      for (const slot of slots) {
+        if (picks.length >= O.n) break; const cur = roster[slot];
+        const cands = P.filter(p => slotFits(slot, p.pos) && p.ovr >= Math.min(O.lo + bump, 91) && p.ovr <= O.hi + bump && p.ovr > cur.ovr && !have.has(p.name));
+        if (!cands.length) continue; const p = pick(R, cands); have.add(p.name);
+        // the cost: a different slot takes a hit, or you spend a trade chip
+        const costSlot = pick(R, SLOTS.filter(s => s !== slot && roster[s]));
+        picks.push({ slot, current: cur, player: p, cost: { slot: costSlot, ovrHit: O.hit, altRespin: 1 } });
+      }
+      return picks.length ? { tier, picks } : null;
     }
 
     // ---------- special draft cards ----------
@@ -563,6 +591,8 @@
       fire: { label: 'Fire Zone', desc: '+10 pass rush and +4 short coverage, −6 deep.', rush: 10, shortCov: 4, deepCov: -6, blitz: true, vs: { run: 2, short: 5, deep: -2 } },
     };
     const CARD_IDS = ['blitz', 'cover2', 'box', 'robber', 'spy'], CARD_VAR = ['zero', 'bear', 'tampa', 'press', 'fire'];
+    // drill looks ride the card system (never in a hand): CARDS['dl_<look>']
+    DLOOK_IDS.forEach(k => { CARDS['dl_' + k] = Object.assign({ label: DLOOKS[k].label, desc: DLOOKS[k].tell, vs: { run: 0, short: 0, deep: 0 } }, DLOOKS[k].eff); });
 
     // ---- armed defensive calls (Build E2a): the defense's twin of trick plays. Half the meter, one per half, armed when their drive starts;
     // it fires on the first snap that fits its window. A ★★★ DC widens every window; owning the matching pack Defense Card makes it the stronger version.
@@ -602,8 +632,8 @@
     const hasA = (p, id) => !!(p && p.abil && p.abil.includes(id));
     const aM = p => p && p.tier === 'legend' ? 1.5 : 1;
 
-    return { DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
+    return { DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
-  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h9';
+  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h10';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
 })(typeof window !== 'undefined' ? window : globalThis);
