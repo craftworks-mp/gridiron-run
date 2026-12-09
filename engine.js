@@ -172,7 +172,7 @@
     }
     function resolvePlay(R, off, def, st, call, ctx) {
       ctx = ctx || {}; const ol = off.OL, qb = off.QB, ev = { call, down: st.down, togo: st.togo, yl: st.yl, why: [] };
-      const fired = []; const fire = (p, id) => { fired.push({ who: p.name, id }); return aM(p); }; ev.abil = fired;
+      const fired = []; const fire = (p, id) => { const sg = !!(ctx.sig && p.tier === 'legend' && !ctx.sig.has(p.name)); if (sg) ctx.sig.add(p.name); fired.push(sg ? { who: p.name, id, sig: 1 } : { who: p.name, id }); return aM(p) * (sg ? SIG_MUL : 1); }; ev.abil = fired; // a Legend's first ability of the game is his signature moment (live and sim plays; odds samples pass no ctx.sig)
       const tight = st.q >= 4 && Math.abs(st.lead || 0) <= 8;
       // defense: a Defense Card if one was played, else the base call (4-man rush, blitz ~25%)
       const card = ctx.card ? CARDS[ctx.card] : null; const deepish = call === 'deep' || call === 'pa';
@@ -302,7 +302,7 @@
       opts = Object.assign({}, opts || {}); const auto = !!opts.auto; const diff = opts.diff || 'pro'; const myDef = Object.assign({ rush: DIFF[diff].d, cov: DIFF[diff].d, rund: DIFF[diff].d }, opts.myDef || {});
       const HR = rng(Math.floor(R() * 4294967295) || 7); const hand = [];
       const CP = opts.cardPool && opts.cardPool.length ? opts.cardPool : CARD_IDS; for (let i = 0; i < (opts.cards ? opts.handSize || 4 : 0); i++) hand.push(CP[Math.floor(HR() * CP.length)]);
-      const g = { me: 0, them: 0, q: 1, clock: 900, poss: R() < 0.5 ? 'me' : 'them', log: [], stats: { me: { yds: 0, plays: 0 }, them: { yds: 0, plays: 0 } }, impact: { pocketGain: 0, sepGain: 0, laneGain: 0, cards: 0, cardStops: 0, calls: 0, callsWon: 0, big: 0, mom: 0, momWon: 0, half: null }, mom: 0, split: { me: { p: 0, r: 0 }, them: { p: 0, r: 0 } } };
+      const sigUsed = opts.noSig ? null : new Set(); const g = { me: 0, them: 0, q: 1, clock: 900, poss: R() < 0.5 ? 'me' : 'them', log: [], stats: { me: { yds: 0, plays: 0 }, them: { yds: 0, plays: 0 } }, impact: { pocketGain: 0, sepGain: 0, laneGain: 0, cards: 0, cardStops: 0, calls: 0, callsWon: 0, big: 0, mom: 0, momWon: 0, half: null }, mom: 0, split: { me: { p: 0, r: 0 }, them: { p: 0, r: 0 } } };
       // Build E1 X-Factors (econ.js): equipped ids in opts.xf; opts.home / opts.marquee from the schedule
       const XF = new Set(opts.xf || []), mom0 = XF.has('show') && opts.marquee ? 50 : XF.has('fresh') ? 25 : 0; g.mom = Math.max(mom0, opts.momStart || 0); // momStart: Tunnel speech boost (E2b)
       const bumpRo = (ro, b) => { const o = {}; for (const k in ro) { const p = ro[k]; if (!p) { o[k] = p; continue; } const c = Object.assign({}, p); ['acc', 'arm', 'iq', 'mob', 'burst', 'power', 'hands', 'route', 'speed', 'yac', 'pb', 'rb'].forEach(x => { if (typeof c[x] === 'number') c[x] = clamp(c[x] + b, 30, 99); }); o[k] = c; } return o; };
@@ -395,7 +395,7 @@
           // last chance: an armed trick never goes unused. Inside the last 4:00 of Q4 (or OT) it fires on the next snap before 4th down, at plain odds
           else if (mine && g.armed && !trickNext && st.down < 4 && (g.q > 4 || (g.q === 4 && g.clock <= 240)) && TRICKS[g.armed].when !== 'fourth') { trickNext = g.armed; trickAdj = 0; g.armed = null; trickLast = true; }
           let call = forced || (mine ? autoCall(R, st, off, hurry ? 0.8 : opts.myPass, opts.myDeep) : autoCall(R, st, off, hurry ? Math.max(0.8, opp.passRate) : opp.passRate, opp.deep));
-          const ctx = { hurry, hot: momUse === 'hot', tells: mine && XF.has('tells'), rty: mine && XF.has('rty') };
+          const ctx = { sig: mine ? sigUsed : null, hurry, hot: momUse === 'hot', tells: mine && XF.has('tells'), rty: mine && XF.has('rty') };
           let offS = forced && mine && opts.ocCall ? offC : off, defS = def;
           if (!mine && XF.has('bend') && st.yl >= 80) defS = { rush: def.rush + 4, cov: def.cov + 4, rund: def.rund + 4 };
           if (!mine && opts.home && XF.has('pit') && st.down === 3 && !trickNext) { offS = Object.assign({}, off, { QB: Object.assign({}, off.QB, { acc: off.QB.acc - 3, iq: off.QB.iq - 3 }) });
@@ -568,8 +568,11 @@
     // honors follow the real season: no Pro Bowl below 70, no All-Pro below 78, Legends only from 82+ seasons
     function rollTier(R, ovr) { const u = R();
       if (ovr >= 82 && u < 0.03) return 'legend'; if (ovr >= 78 && u < 0.11) return 'allpro'; if (ovr >= 70 && u < (ovr >= 78 ? 0.33 : 0.16)) return 'probowl'; return null; }
-    function rollAbil(R, pos, tier) { const n = tier === 'probowl' ? 1 : tier ? 2 : 0; const L = ABIL[pos].map(a => a[0]); const out = [];
-      while (out.length < n && out.length < L.length) { const a = pick(R, L); if (!out.includes(a)) out.push(a); } return out; }
+    // abilities follow the player's real profile: a fast WR leans Deep Threat, a big TE Red Zone Threat, a mobile QB Escape Artist
+    const AFF = { deepball: p => p.arm, escape: p => p.mob, general: p => p.iq, homerun: p => p.burst, workhorse: p => p.power, surehands: p => p.hands, deepthreat: p => p.speed, possession: p => p.hands, yac: p => p.yac, seam: p => p.speed, valve: p => p.hands, wall: p => p.pb, grader: p => p.rb, goalline: p => ((p.pb || 70) + (p.rb || 70)) / 2, clutch: p => p.ovr, redzone: p => (p.ht ? 70 + (p.ht - 72) * 3 : 70) };
+    const abW = (p, id) => Math.max(0.35, 1 + ((AFF[id] && AFF[id](p)) - 72 || 0) / 8);
+    function rollAbil(R, p, tier) { const n = tier === 'probowl' ? 1 : tier ? 2 : 0; const L = ABIL[p.pos].map(a => a[0]); const out = [];
+      while (out.length < n && out.length < L.length) { const C = L.filter(a => !out.includes(a)); out.push(wpick(R, C, C.map(a => abW(p, a)))); } return out; }
     function draftPool(R, fk, era) {
       const e = eraRng(era); const seasons = Object.keys(DATA.teams[fk].seasons).filter(s => s >= e.from && s <= e.to);
       const byP = {}; seasons.forEach(s => (byTeamSeason[fk + s] || []).forEach(p => { const k = p.pos + '|' + p.name; (byP[k] = byP[k] || []).push(p); }));
@@ -580,7 +583,7 @@
       });
       if (seasons.length) out.push(olUnit(teamSeason(fk, pick(R, seasons))));
       if (seasons.length) out.push(defUnit(teamSeason(fk, pick(R, seasons))));
-      return out.map(p => { const tier = rollTier(R, p.ovr); return Object.assign({}, p, { tier, abil: rollAbil(R, p.pos, tier), hid: 1 }); });
+      return out.map(p => { const tier = rollTier(R, p.ovr); return Object.assign({}, p, { tier, abil: rollAbil(R, p, tier), hid: 1 }); });
     }
     // Defense Cards: one per opponent key down at most; a hand of 4 per game
     const CARDS = {
@@ -637,9 +640,10 @@
     const fgRange = o => 52 + 3 * ((o && o.stStars) || 0) + (o && o.stLeg ? 3 : 0) + ((o && o.stRange) || 0); // + ST Range branch (E2b)
     const hasA = (p, id) => !!(p && p.abil && p.abil.includes(id));
     const aM = p => p && p.tier === 'legend' ? 1.5 : 1;
+    const SIG_MUL = 2.5;
 
     return { DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
-  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h12';
+  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h13';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
 })(typeof window !== 'undefined' ? window : globalThis);
