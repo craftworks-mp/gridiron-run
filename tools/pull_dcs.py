@@ -75,8 +75,9 @@ def staff_dc(text, role='defensive coordinator'):
     return out
 
 
-POS_ROLES = {'qb': r'quarterbacks? coach', 'rb': r'running backs? coach', 'wr': r'wide receivers? coach',
-             'te': r'tight ends? coach', 'ol': r'offensive line coach'}
+# staff templates list them as '* Quarterbacks – [[Name]]' (sometimes '* Quarterbacks coach – ...')
+POS_ROLES = {'qb': r'quarterbacks?(?: coach)?', 'rb': r'running backs?(?: coach)?', 'wr': r'wide receivers?(?: coach)?',
+             'te': r'tight ends?(?: coach)?', 'ol': r'offensive line(?: coach)?'}
 
 
 def fill_gaps(dc, want):
