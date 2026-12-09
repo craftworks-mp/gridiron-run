@@ -3,7 +3,7 @@
 python3 tools/anim_strip.py [--out DIR] [--how overthrow,drop,...]
 Starts a run, plays the first live game, forces the next passes to each outcome in --how,
 freezes the clock and shoots 6 frames around the throw and the catch point, one strip PNG per outcome.
-Outcomes: overthrow, underthrow, drop, breakup, batted, throwaway, complete, sack, run.
+Outcomes: overthrow, underthrow, drop, breakup, batted, throwaway, complete, sack, run, redzone (a deep TD from the 9).
 """
 import argparse, functools, http.server, os, socket, subprocess, sys, tempfile, threading, time
 from playwright.sync_api import sync_playwright
@@ -12,6 +12,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser()
 ap.add_argument('--out', default='/tmp/gr-strips')
+ap.add_argument('--big', action='store_true', help='also keep each frame at full size')
 ap.add_argument('--how', default='overthrow,underthrow,drop,breakup,batted,throwaway,complete,int,runmove,stiff')
 A = ap.parse_args()
 os.makedirs(A.out, exist_ok=True)
@@ -51,6 +52,7 @@ FORCE = r"""
 if(!window.__ba0){window.__ba0=buildAnim;buildAnim=function(e){const f=window.__force;if(f&&e.mine&&!window.__done){
   if(f==='run'){if(e.type==='run')window.__done=1}
   else if(f==='runmove'||f==='stiff'){if(e.type==='run'){window.__done=1;e.broken=f==='runmove'?2:1;e.moves=f==='runmove'?['spin','hurdle']:['stiff'];e.yards=Math.max(e.yards||0,24);e.big=true;e.td=false;e.fumble=false}}
+  else if(f==='redzone'){if(e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.yl=91;V.los=91;V.camT=V.cam=86;e.result='complete';e.yards=9;e.td=true;e.depth=14;e.fumble=false;e.broken=0;e.big=false;e.call='deep'}}
   else if(e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.yards=f==='complete'?Math.max(9,e.yards||0):0;e.td=false;e.fumble=false;
     if(f==='int'){e.result='int'}else if(f==='sack'){e.result='sack';e.yards=-6}else if(f==='complete'){e.result='complete';e.yac=4;e.broken=0;e.big=false}
     else{e.result='incomplete';e.how=f;if(f==='throwaway'){e.pressured=true}}}}
@@ -90,13 +92,13 @@ with sync_playwright() as p:
         ev(pg, "SAVE.speed=0.0001")
         M = ex(pg, "({thr:V.anim.meta.thr,arr:V.anim.meta.arr,dur:V.anim.dur,pre:V.anim.meta.pre})")
         if M['thr'] is not None:
-            ts = [M['thr'] - .35, M['thr'] + .1, (M['thr'] + M['arr']) / 2, M['arr'] - .05, M['arr'] + .3, min(M['dur'] - .05, M['arr'] + .9)]
+            ts = [.6, M['thr'] - .35, M['thr'] + .1, (M['thr'] + M['arr']) / 2, M['arr'] - .05, M['arr'] + .3, min(M['dur'] - .05, M['arr'] + .9)]
         else:
             d, s0 = M['dur'], M['pre']; ts = [s0 + (d - s0) * k for k in (.05, .25, .45, .65, .85, .98)]
         frames = []
         for t in ts:
             ev(pg, f"V.anim.tw={t}"); pg.wait_for_timeout(450)
-            f = os.path.join(A.out, f'_{how}.png'); pg.screenshot(path=f); frames.append(Image.open(f).convert('RGB').resize((206, 458)))
+            f = os.path.join(A.out, f'_{how}-{len(frames)}.png' if A.big else f'_{how}.png'); pg.screenshot(path=f); frames.append(Image.open(f).convert('RGB').resize((206, 458)))
         strip = Image.new('RGB', (206 * len(frames), 458))
         for i, im in enumerate(frames): strip.paste(im, (206 * i, 0))
         strip.save(os.path.join(A.out, f'strip-{how}.png')); print('strip', how)
