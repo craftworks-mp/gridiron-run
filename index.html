@@ -503,6 +503,8 @@ p{margin:0}
 #mbox.center{justify-items:center}
 .opt{display:grid;gap:2px;text-align:left;border:1px solid #ffffff22;background:linear-gradient(180deg,#16244a,#0c1430);color:#fff;border-radius:14px;padding:10px 12px;cursor:pointer;font:inherit;min-height:56px;width:100%}
 .opt b{font:800 italic 19px BC;text-transform:uppercase;letter-spacing:.3px}.opt span{font-size:13px;color:var(--li)}
+.opt .ovr{font:800 italic 21px BC;color:#fff}.opt .o90,.opt .o80,.opt .o70{color:#04140a}
+.cmp{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:3px 12px;margin-top:8px;padding-top:8px;border-top:1px solid #ffffff1a;font-size:14px;align-items:baseline}.cmp i{font:700 11px Barlow,sans-serif;letter-spacing:.8px;text-transform:uppercase;color:var(--mu);font-style:normal;text-align:right}.cmp b{font:800 italic 14px BC;color:var(--li);text-transform:uppercase}.cmp em{font-style:normal;font-weight:700;text-align:right}.cmp .gr{color:var(--gr)}.cmp .rd{color:#ff6b6b}
 .opt.on{border:2px solid var(--or);background:linear-gradient(120deg,#2a1406,#0e1730)}
 .opt:disabled{opacity:.45;cursor:default}
 textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--ln);background:#060b18;color:#fff;font:13px ui-monospace,monospace;padding:10px}
@@ -511,10 +513,10 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 <canvas id="fx" aria-hidden="true"></canvas>
 
 
-<script src="engine.js?v=h11"></script>
-<script src="meta.js?v=h11"></script>
-<script src="hooks.js?v=h11"></script>
-<script src="econ.js?v=h11"></script>
+<script src="engine.js?v=h13"></script>
+<script src="meta.js?v=h13"></script>
+<script src="hooks.js?v=h13"></script>
+<script src="econ.js?v=h13"></script>
 <script>
 {
 'use strict';
@@ -607,7 +609,7 @@ const primeOf=(po,o)=>po||o.offRating>=90||o.ts.w>=13;
 
 
 // ---------- loading ----------
-const BUILD='h12';
+const BUILD='h13';
 function buildMismatch(){return [window.GR_BUILD_ENGINE,window.GridMeta&&window.GridMeta.BUILD,window.GridHooks&&window.GridHooks.BUILD,window.GridEcon&&window.GridEcon.BUILD].some(b=>b!==BUILD)}
 async function freshReload(){let n=0;try{n=+sessionStorage.getItem('grFix')||0}catch(e){}if(n>=2)return false;try{sessionStorage.setItem('grFix',n+1)}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.reload();return true}
@@ -749,6 +751,7 @@ function lookModal(key,p,back){const cur=Object.assign({},(SAVE.looks||{})[key]|
 // ---------- trading cards ----------
 const ALAB={acc:'ACC',arm:'ARM',iq:'IQ',mob:'MOB',burst:'BURST',power:'POWER',hands:'HANDS',route:'ROUTE',speed:'SPEED',yac:'YAC',pb:'P.BLOCK',rb:'R.BLOCK',rush:'PASS RUSH',cov:'COVERAGE',rund:'RUN D'};
 const TIERL={probowl:'Pro Bowl',allpro:'All-Pro',legend:'★ Legend'};
+const SIGN={clutch:'Ice Water',deepball:'Moon Shot',escape:'Houdini',general:'Chess Match',workhorse:'Bell Cow',homerun:'Takeoff',surehands:'Glue Hands',deepthreat:'Burner',possession:'Chain Mover',yac:'Run After',redzone:'End Zone Magnet',seam:'Seam Splitter',valve:'Lifeline',wall:'Fortress',grader:'Road Grader',goalline:'Goal-Line Wall'};
 const abChips=p=>p.abil&&p.abil.length?`<div class="ab">${p.abil.map(a=>`<span>⚡ ${esc((E.ABIL_BY[a]||{label:a}).label)}</span>`).join('')}</div>`:'';
 const bcol=v=>v>=85?'var(--gr)':v>=75?'var(--cy)':'var(--ye)';
 const nmSplit=p=>{if(p.pos==='OL')return[E.DATA.teams[p.fk].city,'O-LINE'];if(p.pos==='DEF')return[E.DATA.teams[p.fk].city,'DEFENSE'];const w=String(p.name).split(' ');return[w.length>1?w[0]:'',w.length>1?w.slice(1).join(' '):w[0]]};
@@ -1242,6 +1245,9 @@ const PORD={QB:0,RB:1,WR:2,TE:3,OL:4,DEF:5};
 function spinCards(){const r=SAVE.run;if(!r.spin.cards){r.spin.cards=E.draftPool(gridRng(r.seed+5000+(r.draws||0)*17),r.spin.fk,r.spin.era);save()}return r.spin.cards}
 function rawPool(){const op=openSlots();return spinCards().filter(p=>op.some(s=>E.slotFits(s,p.pos)))}
 function poolList(){return rawPool().slice().sort((a,b)=>PORD[a.pos]-PORD[b.pos]||String(a.name).localeCompare(b.name))}
+function cmpBox(p,c){const ks=E.ATTRS[p.pos]||[],last=n=>String(n).split(' ').slice(-1)[0];
+  const row=(l,a,b)=>{const d=typeof a==='number'?b-a:null;return`<b>${l}</b><em>${typeof a==='number'?a:'–'}</em><em>${b}</em><em class="${d>0?'gr':d<0?'rd':''}">${d==null||d===0?'':d>0?'+'+d:d}</em>`};
+  return`<div class="cmp"><i></i><i>${esc(last(c.name))}</i><i>${esc(last(p.name))}</i><i></i>${row('OVR',c.ovr,p.ovr)}${ks.map(k=>row(k,c[k],p[k])).join('')}</div>`}
 function attrLine(p){return(E.ATTRS[p.pos]||[]).map(k=>k.toUpperCase()+' '+p[k]).join(' · ')}
 function eraChoices(sp){return E.yearsOf(sp.fk,sp.era)}
 function doSpin(part){
@@ -1361,11 +1367,11 @@ async function runDrill(week){
   $('#fin').classList.add('on');
   if(!of){$('#fin').innerHTML=`<p class="h" style="font-size:30px">${head}</p><p class="li">Nobody in that band beats your current starters, so no team called.</p><button class="btn pri" id="fc">Back to the season</button>`;$('#fc').onclick=done;return}
   const choose=()=>{
-    $('#fin').innerHTML=`<p class="h ${tier==='depth'?'':'gr'}" style="font-size:26px">${head}</p><p class="mu sm" style="margin:-4px 0 8px">${sub}</p>`+of.picks.map((o,i)=>{const p=o.player,tip=GE.fofx(GE.foOf(frOf(r))).tips&&o===of.picks.slice().sort((a,b)=>(b.player.ovr-b.current.ovr)-(a.player.ovr-a.current.ovr))[0];return`<button class="opt" data-i="${i}" style="text-align:left"><div class="top"><div><p class="or h" style="font-size:13px;margin:0">INCOMING · ${o.slot}${tip?' <span class="pill" style="background:var(--cy);color:#04121a">ANALYTICS PICK</span>':''}</p><b style="font-size:19px">${esc(p.name)}</b><span class="mu sm" style="display:block">${yy(p.season)} ${esc(E.DATA.teams[p.fk].city)} · ${attrLine(p)}</span><span class="mu sm" style="display:block">Replaces ${esc(o.current.name)} (${o.current.ovr})</span></div><span class="ovr ${ovc(p.ovr)}">${p.ovr}</span></div></button>`}).join('')+`<button class="btn ghost" id="decl">Decline</button>`;
+    $('#fin').innerHTML=`<p class="h ${tier==='depth'?'':'gr'}" style="font-size:26px">${head}</p><p class="mu sm" style="margin:-4px 0 8px">${sub}</p>`+of.picks.map((o,i)=>{const p=o.player,tip=GE.fofx(GE.foOf(frOf(r))).tips&&o===of.picks.slice().sort((a,b)=>(b.player.ovr-b.current.ovr)-(a.player.ovr-a.current.ovr))[0];return`<button class="opt" data-i="${i}" style="text-align:left"><div class="top"><div><p class="or h" style="font-size:13px;margin:0">INCOMING · ${o.slot}${tip?' <span class="pill" style="background:var(--cy);color:#04121a">ANALYTICS PICK</span>':''}</p><b style="font-size:19px">${esc(p.name)}</b><span class="mu sm" style="display:block">${yy(p.season)} ${esc(E.DATA.teams[p.fk].city)} · ${attrLine(p)}</span><span class="mu sm" style="display:block">Replaces ${esc(o.current.name)} (${o.current.ovr})</span>${cmpBox(p,o.current)}</div><span class="ovr ${ovc(p.ovr)}">${p.ovr}</span></div></button>`}).join('')+`<button class="btn ghost" id="decl">Decline</button>`;
     $$('#fin .opt').forEach(x=>x.onclick=()=>pay(of.picks[+x.dataset.i]));$('#decl').onclick=done};
   const pay=o=>{const cs=r.roster[o.cost.slot],p=o.player;
     $('#fin').innerHTML=`${of.picks.length===1?`<p class="h" style="font-size:22px">${head}</p><p class="mu sm" style="margin:-4px 0 6px">${sub}</p>`:''}<p class="h gr" style="font-size:24px">${esc(p.name)} · ${o.slot}</p>
-   <div class="card"><div class="top"><div><p class="h" style="font-size:20px">${esc(p.name)}</p><span class="mu sm">${yy(p.season)} ${esc(E.DATA.teams[p.fk].city)} · ${attrLine(p)}</span></div><span class="ovr ${ovc(p.ovr)}">${p.ovr}</span></div><p class="mu sm" style="margin:8px 0 0">Replaces ${esc(o.current.name)} (${o.current.ovr}).</p></div>
+   <div class="card"><div class="top"><div><p class="h" style="font-size:20px">${esc(p.name)}</p><span class="mu sm">${yy(p.season)} ${esc(E.DATA.teams[p.fk].city)} · ${attrLine(p)}</span></div><span class="ovr ${ovc(p.ovr)}">${p.ovr}</span></div><p class="mu sm" style="margin:8px 0 0">Replaces ${esc(o.current.name)} (${o.current.ovr}).</p>${cmpBox(p,o.current)}</div>
    <p class="h" style="font-size:18px">THE COST</p>
    <button class="opt" id="payHit"><b>${esc(cs.name)} (${o.cost.slot}) −${o.cost.ovrHit} OVR</b><span>Chemistry hit for the rest of the run: ${cs.ovr} → ${cs.ovr-o.cost.ovrHit}, every rating drops with it.</span></button>
    <button class="opt" id="payChip" ${r.chips?'':'disabled'}><b>Spend 1 trade chip</b><span>${r.chips?'You have '+r.chips+' (re-spins you saved in the draft).':'No chips: save re-spins in the draft to earn them.'}</span></button>
@@ -1465,7 +1471,7 @@ function buildAnim(ev){
   const off=ev.mine?V.my:(V.opp.roster||{}),olN=(off.OL&&off.OL.name)||'O-Line',diffD=E.DIFF[SAVE.run.diff].d;
   const D0=ev.mine?V.opp.def:{rush:diffD,cov:diffD,rund:diffD},D=defShown(ev,D0);
   const dN=ev.mine?(V.drill?'deadline D':V.opp.short):'your D';
-  const abL=ev.abil&&ev.abil.length?{t:'⚡ '+ev.abil.map(a=>(E.ABIL_BY[a.id]||{label:a.id}).label.toUpperCase()+' · '+a.who.split(' ').slice(-1)[0]).join('  ⚡ '),c:'#ffd23f'}:null;
+  const abL=ev.abil&&ev.abil.length?{t:'⚡ '+ev.abil.map(a=>a.sig?'★ '+a.who.split(' ').slice(-1)[0].toUpperCase()+"'S "+(SIGN[a.id]||(E.ABIL_BY[a.id]||{label:a.id}).label).toUpperCase()+' · SIGNATURE MOMENT':(E.ABIL_BY[a.id]||{label:a.id}).label.toUpperCase()+' · '+a.who.split(' ').slice(-1)[0]).join('  ⚡ '),c:ev.abil.some(a=>a.sig)?'#ff9a1f':'#ffd23f'}:null;
   const cdL=ev.card?{t:`${V&&V.drill?'LOOK':'CARD'}: ${E.CARDS[ev.card].label.toUpperCase()} ${ev.cardStop?(V&&V.drill?'✓ HELD':'✓ STOP'):'✗ BEATEN'}`,c:ev.cardStop?'#5cf28a':'#ff5a5a'}:null,readL=cdL||abL;
   const rushN=ev.rush||4,blitzers=sh==='blitz'?(rushN>=6?['LB1','LB0']:['LB1']):[],dlIds=['DL0','DL1','DL2','DL3'],olIds=['OL0','OL1','OL2','OL3','OL4'],pair={DL0:'OL0',DL1:'OL1',DL2:'OL3',DL3:'OL4'};
   // who flashed an ability on this snap
@@ -1736,10 +1742,13 @@ function askFG(ev){
     const f=now=>{if(ph===0){const u=((now-t0)/1000/1.1)%2;p=u<1?u:2-u;$('#fgPb').style.width=pc(p)}
       else if(ph===1){a=Math.sin((now-t1)/1000*2*Math.PI/ev.period);$('#fgAb').style.left=pc((a+1)/2)}
       if(ph<2)requestAnimationFrame(f)};requestAnimationFrame(f);
-    const tap=()=>{Snd.tap();if(ph===0){ph=1;t1=performance.now();const over=p>ev.need+ev.sweet;$('#fgPb').classList.add(p>=ev.need?'ok':'no');if(over)$('#fgG').setAttribute('style',gl(ev.gw*.7));
+    const tap=ts=>{if(ph===0){const u=((ts-t0)/1000/1.1)%2;p=u<1?u:2-u;$('#fgPb').style.width=pc(p);ph=1;t1=ts;Snd.tap();const over=p>ev.need+ev.sweet;$('#fgPb').classList.add(p>=ev.need?'ok':'no');if(over)$('#fgG').setAttribute('style',gl(ev.gw*.7));
         $('#fgH').textContent=p<ev.need?'Short of the line: this one won’t get there.':over?'Over-hit: the green zone narrows.':'Clean strike. Now stop the needle in the green.';$('#fgTap').textContent='KICK IT';return}
-      if(ph===1){ph=2;$('#fgTap').disabled=true;setTimeout(()=>{$('#prompt').onclick=null;$('#prompt').classList.remove('on');res({p:+p.toFixed(3),a:+a.toFixed(3)})},350)}};
-    $('#fgTap').onclick=e=>{e.stopPropagation();tap()};$('#prompt').onclick=()=>{if(ph<2)tap()}})}
+      if(ph===1){a=Math.sin((ts-t1)/1000*2*Math.PI/ev.period);$('#fgAb').style.left=pc((a+1)/2);ph=2;Snd.tap();$('#fgTap').disabled=true;setTimeout(()=>{$('#prompt').onpointerdown=null;$('#prompt').onclick=null;$('#prompt').classList.remove('on');res({p:+p.toFixed(3),a:+a.toFixed(3)})},350)}};
+    // respond on touch-down and read the meters at the tap's own timestamp (not the last drawn frame, not after release)
+    let pd=-1e9;const hit=e=>{e.preventDefault();e.stopPropagation();if(ph>=2)return;const n=performance.now();let ts=e.timeStamp;if(!(ts>0)||ts>1e11||ts>n)ts=n;pd=n;tap(Math.max(ts,ph===1?t1:t0))};
+    const clk=e=>{e.stopPropagation();if(ph<2&&performance.now()-pd>700)tap(performance.now())}; // a click with no touch-down before it (keyboard, scripted)
+    $('#fgTap').onpointerdown=hit;$('#prompt').onpointerdown=hit;$('#fgTap').onclick=clk;$('#prompt').onclick=clk})}
 function askCoach(ev){
   if(V.auto)return Promise.resolve(null);V.skip=false;setG(ev.g);V.hud=null;V.metric=null;V.ticker='';if(ev.st){const st=ev.st;V.los=st.yl;V.down=st.down;V.togo=st.togo;V.pose=form(st.yl);V.camT=st.yl-5}
   const st=ev.st,lead=ev.lead!=null?ev.lead:V.score[0]-V.score[1];
@@ -1771,9 +1780,9 @@ const STAFF={oc:{airraid:['Air Raid','pass-first, more deep shots; +1 route and 
   dc:{blitz:['Blitz Happy','+1 pass rush'],hawk:['Ball Hawk','+1 coverage'],wall:['Run Stopper','+1 run D'],shark:['Card Shark','momentum builds 25% faster']},
   st:{bigleg:['Big Leg','+3% on field goals per ★'],onside:['Onside Wizard','+5% onside recovery per ★'],flip:['Field Flipper','+2 yds net on punts per ★']}};
 const STAR_COST=[0,4,8];
-const PLANS={auto:['Let the OC call it','He picks each week.'],balanced:['Balanced','+1 QB accuracy, route, RB burst, pass and run block · passes 58%'],air:['Air it out','+{b} route and speed (WRs), +{b} QB arm · passes 68%, more deep shots'],ground:['Ground & pound','+{b} RB burst and power, +{b} run block · passes 44%'],quick:['Quick game','+{b} pass block, +{b} QB accuracy · passes 62%, short and fast']};
+const PLANS={auto:['Let the OC call it','He picks each week.'],balanced:['Balanced','+{a} QB accuracy, route, RB burst, pass and run block · passes 58%'],air:['Air it out','+{b} route and speed (WRs), +{b} QB arm · passes 68%, more deep shots'],ground:['Ground & pound','+{b} RB burst and power, +{b} run block · passes 44%'],quick:['Quick game','+{b} pass block, +{b} QB accuracy · passes 62%, short and fast'],playaction:['Play-Action','+{c} RB burst, run block and QB arm · passes 52%, deep shots off the run fake',2],westcoast:['West Coast','+{c} QB accuracy, WR/TE route and YAC · passes 64%, short and quick',4],powerspread:['Power Spread','+{c} pass block, run block and RB power · passes 54%',5]};
 // plan strength: +2, +1 per Film Room level (max +4); Build H1 (no fit bonus: the matchup decides it on the field)
-const planB=f=>Math.min(5,2+GE.fx(f.fac).plan+GE.fofx(GE.foOf(f)).plan);const planTxt=(k,f)=>PLANS[k][1].replace(/\{b\}/g,planB(f));
+const planB=f=>Math.min(5,2+GE.fx(f.fac).plan+GE.fofx(GE.foOf(f)).plan);const planA=f=>GE.fx(f.fac).plan>=2?2:1,planC=f=>Math.max(1,planB(f)-1);const planTxt=(k,f)=>PLANS[k][1].replace(/\{b\}/g,planB(f)).replace(/\{a\}/g,planA(f)).replace(/\{c\}/g,planC(f));
 const PRACS={protect:['Pass protection','+1 O-line pass block'],routes:['Route running','+1 route for WR/TE'],security:['Ball security','+2 QB IQ, +2 RB hands'],defense:['Defense prep','+2 team D against their main threat'],rest:['Light week','no ratings; +2 chemistry']};
 const FN=['Mike','Bill','Sean','Andy','Kyle','Dan','Pete','Ron','Jim','Matt','Todd','Gus','Hue','Wade','Vic','Lou'],LN=['Reid','Shanahan','Payton','Carroll','Fangio','Ryan','Phillips','Zimmer','Turner','Holmgren','Martz','Coryell','Gibbs','Dungy','Kiffin','Lebeau'];
 // ---------- real defensive coordinators (coaches.json, Build G) ----------
@@ -1850,7 +1859,10 @@ function frApply(r,my,o){const f=frOf(r),plan=planFor(r,o),fit=planFit(r,o)[plan
   const pb=X.prac;add(['RB'],['power','burst'],X.rbP);add(['OL'],['rb'],X.olR);add(['OL'],['pb'],X.olP);
   if(f.prac==='protect')add(['OL'],['pb'],1+pb);if(f.prac==='routes')add(['WR1','WR2','TE','FLEX'],['route'],1+pb);if(f.prac==='security'){add(['QB'],['iq'],2+pb);add(['RB'],['hands'],2+pb)}
   const pb2=planB(f);opts.schemer=s&&s.oc&&s.oc.trait==='schemer'?s.oc.stars:0;opts.playbook=PK().playbook||0;
-  if(plan==='balanced'){add(['QB'],['acc'],1);add(['WR1','WR2','TE','FLEX'],['route'],1);add(['RB'],['burst'],1);add(['OL'],['pb','rb'],1)}
+  if(plan==='balanced'){const ba=planA(f);add(['QB'],['acc'],ba);add(['WR1','WR2','TE','FLEX'],['route'],ba);add(['RB'],['burst'],ba);add(['OL'],['pb','rb'],ba)}
+  if(plan==='playaction'){const c=planC(f);opts.myPass=.52;opts.myDeep=.15;add(['RB'],['burst'],c);add(['OL'],['rb'],c);add(['QB'],['arm'],c)}
+  if(plan==='westcoast'){const c=planC(f);opts.myPass=.64;opts.myDeep=.08;add(['QB'],['acc'],c);add(['WR1','WR2','TE','FLEX'],['route','yac'],c)}
+  if(plan==='powerspread'){const c=planC(f);opts.myPass=.54;add(['OL'],['pb','rb'],c);add(['RB'],['power'],c)}
   if(plan==='air'){opts.myPass=.68;opts.myDeep=.17;add(['WR1','WR2','FLEX'],['route','speed'],pb2);add(['QB'],['arm'],pb2)}
   if(plan==='ground'){opts.myPass=.44;add(['RB'],['burst','power'],pb2);add(['OL'],['rb'],pb2)}
   if(plan==='quick'){opts.myPass=.62;opts.myDeep=.07;add(['OL'],['pb'],pb2);add(['QB'],['acc'],pb2)}
@@ -1886,8 +1898,8 @@ function frPanel(r){const f=frOf(r);if(r.phase==='done')return'';const o=r.phase
   return`<div class="glass frp"><div class="sec" style="margin:0"><span class="d">FRANCHISE</span><span class="c d ye" style="font-size:20px">$${f.budget}M</span></div>
     ${f.ready<100?(()=>{const rp=E.readyPen(f.ready);return`<div style="margin:6px 0 8px"><div class="k">READINESS ${f.ready} · ${rp.off||rp.def?`−${rp.off} OFFENSE, −${rp.def} DEFENSE`:'game-ready'}</div>${barH(f.ready,'var(--gr)')}<p class="mu sm" style="margin:4px 0 0">A new franchise starts rusty. Every game, practice and Training Complex level earns it back.</p></div>`})():''}<div class="frg"><div><div class="k">CHEMISTRY ${f.chem}</div>${barH(f.chem,'var(--cy)')}</div><div><div class="k">HYPE ${f.hype}</div>${barH(f.hype,'var(--or)')}</div></div>
     ${o?`<p class="li sm" style="margin:8px 0 0">Plan vs ${esc(o.short)}: <b>${PLANS[p][0]}</b> · Practice: <b>${PRACS[f.prac][0]}</b></p>`:''}
-    <div class="hb" style="margin-top:10px"><button class="btn ghost" id="frPlan">GAME PLAN</button><button class="btn ghost" id="frFac">FACILITIES</button><button class="btn ghost" id="frStaff">STAFF</button><button class="btn ghost" id="frFO">FRONT OFFICE</button></div></div>`}
-function frWire(r){const b=id=>$(id);if(b('#frHire'))b('#frHire').onclick=()=>hireModal(r);if(b('#frPlan'))b('#frPlan').onclick=()=>planModal(r);if(b('#frFac'))b('#frFac').onclick=()=>facModal(r);if(b('#frStaff'))b('#frStaff').onclick=()=>staffModal(r);if(b('#frFO'))b('#frFO').onclick=()=>{Snd.tap();foModal(r)}}
+    <div class="hb" style="margin-top:10px"><button class="btn ghost" id="frFac">FACILITIES</button><button class="btn ghost" id="frStaff">STAFF</button><button class="btn ghost" id="frFO">FRONT OFFICE</button></div></div>`}
+function frWire(r){const b=id=>$(id);if(b('#frHire'))b('#frHire').onclick=()=>hireModal(r);if(b('#frFac'))b('#frFac').onclick=()=>facModal(r);if(b('#frStaff'))b('#frStaff').onclick=()=>staffModal(r);if(b('#frFO'))b('#frFO').onclick=()=>{Snd.tap();foModal(r)}}
 const staffOpen=r=>!r.res.length&&r.phase!=='po';
 const staffCost=s=>s?['oc','dc','st'].reduce((a,k)=>a+STAR_COST[s[k].stars-1],0):0;
 function hireModal(r){const f=frOf(r),C=staffCands(r),pick=f.pick||(f.pick={oc:0,dc:0,st:0}),RL={oc:'OFFENSIVE COORDINATOR',dc:'DEFENSIVE COORDINATOR',st:'SPECIAL TEAMS'},base=f.budget+staffCost(f.staff),re=!!f.staff;
@@ -1913,7 +1925,7 @@ function planModal(r,go){const f=frOf(r),po=r.phase==='po',ref=po?r.po.opp:r.sch
   const draw=()=>{modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">${go?'PREGAME':'SCOUTING REPORT'}</span><span class="c mu sm">${esc(o.name)} · ${o.record}</span></div>
   <div class="m3" style="margin:0"><div><div class="d ${lg(d.rush)}">${d.rush}</div><div class="c">PASS RUSH</div></div><div><div class="d ${lg(d.cov)}">${d.cov}</div><div class="c">COVERAGE</div></div><div><div class="d ${lg(d.rund)}">${d.rund}</div><div class="c">RUN D</div></div></div>
   <p class="li sm" style="margin:2px 0">Their offense: ${o.offRating} rating, passes ${Math.round(o.passRate*100)}% of the time, ${o.deep>=.14?'likes the deep ball':'mostly underneath'}.${star?` Watch ${esc(star.name)} (${star.pos}, ${star.ovr}).`:''} League average is 70.${GE.fofx(GE.foOf(f)).scout?(()=>{const u=[['pass rush',d.rush],['coverage',d.cov],['run D',d.rund]].sort((a,b)=>a[1]-b[1])[0];return` <b class="cy">Analytics: their weakest unit is ${u[0]} (${u[1]}).</b>`})():''}</p>
-  <div class="k">GAME PLAN</div><div class="g3">${Object.keys(PLANS).filter(k=>k!=='auto').map(k=>`<button class="opt ${(f.plan==='auto'?'balanced':f.plan)===k?'on':''}" data-p="${k}"><b>${PLANS[k][0]}</b><span>${planTxt(k,f)}</span></button>`).join('')}</div>
+  <div class="k">GAME PLAN</div><div class="g3">${Object.keys(PLANS).filter(k=>k!=='auto').map(k=>{const lk=PLANS[k][2]&&f.fac.film<PLANS[k][2];return lk?`<button class="opt" disabled style="opacity:.55"><b>🔒 ${PLANS[k][0]}</b><span>Unlocks at Film Room LV ${PLANS[k][2]} · ${planTxt(k,f)}</span></button>`:`<button class="opt ${(f.plan==='auto'?'balanced':f.plan)===k?'on':''}" data-p="${k}"><b>${PLANS[k][0]}</b><span>${planTxt(k,f)}</span></button>`}).join('')}</div>
   <div class="k">PRACTICE FOCUS</div><div class="g3">${Object.keys(PRACS).map(k=>`<button class="opt ${f.prac===k?'on':''}" data-q="${k}"><b>${PRACS[k][0]}</b><span>${PRACS[k][1]}${GE.fx(f.fac).prac&&k!=='rest'&&k!=='defense'?' (+1 facility)':''}</span></button>`).join('')}</div>
   <p class="mu sm" style="margin:0">Your plan and practice carry over week to week, sims included, until you change them.</p><button class="btn pri" id="cmX">${go?'KICK OFF':'Set it'}</button>`);
   $$('#mbox [data-p]').forEach(x=>x.onclick=()=>{Snd.tap();f.plan=x.dataset.p;save();draw()});$$('#mbox [data-q]').forEach(x=>x.onclick=()=>{Snd.tap();f.prac=x.dataset.q;save();draw()});$('#cmX').onclick=()=>{closeModal();go?go():hub()}};draw()}

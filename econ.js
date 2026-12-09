@@ -9,7 +9,7 @@
     train: { n: 'Training Complex', xf: 'fuel', off: [0, 0, 0, 0, 1, 1], prac: [0, 0, 1, 1, 1, 1], ready: [0, 1, 1, 2, 2, 2],
       lv: ['Readiness +1 a week', '+1 to practice gains', 'Readiness +2 a week', '+1 to your whole offense', 'Unlocks its X-Factor'] },
     film: { n: 'Film Room', xf: 'tells', plan: [0, 1, 1, 2, 3, 3],
-      lv: ['Game plans +1', 'Scouting shows their top playmaker', 'Game plans +2', 'Game plans +3', 'Unlocks its X-Factor'] },
+      lv: ['Game plans +1', 'Scouting shows their top playmaker; unlocks the Play-Action plan', 'Game plans +2; Balanced grows to +2', 'Game plans +3; unlocks the West Coast plan', 'Unlocks its X-Factor and the Power Spread plan'] },
     def: { n: 'Defensive Facility', xf: 'bend', d: [[0, 0, 0], [0, 1, 0], [1, 1, 1], [1, 2, 1], [2, 2, 1], [2, 2, 2]], // rush, cov, rund
       lv: ['+1 coverage', '+1 team D', '+1 more coverage', '+1 more pass rush', '+2 team D'] },
     fans: { n: 'Fan Experience', xf: 'pit', hype: [0, 10, 20, 30, 40, 50], winCash: [0, 1, 1, 2, 2, 3],
@@ -99,7 +99,7 @@
     return { ocCall: t.oc.calls + (a >= 1 ? 1 : 0), trickPlus: t.oc.tricks, dcWide: t.dc.calls >= 1, dcStrong: t.dc.calls >= 2, dcTwo: t.dc.calls >= 3,
       dcCost: 50 - 5 * t.dc.cost, stRange: 2 * t.st.range, kickAdj: 0.02 * t.st.acc, plan: a >= 2 ? 1 : 0, scout: a >= 1, rate: a >= 2, tips: a >= 3,
       pos: POS_IDS.reduce((o, k) => { const c = fo.pos[k]; o[k] = c ? posBonus(c.lv, c.stars) : 0; return o; }, {}) }; }
-  const BUILD = 'h12';
+  const BUILD = 'h13';
   const E = { BUILD, MAX, COST, FAC, FAC_IDS, XF, XF_SLOTS, blank, migrate, nextCost, unlocked, fx, gameCash, SPONSOR, sponsorCash, GOAL_CASH, hypeAfter, TREE, TREE_COST, POS, POS_IDS, POS_COST, posHire, posBonus, AN, MKT, BOOSTS, foBlank, foOf, treeNext, boostsOpen, fofx };
   if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.GridEcon = E;
 })(typeof window !== 'undefined' ? window : globalThis);
