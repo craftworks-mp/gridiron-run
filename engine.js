@@ -307,18 +307,27 @@
       const XF = new Set(opts.xf || []), mom0 = XF.has('show') && opts.marquee ? 50 : XF.has('fresh') ? 25 : 0; g.mom = Math.max(mom0, opts.momStart || 0); // momStart: Tunnel speech boost (E2b)
       const bumpRo = (ro, b) => { const o = {}; for (const k in ro) { const p = ro[k]; if (!p) { o[k] = p; continue; } const c = Object.assign({}, p); ['acc', 'arm', 'iq', 'mob', 'burst', 'power', 'hands', 'route', 'speed', 'yac', 'pb', 'rb'].forEach(x => { if (typeof c[x] === 'number') c[x] = clamp(c[x] + b, 30, 99); }); o[k] = c; } return o; };
       g.wind = Math.round((HR() * 2 - 1) * 14); const fgR = fgRange(opts);
-      function* kickFG(mine, dist, pK, pK0, clutch) { if (mine && !auto) { const M = fgMeter(dist, fgR, pK0, g.wind, clutch && XF.has('ice')); const a = yield Object.assign({ kind: 'fgMeter', dist, g: snap(g) }, M); if (a && typeof a.p === 'number') return meterOk(M, a); } return R() < pK; }
+      const kR = !opts.sheet ? fgR : opts.sheet.kick === 'safe' ? fgR - 6 : opts.sheet.kick === 'long' ? fgR + 4 : fgR;
+      // Call Sheet (12/09): presets replace the in-game prompts (live and sims); only halftime stays live, plus the FG meter on a late tying/winning kick
+      const SH = opts.sheet ? Object.assign({ trick: ['none', 'none'], dcall: ['none', 'none'], fourth: 'odds', two: 'chart', mom: 'both', kick: 'range' }, opts.sheet) : null;
+      const bigKick = () => g.q >= 4 && g.clock <= 120 && g.me - g.them <= 0 && g.me - g.them >= -3;
+      function* kickFG(mine, dist, pK, pK0, clutch) { if (mine && !auto && (!SH || bigKick())) { const M = fgMeter(dist, fgR, pK0, g.wind, clutch && XF.has('ice')); const a = yield Object.assign({ kind: 'fgMeter', dist, g: snap(g) }, M); if (a && typeof a.p === 'number') return meterOk(M, a); } return R() < pK; }
       const momG = opts.momGain || 1; const addMom = x => { g.mom = clamp(g.mom + (x > 0 ? x * momG : x), 0, 100); };
       let myDefH = myDef;
       let half2Receive = g.poss === 'me' ? 'them' : 'me', yl = 25;
       const lead = mine => mine ? g.me - g.them : g.them - g.me;
-      function* coach(type, options, def, extra) { if (auto) return def; g.impact.calls++; const a = yield Object.assign({ kind: 'coach', type, options, def, g: snap(g) }, extra || {}); return a || def; }
+      function* coach(type, options, def, extra) { if (SH && type !== 'halftime') return sheetAns(type, options, def, extra); if (auto) return def; g.impact.calls++; const a = yield Object.assign({ kind: 'coach', type, options, def, g: snap(g) }, extra || {}); return a || def; }
+      function sheetAns(type, options, def, x) { const ids = options.map(o => o.id), hN = g.q <= 2 ? 0 : 1;
+        if (type === 'momentum') { const m = SH.mom; if (m === 'off') return 'save'; if (m === 'hot') return x && x.mine ? 'hot' : 'save'; if (m === 'stand') return x && x.mine ? 'save' : 'stand'; return def; }
+        if (type === 'trick') return ids.includes(SH.trick[hN]) ? SH.trick[hN] : 'none';
+        if (type === 'dcall') return ids.includes(SH.dcall[hN]) ? SH.dcall[hN] : 'none';
+        return def; }
       yield { kind: 'hand', hand: hand.slice() };
       while (true) {
         if (g.clock <= 0) {
           if (g.q === 2) { g.q = 3; g.clock = 900; g.poss = half2Receive; yl = 25; g.mom = Math.max(g.mom, mom0); yield { kind: 'quarter', q: 3, g: snap(g) };
             const sp = g.split, ai = g.me >= g.them ? (sp.them.r > sp.them.p * 0.8 ? 'box' : 'cover') : (sp.me.r >= sp.me.p * 0.6 ? 'pound' : 'air');
-            const h = yield* coach('halftime', HALF.map(x => ({ id: x[0], label: x[1], sub: x[2] })), ai, { info: `Their offense: ${sp.them.p} pass, ${sp.them.r} rush yds · Yours: ${sp.me.p} pass, ${sp.me.r} rush yds` });
+            const h = opts.noHalf ? null : yield* coach('halftime', HALF.map(x => ({ id: x[0], label: x[1], sub: x[2] })), ai, { info: `Their offense: ${sp.them.p} pass, ${sp.them.r} rush yds · Yours: ${sp.me.p} pass, ${sp.me.r} rush yds` });
             g.impact.half = h; const ad = (p, ks, b) => { const c = Object.assign({}, p); ks.forEach(k => { if (typeof c[k] === 'number') c[k] = clamp(c[k] + b, 30, 99); }); return c; };
             const mr = Object.assign({}, myRoster); myDefH = Object.assign({}, myDefH);
             if (h === 'air') { ['WR1', 'WR2', 'TE', 'FLEX'].forEach(k => mr[k] = ad(mr[k], ['route', 'speed'], 3)); mr.QB = ad(mr.QB, ['arm'], 2); opts.myPass = (opts.myPass || 0.58) + 0.08; opts.myDeep = (opts.myDeep || 0.12) + 0.04; }
@@ -353,13 +362,13 @@
         }
         let dOn = null; let def = mine ? opp.def : myDefH; if (momUse === 'stand') def = { rush: def.rush + 6, cov: def.cov + 6, rund: def.rund + 6 };
         const halfN = g.q <= 2 ? 1 : 2, T = Math.min(3, trickTier(opts.schemer, opts.playbook) + (opts.trickPlus || 0)), cost = TCOST[T]; g.trk = g.trk || {}; let trickNext = null, trickAdj = 0, trickLast = false; const dr = { runs: 0, outs: 0 };
-        if (mine && !auto && !momUse && !g.armed && g.mom >= cost && (g.trk[halfN] || 0) < TCAP[T]) {
+        if (mine && (!auto || SH) && !momUse && !g.armed && g.mom >= cost && (g.trk[halfN] || 0) < TCAP[T]) {
           let u = 'none';
-          if (!auto) { const tm = trickMenu(off, def, opts.schemer, T); u = yield* coach('trick', tm.concat([{ id: 'none', label: 'Not now', sub: 'keep the meter for later' }]), 'none', { st: Object.assign({}, st), mom: g.mom, cost }); }
+          if (!auto || SH) { const tm = trickMenu(off, def, opts.schemer, T); u = yield* coach('trick', tm.concat([{ id: 'none', label: 'Not now', sub: 'keep the meter for later' }]), 'none', { st: Object.assign({}, st), mom: g.mom, cost }); }
           if (TRICKS[u]) { g.armed = u; g.mom -= cost; g.trk[halfN] = (g.trk[halfN] || 0) + 1; g.impact.tricks = (g.impact.tricks || 0) + 1; if (!auto) yield { kind: 'trickArm', id: u, g: snap(g) }; }
         }
         const dCost = opts.dcCost || DCOST;
-        if (!mine && !auto && !momUse && !g.darmed && g.mom >= dCost && ((g.dtk && g.dtk[halfN]) || 0) < (opts.dcTwo ? 2 : 1)) {
+        if (!mine && (!auto || SH) && !momUse && !g.darmed && g.mom >= dCost && ((g.dtk && g.dtk[halfN]) || 0) < (opts.dcTwo ? 2 : 1)) {
           const w = (dcWide(opts.dcStars) || !!opts.dcWide), own = opts.dcOwn || [], pk = k => !!opts.dcStrong || dcallPack(k, own);
           const o = Object.keys(DCALLS).map(k => ({ id: k, label: DCALLS[k].label + (pk(k) ? ' ★' : ''), sub: DCALLS[k].tag + ' · ' + dcallWinTxt(k, w) + (pk(k) ? ' · stronger version' : '') }));
           const u = yield* coach('dcall', o.concat([{ id: 'none', label: 'Not now', sub: 'keep the meter for later' }]), 'none', { mom: g.mom, cost: dCost });
@@ -368,7 +377,7 @@
         while (!result) {
           st.q = g.q; st.clock = g.clock; st.lead = lead(mine);
           let forced = null;
-          if (mine && !auto && st.down < 4 && g.clock <= 20 && 100 - st.yl + 17 <= fgR && (g.q === 2 || (g.q >= 4 && st.lead <= 0 && st.lead >= -3))) {
+          if (mine && (!auto || SH) && st.down < 4 && g.clock <= 20 && 100 - st.yl + 17 <= kR && (g.q === 2 || (g.q >= 4 && st.lead <= 0 && st.lead >= -3))) {
             const d = 100 - st.yl + 17, p0 = clamp(kickP(d) + (opts.kickAdj || 0), 0.3, 0.995);
             const u = yield* coach('fglate', [{ id: 'kick', label: `Kick the ${d}-yd field goal`, sub: `timing meter · ~${Math.round(p0 * 100)}% for a clean kick`, odds: p0 }, { id: 'play', label: 'Run one more play', sub: `${g.clock}s left · the clock may run out` }], 'kick', { st: Object.assign({}, st) });
             if (u === 'kick') { const ok = yield* kickFG(true, d, p0, p0, g.q >= 4); g.clock -= 5; result = ok ? 'FG' : 'missed FG'; if (ok) g.me += 3; yield { kind: 'kick', mine, dist: d, ok, g: snap(g) }; break; }
@@ -377,7 +386,10 @@
             const clutch = st.q >= 4 && Math.abs(st.lead) <= 3, fgDist = 100 - st.yl + 17, pK0 = clamp(kickP(fgDist) + (mine ? (opts.kickAdj || 0) : 0), 0.3, 0.995), pK = clamp(pK0 + (mine && XF.has('ice') && clutch ? 0.08 : 0), 0.3, 0.995), late4 = st.q >= 4 && st.lead < 0 && g.clock < 300;
             const aiGo = (st.togo <= 1 && st.yl > 45) || late4 || (st.togo <= 3 && st.yl >= 60 && st.yl < 70);
             let dec = aiGo ? 'go' : fgDist <= (mine && !auto ? Math.min(56, fgR) : 56) ? 'fg' : 'punt';
-            if (mine && !auto && (late4 || (st.yl >= 40 && st.togo <= 2) || (st.yl >= 55 && st.togo <= 5) || (st.yl >= 60 && fgDist <= 60))) {
+            if (mine && SH) { const inR = fgDist <= kR, sty = SH.fourth;
+              const go = sty === 'safe' ? late4 || (st.togo <= 1 && st.yl >= 60 && !inR) : sty === 'aggr' ? late4 || (st.togo <= 2 && st.yl >= 40) || (st.togo <= 4 && st.yl >= 55) || (st.togo <= 6 && st.yl >= 62 && !inR) : aiGo;
+              dec = go ? 'go' : inR ? 'fg' : 'punt'; if (go) forced = bestGo(offC, def, st).call; }
+            else if (mine && !auto && (late4 || (st.yl >= 40 && st.togo <= 2) || (st.yl >= 55 && st.togo <= 5) || (st.yl >= 60 && fgDist <= 60))) {
               const bg = bestGo(offC, def, st); const net = Math.round(clamp(100 - st.yl - 10, 20, 40));
               const o = [{ id: 'go', label: 'Go for it', sub: `${Math.round(bg.p * 100)}% to convert · ${bg.call === 'run_in' ? 'inside run' : 'quick pass'}`, odds: bg.p }];
               if (fgDist <= fgR) o.push({ id: 'fg', label: `${fgDist}-yd field goal`, sub: `timing meter · ~${Math.round(pK * 100)}% for a clean kick · +3`, odds: pK });
@@ -427,8 +439,9 @@
             if (!g.ot) {
               const la = lead(mine); let pat = st.q >= 4 && g.clock < 720 && [-2, -5, -10, 1, 5].includes(la) ? 'two' : 'kick';
               const two = { down: 4, togo: 2, yl: 98, q: st.q, clock: g.clock };
-              if (mine && !auto && st.q >= 3) { const bg = bestGo(offC, def, two); pat = yield* coach('pat', [{ id: 'kick', label: 'Kick the PAT', sub: '94% good · +1', odds: 0.94 }, { id: 'two', label: 'Go for 2', sub: `${Math.round(bg.p * 100)}% · +2 · ${bg.call === 'run_in' ? 'inside run' : 'quick pass'}`, odds: bg.p }], pat, { lead: la }); }
-              let ok; if (pat === 'kick') ok = R() < 0.94; else { const e2 = resolvePlay(R, mine && !auto ? offC : off, def, two, R() < 0.45 ? 'run_in' : 'short', {}); ok = !(e2.result === 'int' || e2.fumble) && e2.yards >= 2; }
+              if (mine && SH) pat = SH.two === 'never' ? 'kick' : SH.two === 'always' ? 'two' : pat;
+              else if (mine && !auto && st.q >= 3) { const bg = bestGo(offC, def, two); pat = yield* coach('pat', [{ id: 'kick', label: 'Kick the PAT', sub: '94% good · +1', odds: 0.94 }, { id: 'two', label: 'Go for 2', sub: `${Math.round(bg.p * 100)}% · +2 · ${bg.call === 'run_in' ? 'inside run' : 'quick pass'}`, odds: bg.p }], pat, { lead: la }); }
+              let ok; if (pat === 'kick') ok = R() < 0.94; else { const e2 = resolvePlay(R, mine && (!auto || SH) ? offC : off, def, two, R() < 0.45 ? 'run_in' : 'short', {}); ok = !(e2.result === 'int' || e2.fumble) && e2.yards >= 2; }
               if (ok) { const pts = pat === 'kick' ? 1 : 2; mine ? g.me += pts : g.them += pts; }
               yield { kind: 'pat', mine, pat, ok, g: snap(g) };
             }
@@ -441,7 +454,7 @@
           if (g.clock <= 0 && (g.q === 2 || g.q >= 4)) { result = 'clock'; break; }
           if (g.clock <= 0) { g.q++; g.clock = 900; if (g.q === 3) { result = 'half'; break; } }
         }
-        if (!mine && (result === 'punt' || result === 'downs')) addMom(10);
+        if (!mine && (result === 'punt' || result === 'downs')) addMom(10); if (mine && result === 'downs') addMom(-15); // Call Sheet: a failed 4th-down try costs momentum like a turnover
         if (momUse && (mine ? result === 'TD' : result !== 'TD')) g.impact.momWon++;
         if (result === 'FG' || result === 'missed FG') { if (result === 'missed FG') yl = clamp(100 - st.yl - 7, 20, 80); else yl = 25; g.poss = mine ? 'them' : 'me'; }
         if (result === 'safety') g.poss = mine ? 'them' : 'me';
@@ -644,6 +657,6 @@
 
     return { DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
-  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h13';
+  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h14';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
 })(typeof window !== 'undefined' ? window : globalThis);
