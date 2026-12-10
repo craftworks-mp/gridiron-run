@@ -145,13 +145,13 @@ try:
             pg.click('#stCh'); shot(pg, 'staff-change'); pg.click('#hireGo')
         games = 0
         if not A.no_live:
-            pg.click('#play'); pg.wait_for_timeout(400); shot(pg, 'pregame'); pg.click('[data-cs="trick:0"][data-v="flea"]'); pg.click('[data-cs="fourth"][data-v="aggr"]'); pg.wait_for_timeout(250); pg.eval_on_selector('.csw', 'e=>e.scrollIntoView({block:"center"})'); pg.wait_for_timeout(150); shot(pg, 'pregame-callsheet'); pg.click('#cmX'); t0 = time.time(); mid = False; tricks = []; seen = set()
+            pg.click('#play'); pg.wait_for_timeout(400); shot(pg, 'pregame'); pg.click('#mbox [data-t="def"]'); pg.wait_for_selector('#mbox .pgBars'); pg.click('#mbox [data-sc="double"] >> nth=0'); pg.wait_for_timeout(200); shot(pg, 'pregame-defense'); pg.click('#mbox [data-t="sheet"]'); pg.click('[data-cs="trick:0"][data-v="flea"]'); pg.click('[data-cs="fourth"][data-v="aggr"]'); pg.wait_for_timeout(250); pg.eval_on_selector('.csw', 'e=>e.scrollIntoView({block:"center"})'); pg.wait_for_timeout(150); shot(pg, 'pregame-callsheet'); pg.click('#cmX'); t0 = time.time(); mid = False; tricks = []; seen = set()
             while time.time() - t0 < 300:
                 if ex(pg, "$('#fin').classList.contains('on')"): break
                 if ex(pg, "$('#prompt').classList.contains('on')"):
                     trick = ex(pg, "$('#prompt').textContent.includes('TRICK PLAY')")
                     if trick and not tricks: shot(pg, 'trick-prompt')
-                    for key, nm in (('DEFENSIVE CALL', 'dcall-prompt'), ('FIELD GOAL ·', 'fg-meter')):
+                    for key, nm in (('COIN TOSS', 'coin-toss'), ('DEFENSIVE CALL', 'dcall-prompt'), ('FIELD GOAL ·', 'fg-meter')):
                         if nm not in seen and ex(pg, "$('#prompt').textContent.includes(%r)" % key): seen.add(nm); pg.wait_for_timeout(500); shot(pg, nm)
                     ev(pg, "const b=[...$$('#prompt button')].find(x=>!x.disabled);b&&b.click()")
                     if trick and not tricks:
