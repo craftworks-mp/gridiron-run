@@ -291,7 +291,8 @@ p{margin:0}
 .tape{display:grid;grid-template-columns:24px minmax(0,1fr) 98px minmax(0,1fr) 24px;gap:6px;align-items:center;font:700 14px BC}
 .tape .lab{text-align:center;color:var(--li);font-size:12px;line-height:1.1}
 .tape .bar i{transition:width .8s cubic-bezier(.2,.8,.2,1)}
-.m3{display:flex;justify-content:space-around;margin-top:12px;text-align:center}.m3 .d{font-size:22px}.m3 .c{font-size:11px;color:var(--mu)}
+/* 12/10: was .m3, which is also the Gold mastery class: it turned Gold cards into flex rows (blank card art, squeezed mastery box) */
+.trio{display:flex;justify-content:space-around;margin-top:12px;text-align:center}.trio .d{font-size:22px}.trio .c{font-size:11px;color:var(--mu)}
 .hb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px}
 .alert{padding:14px 16px;border-color:#ff7a1a88;background:linear-gradient(120deg,#2a1406f0,#0e1730f0 60%)}
 .ros{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
@@ -517,11 +518,11 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 <canvas id="fx" aria-hidden="true"></canvas>
 
 
-<script src="engine.js?v=h20"></script>
-<script src="meta.js?v=h20"></script>
-<script src="hooks.js?v=h20"></script>
-<script src="econ.js?v=h20"></script>
-<script src="rig.js?v=h20"></script>
+<script src="engine.js?v=h21"></script>
+<script src="meta.js?v=h21"></script>
+<script src="hooks.js?v=h21"></script>
+<script src="econ.js?v=h21"></script>
+<script src="rig.js?v=h21"></script>
 <script>
 {
 'use strict';
@@ -616,7 +617,7 @@ const primeOf=(po,o)=>po||o.offRating>=90||o.ts.w>=13;
 
 
 // ---------- loading ----------
-const BUILD='h20';
+const BUILD='h21';
 function buildMismatch(){return [window.GR_BUILD_ENGINE,window.GridMeta&&window.GridMeta.BUILD,window.GridHooks&&window.GridHooks.BUILD,window.GridEcon&&window.GridEcon.BUILD,window.RIG&&window.RIG.BUILD].some(b=>b!==BUILD)}
 async function freshReload(){let n=0;try{n=+sessionStorage.getItem('grFix')||0}catch(e){}if(n>=2)return false;try{sessionStorage.setItem('grFix',n+1)}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.reload();return true}
@@ -1358,7 +1359,7 @@ function hub(){
      <div class="bcR"><div class="k" style="color:#c9ced6">${ts.season} · ${o.record}</div><div class="d" style="font-size:${ts.city.length>10?24:30}px">${esc(ts.city)}</div><div class="c li" style="font-size:14px">OFF ${o.offRating} · DEF ${o.def.dfn}</div></div>
      <div class="d vs">VS</div></div>
     <div class="bcBot"><div class="k" style="text-align:center;margin-bottom:8px">TALE OF THE TAPE</div><div class="tape">${row(my.OL.pb,o.def.rush,'PASS BLOCK · RUSH')}${row(sepW,o.def.cov,'ROUTE · COVERAGE')}${row(my.OL.rb,o.def.rund,'RUN BLOCK · RUN D')}</div>
-     <div class="m3"><div><div class="d ${pk>=2.85?'gr':pk>=2.6?'ye':'rd'}">~${pk.toFixed(2)}s</div><div class="c">POCKET</div></div><div><div class="d ${edge>=0?'gr':'ye'}">${edge>=0?'+':''}${edge}</div><div class="c">ROUTE EDGE</div></div><div><div class="d ${ln>=1?'gr':ln>=.8?'ye':'rd'}">~${ln.toFixed(1)} yd</div><div class="c">RUN LANES</div></div></div><div class="c mu sm" style="text-align:center;margin-top:10px">${env.home?'HOME':'AWAY'} · ${esc(envTxt(env))}</div></div></div>
+     <div class="trio"><div><div class="d ${pk>=2.85?'gr':pk>=2.6?'ye':'rd'}">~${pk.toFixed(2)}s</div><div class="c">POCKET</div></div><div><div class="d ${edge>=0?'gr':'ye'}">${edge>=0?'+':''}${edge}</div><div class="c">ROUTE EDGE</div></div><div><div class="d ${ln>=1?'gr':ln>=.8?'ye':'rd'}">~${ln.toFixed(1)} yd</div><div class="c">RUN LANES</div></div></div><div class="c mu sm" style="text-align:center;margin-top:10px">${env.home?'HOME':'AWAY'} · ${esc(envTxt(env))}</div></div></div>
     ${mq||po2?`<p class="c mu sm" style="text-align:center;margin:12px 0 0">MARQUEE GAME · ~2-min broadcast: key drives live, the rest as look-ins</p><div class="hb" style="margin-top:8px"><button class="btn ghost" id="sim">⏩ SIM</button><button class="btn pri" id="play">KICK OFF</button></div>`:`<div class="hb" style="margin-top:12px"><button class="btn ghost" id="play">▶ WATCH</button><button class="btn pri" id="simTo">⏩ SIM ${stop-done>1?'WKS '+(done+1)+'-'+stop:'WK '+(done+1)}</button></div><p class="c mu sm" style="text-align:center;margin:8px 0 0">${MQ[stop]!=null?'Stops before the '+esc(MQ[stop])+' game, week '+(stop+1):stop===SB[secOf(n,done)+1]?'Stops at the end of the '+SECN[secOf(n,done)].toLowerCase():'Stops at the trade deadline'}</p>`}`;
   requestAnimationFrame(()=>requestAnimationFrame(()=>$$('#hNext .tape .bar i').forEach(i=>i.style.width=i.dataset.w+'%')));
   $('#play').onclick=()=>{Snd.tap();planModal(r,()=>{Snd.whistle();playGame(false)})};if($('#sim'))$('#sim').onclick=()=>{Snd.tap();playGame(true)};if($('#simTo'))$('#simTo').onclick=()=>simChunk(done,stop);
@@ -2024,7 +2025,7 @@ function sheetHtml(f){const sh=sheetOf(f),s=f.staff||{},sch=s.oc&&s.oc.trait==='
 function planModal(r,go){const f=frOf(r),po=r.phase==='po',ref=po?r.po.opp:r.sched[r.res.length];if(!ref)return;const o=oppOf(ref),fit=planFit(r,o),d=o.def,lg=v=>v>=76?'gr':v<=64?'rd':'';
   const star=f.fac.film>=2?Object.values(o.roster).filter(p=>p&&p.pos!=='OL').sort((a,b)=>b.ovr-a.ovr)[0]:null;
   const draw=()=>{modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">${go?'PREGAME':'SCOUTING REPORT'}</span><span class="c mu sm">${esc(o.name)} · ${o.record}</span></div>
-  <div class="m3" style="margin:0"><div><div class="d ${lg(d.rush)}">${d.rush}</div><div class="c">PASS RUSH</div></div><div><div class="d ${lg(d.cov)}">${d.cov}</div><div class="c">COVERAGE</div></div><div><div class="d ${lg(d.rund)}">${d.rund}</div><div class="c">RUN D</div></div></div>
+  <div class="trio" style="margin:0"><div><div class="d ${lg(d.rush)}">${d.rush}</div><div class="c">PASS RUSH</div></div><div><div class="d ${lg(d.cov)}">${d.cov}</div><div class="c">COVERAGE</div></div><div><div class="d ${lg(d.rund)}">${d.rund}</div><div class="c">RUN D</div></div></div>
   <p class="li sm" style="margin:2px 0">Their offense: ${o.offRating} rating, passes ${Math.round(o.passRate*100)}% of the time, ${o.deep>=.14?'likes the deep ball':'mostly underneath'}.${star?` Watch ${esc(star.name)} (${star.pos}, ${star.ovr}).`:''} League average is 70.${GE.fofx(GE.foOf(f)).scout?(()=>{const u=[['pass rush',d.rush],['coverage',d.cov],['run D',d.rund]].sort((a,b)=>a[1]-b[1])[0];return` <b class="cy">Analytics: their weakest unit is ${u[0]} (${u[1]}).</b>`})():''}</p>
   <div class="k">GAME PLAN</div><div class="g3">${Object.keys(PLANS).filter(k=>k!=='auto').map(k=>{const hl=k!=='balanced'&&GH.has(r.heat,'locked'),lk=hl||(PLANS[k][2]&&f.fac.film<PLANS[k][2]);return lk?`<button class="opt" disabled style="opacity:.55"><b>🔒 ${PLANS[k][0]}</b><span>${hl?'Locked playbook heat':'Unlocks at Film Room LV '+PLANS[k][2]} · ${planTxt(k,f)}</span></button>`:`<button class="opt ${(f.plan==='auto'?'balanced':f.plan)===k?'on':''}" data-p="${k}"><b>${PLANS[k][0]}</b><span>${planTxt(k,f)}</span></button>`}).join('')}</div>
   <div class="k">PRACTICE FOCUS</div><div class="g3">${Object.keys(PRACS).map(k=>`<button class="opt ${f.prac===k?'on':''}" data-q="${k}"><b>${PRACS[k][0]}</b><span>${PRACS[k][1]}${GE.fx(f.fac).prac&&k!=='rest'&&k!=='defense'?' (+1 facility)':''}</span></button>`).join('')}</div>
@@ -2051,7 +2052,7 @@ function sectionRecap(r,k){const b=secB(r.sched.length),L=r.res.slice(b[k],b[k+1
   const w=L.filter(x=>x.won).length,t=L.filter(x=>x.tie).length,pf=L.reduce((a,x)=>a+x.me,0),pa=L.reduce((a,x)=>a+x.them,0);
   return`<div class="glass alert recap"><span class="pill" style="background:var(--cy);color:#04121a">SECTION ${k+1} OF 4 · RECAP</span><div class="d" style="font-size:30px;margin-top:10px">${SECN[k]}</div>
     <div class="wls" style="margin:10px 0">${L.map(x=>`<b class="${x.won?'w':x.tie?'t':'l'}">${x.won?'W':x.tie?'T':'L'}</b>`).join('')}</div>
-    <div class="m3"><div><div class="d">${w}-${L.length-w-t}${t?'-'+t:''}</div><div class="c">RECORD</div></div><div><div class="d">${best}</div><div class="c">LONGEST STREAK</div></div><div><div class="d ${pf>=pa?'gr':'rd'}">${pf-pa>=0?'+':''}${pf-pa}</div><div class="c">POINT DIFF</div></div></div>
+    <div class="trio"><div><div class="d">${w}-${L.length-w-t}${t?'-'+t:''}</div><div class="c">RECORD</div></div><div><div class="d">${best}</div><div class="c">LONGEST STREAK</div></div><div><div class="d ${pf>=pa?'gr':'rd'}">${pf-pa>=0?'+':''}${pf-pa}</div><div class="c">POINT DIFF</div></div></div>
     <p class="li sm" style="margin:10px 0 12px">${big?`Biggest win: ${big.me}-${big.them} over ${esc(big.opp)}.`:'No wins in this stretch.'} Season so far ${recStr(r)}.</p><button class="btn pri" id="recapGo">${k<3?'ON TO THE '+SECN[k+1]:'TO THE PLAYOFF PICTURE'}</button></div>`}
 // one game with no screen: same seed and same bookkeeping as a watched game
 function simHeadless(){const r=SAVE.run,po=r.phase==='po',ref=po?r.po.opp:r.sched[r.res.length],opp=oppOf(ref),my=myRoster(),seed=po?r.seed+50000+r.po.round*7919:r.seed+(r.res.length+1)*7919;
