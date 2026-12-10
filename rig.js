@@ -27,7 +27,9 @@ const yawF = (f, t) => { const c = Math.cos(t), s = Math.sin(t); return { U: f.U
 function bodyOf(ht, wt) {
   const H = ht || 74, bmi = (wt || 215) * 703 / (H * H), g = Math.max(.85, Math.min(1.5, bmi / 26.5)), belly = Math.max(0, Math.min(1.4, (bmi - 30.5) / 6));
   const sw = .112 * H * (.88 + .12 * g);
-  return { H, g, belly, bmi, hipY: .53 * H, thigh: .245 * H, shin: .243 * H, ankleH: .042 * H, foot: .105 * H, torso: .29 * H, neck: .03 * H,
+  // real chest depth (front to back, inches) by weight: ~9.6 for a 195-lb WR, ~12.4 for a 315-lb OL; pads add ~1.4 in front and back
+  const chestD = (9.5 + 3 * Math.max(0, Math.min(1, ((wt || 215) - 190) / 130))) / 2, padD = chestD + 1.4;
+  return { H, g, belly, bmi, chestD, padD, hipY: .53 * H, thigh: .245 * H, shin: .243 * H, ankleH: .042 * H, foot: .105 * H, torso: .29 * H, neck: .03 * H,
     hw: .058 * H * (.86 + .14 * g), sw, padW: sw + 4.6 * (.9 + .1 * g), ua: .186 * H, fa: .15 * H,
     rT: [4.2 * g, 2.75 * (.8 + .2 * g)], rS: [2.95 * (.8 + .2 * g), 1.8], rUA: [2.6 * g, 2.0 * (.75 + .25 * g)], rFA: [2.45 * (.8 + .2 * g), 1.6 * (.85 + .15 * g)],
     rN: 2.7 * (.8 + .2 * g), hand: 1.7 };
@@ -296,11 +298,14 @@ function rig(x, px, py, s, o) {
     });
   }
 
-  // torso: barrel of cross-sections up the spine (hips, belly, chest, pads, collar)
-  const T = B.torso, gw = .72 + .28 * B.g + .32 * B.belly, gc = .8 + .2 * B.g, P = S.Pt;
-  const sec = [[0, .105 * B.H * gw, .072 * B.H * (1 + .3 * B.belly), 0], [.2, .097 * B.H * gw, .08 * B.H * (1 + .4 * B.belly), .015 * B.H * B.belly],
-    [.42, .097 * B.H * gw, .082 * B.H * (1 + .5 * B.belly), .03 * B.H * B.belly], [.66, .118 * B.H * gc, .084 * B.H, .01 * B.H * B.belly],
-    [.86, B.padW * .97, .098 * B.H, 0], [.98, B.padW * .9, .094 * B.H, 0], [1.06, B.padW * .58, .072 * B.H, 0], [1.1, .068 * B.H, .052 * B.H, 0]];
+  // torso (12/10 body proportions): layered, not one barrel. Pants over the hips to the belt; the jersey bloused a touch at the
+  // tuck, tapering up through a real-depth chest (B.chestD by weight) to the flat shoulder-pad shelf, which overhangs the delts
+  // (padW) and is only ~1.4 in thicker than the chest (B.padD); then a short drop to the collar.
+  const T = B.torso, gw = .72 + .28 * B.g + .32 * B.belly, gc = .8 + .2 * B.g, P = S.Pt, cD = B.chestD, bl = B.belly;
+  const sec = [[0, .1 * B.H * gw, .066 * B.H * (1 + .3 * bl), 0], [.2, .086 * B.H * gw, cD * .82 * (1 + .45 * bl), .012 * B.H * bl],
+    [.25, .09 * B.H * gw, cD * .86 * (1 + .45 * bl), .016 * B.H * bl], [.44, .094 * B.H * gw, cD * .92 * (1 + .4 * bl), .022 * B.H * bl],
+    [.64, .108 * B.H * gc, cD, .008 * B.H * bl], [.79, B.padW * .9, cD + .7, .3],
+    [.9, B.padW * .99, B.padD, .35], [.985, B.padW * .97, B.padD * .9, .2], [1.035, B.padW * .6, B.padD * .72, 0], [1.08, .064 * B.H, .048 * B.H, 0]];
   const cen = t => t <= .35 ? add(J.pel, mul(P.U, t * T)) : add(add(J.pel, mul(P.U, .35 * T)), mul(C.U, (t - .35) * T));
   const pb = pr(J.pel), pt = pr(J.top);
   let sd = [pt[0] - pb[0], pt[1] - pb[1]]; const sl = Math.hypot(sd[0], sd[1]); sd = sl > .01 ? [sd[0] / sl, sd[1] / sl] : [0, -1];
@@ -318,18 +323,21 @@ function rig(x, px, py, s, o) {
     x.fillStyle = g; x.fill(); x.strokeStyle = LINE; x.lineWidth = lw; x.stroke();
   };
   put(tdep, () => {
-    body(1, 7, jer);
+    body(1, 9, jer);
+    // jersey pulled taut over the pad front: a soft shadow under the pad hem, plus a faint crease toward the tuck
+    const e5 = E[6], e6 = E[7], hm = E[5];
+    x.save(); x.globalAlpha = .3; x.strokeStyle = shade(jer, -80); x.lineWidth = Math.max(.6, 1.3 * k); x.beginPath(); x.moveTo(...hm[0]);
+    x.quadraticCurveTo(hm[2][0] + sd[0] * 1.6 * k, hm[2][1] + sd[1] * 1.6 * k, ...hm[1]); x.stroke(); x.restore();
     // pad crest highlight + yoke stripe
-    const e5 = E[5], e6 = E[6];
     x.save(); x.globalAlpha = .18; x.fillStyle = '#fff'; x.beginPath(); x.ellipse((e5[2][0] + e6[2][0]) / 2 - n2[0] * e5[3] * .35, (e5[2][1] + e6[2][1]) / 2, e5[3] * .45, e5[3] * .12, Math.atan2(n2[1], n2[0]), 0, 7); x.fill(); x.restore();
     // pants over the hips, belt line
-    body(0, 2, pant);
-    x.strokeStyle = shade(pant, -70); x.lineWidth = Math.max(.6, 1.1 * k); x.beginPath(); x.moveTo(...E[2][0]); x.quadraticCurveTo(E[2][2][0], E[2][2][1] + 1.2 * k, ...E[2][1]); x.stroke();
+    body(0, 1, pant);
+    x.strokeStyle = shade(pant, -70); x.lineWidth = Math.max(.6, 1.1 * k); x.beginPath(); x.moveTo(...E[1][0]); x.quadraticCurveTo(E[1][2][0], E[1][2][1] + 1.2 * k, ...E[1][1]); x.stroke();
     // number on the visible face (front or back)
     const vis = dot(C.F, camv), xs = Math.abs(C.R[0]);
     const fs = 7.6 * k;
     if (Math.abs(vis) > .28 && fs > 3.2 && o.num != null) {
-      const c = pr(add(cen(.68), mul(C.F, Math.sign(vis) * .085 * B.H)));
+      const c = pr(add(cen(.7), mul(C.F, Math.sign(vis) * (B.chestD + .9))));
       x.save(); x.translate(c[0], c[1]); x.rotate(Math.atan2(sd[1], sd[0]) + Math.PI / 2); x.scale(Math.max(.25, xs), 1);
       x.font = `800 ${fs.toFixed(1)}px BC, 'Barlow Condensed', system-ui`; x.textAlign = 'center'; x.textBaseline = 'middle';
       x.lineWidth = Math.max(.6, .9 * k); x.strokeStyle = shade(trim, lumOf(trim) > 140 ? -150 : 140); x.strokeText(String(o.num), 0, 0);
@@ -343,13 +351,16 @@ function rig(x, px, py, s, o) {
   // arms: pad cap + jersey sleeve over the upper arm, forearm, glove
   for (const [side, sg] of [['aL', -1], ['aR', 1]]) {
     const j = J[side], sh = pr(j.sh), el = pr(j.el), wr = pr(j.wr), hd = pr(j.hand);
-    const cap0 = pr(add(j.sh, mul(C.U, 1.2))), cap1 = pr(lerp(j.sh, j.el, .3)), slv = pr(lerp(j.sh, j.el, .5)), st0 = pr(lerp(j.sh, j.el, .34)), st1 = pr(lerp(j.sh, j.el, .41));
+    // pad cap = a flat plate lying front-to-back on top of the shoulder (reads as a shelf from the side, a narrow cap from the front),
+    // plus a short deltoid cup hanging over the sleeve top, so the arm comes out from under the pads
+    const ctop = add(add(j.sh, mul(C.U, 1.5)), mul(C.R, sg * .6)), pl0 = pr(add(ctop, mul(C.F, -3.8))), pl1 = pr(add(ctop, mul(C.F, 3.6)));
+    const cap0 = pr(add(add(j.sh, mul(C.U, .9)), mul(C.R, sg * .9))), cap1 = pr(lerp(j.sh, j.el, .17)), slv = pr(lerp(j.sh, j.el, .5)), st0 = pr(lerp(j.sh, j.el, .34)), st1 = pr(lerp(j.sh, j.el, .41));
     const fore = L.slv === 'long' ? shade(jer, -30) : skin;
     put((sh[2] + el[2]) / 2, () => {
       capsule(x, sh, el, B.rUA[0] * k, B.rUA[1] * k, skin, lw);
       capsule(x, sh, slv, (B.rUA[0] + .55) * k, (B.rUA[0] + .3) * k, jer, lw);
       capsule(x, st0, st1, (B.rUA[0] + .55) * k, (B.rUA[0] + .5) * k, trim, 0, true);
-      capsule(x, cap0, cap1, 4.4 * (.9 + .1 * B.g) * k, 3.5 * k, jer, lw);
+      capsule(x, cap0, cap1, 3.3 * (.9 + .1 * B.g) * k, 2.9 * k, jer, lw); capsule(x, pl0, pl1, 2.0 * (.9 + .1 * B.g) * k, 1.9 * (.9 + .1 * B.g) * k, jer, lw);
     });
     put((el[2] + wr[2]) / 2 + .01, () => {
       capsule(x, el, wr, B.rFA[0] * k, B.rFA[1] * k, fore, lw);
@@ -449,6 +460,6 @@ function rig(x, px, py, s, o) {
 }
 const lumOf = h => { const n = parseInt(h.slice(1, 7), 16); return .299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255); };
 
-G.RIG = { rig, solve, bodyOf, POSES, U, motion, lerpP, BUILD: 'h24' };
+G.RIG = { rig, solve, bodyOf, POSES, U, motion, lerpP, BUILD: 'h25' };
 G.rig = rig;
 })(typeof window !== 'undefined' ? window : globalThis);
