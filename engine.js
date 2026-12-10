@@ -96,6 +96,10 @@
     // Motion realism part 2 (12/09): moves are real. Every carrier has Juke + Stiff Arm, scaled by his ratings;
     // Spin, Truck and Hurdle come only from tier abilities (Spin Cycle / Ankle Breaker, Bulldozer, Hurdler).
     // MV_OFF takes the average move gain back off every snap, so league yards per play hold level (tools/move_sim.js).
+    // Catch system (12/10): every throw gets a type (bullet / touch / lob) and a placement (in stride, high, low, behind, long),
+    // and every catch a type that mirrors it. Looks + a small YAC effect: in stride keeps running, behind kills momentum,
+    // diving and toe-tap catches end the play. CY takes the average back so league yards hold level (tools/calib.js).
+    const CATCH_YAC = { stride: 1.25, high: 0.8, low: 0.75, behind: 0.55, long: 0.9 }, CY = 1.035;
     const MOVES = ['juke', 'spin', 'stiff', 'hurdle', 'truck'];
     const MV_ABIL = { spin: ['spin', 'ankle'], truck: ['truck'], hurdle: ['hurdle'] };
     const MV_GAIN = { juke: [2, 6], spin: [3, 6], stiff: [1.5, 5], truck: [2, 5], hurdle: [4, 7] };
@@ -278,20 +282,41 @@
       const pC = sig(0.55 + sep2 * 0.45 + (qb.acc - 64) * 0.04 + ((tg.hands || 64) - 64) * K.hands - depth * 0.055 - armPen - (ev.pressured ? 0.6 : 0) + lg);
       ev.pComp = +pC.toFixed(2);
       const pInt = clamp((0.003 + Math.max(0, 1.9 - sep2) * (0.06 - (qb.iq - 64) * 0.0013) + (sep2 < 1.9 && ev.pressured ? 0.02 : 0) + (sep2 < 1.9 && call === 'deep' ? 0.012 : 0)) * (call === 'short' && cf('intX') ? cf('intX') : 1), 0.004, 0.14);
+      const throwType = () => (ev.throwT = chk ? 'touch' : call === 'deep' ? (sep2 >= 1.8 || R() < 0.5 ? 'lob' : 'bullet') : call === 'short' ? (sep2 >= 2 && R() < 0.3 ? 'touch' : 'bullet') : (R() < (depth >= 15 || sep2 >= 2.2 ? 0.7 : 0.35) ? 'touch' : 'bullet'));
+      const placeW = tt => ({ stride: Math.max(0.4, 1.6 + (qb.acc - 64) * 0.06 + sep2 * 0.3 - (ev.pressured ? 0.6 : 0)), high: 0.35 + (tt === 'bullet' ? 0.2 : 0) + (sep2 < 1.1 ? 0.3 : 0), low: 0.3 + (tt === 'bullet' ? 0.15 : 0) + (ev.pressured ? 0.2 : 0), behind: 0.3 + (call === 'short' ? 0.15 : 0) + (ev.pressured ? 0.2 : 0), long: tt === 'lob' ? 0.45 : 0.12 });
+      const wideR = slot === 'WR1' || slot === 'WR2';
+      const catchPick = () => { const tt = throwType(), W = placeW(tt), pk = Object.keys(W), pl = ev.place = wpick(R, pk, pk.map(k => W[k]));
+        const hands = tg.hands || 64, tall = (tg.ht || 73) >= 75; let c;
+        if (hasA(tg, 'highlight') && (pl === 'behind' || pl === 'high' || pl === 'long') && R() < 0.35 * aM(tg)) { c = 'onehand'; fire(tg, 'highlight'); }
+        else if (wideR && call !== 'deep' && (pl === 'stride' || pl === 'high' || pl === 'long') && R() < 0.08) c = 'toetap';
+        else if (sep2 < 1.1) c = (pl === 'high' || pl === 'long' || tt === 'lob') && (tall || hands >= 70 || R() < 0.35) ? 'highpoint' : 'contested';
+        else if (pl === 'long') c = R() < clamp(0.3 + (hands - 64) * 0.025, 0.1, 0.6) ? 'diving' : 'overshoulder';
+        else if (pl === 'low') c = R() < clamp(0.16 + (hands - 64) * 0.02, 0.05, 0.4) ? 'diving' : 'basket';
+        else if (pl === 'high') c = tall && R() < 0.5 ? 'highpoint' : 'hands';
+        else if (pl === 'stride') c = tt === 'lob' ? 'overshoulder' : (slot === 'TE' || slot === 'RB' || hands < 62) && R() < 0.5 ? 'basket' : 'hands';
+        else c = 'hands';
+        ev.catchT = c; ev.sideline = c === 'toetap'; };
       const x = R();
-      if (x < pInt) { ev.result = 'int'; ev.yards = 0; ev.clock = 8; ev.why.push(`Only ${ev.sep} yd of separation on ${tg.name}`); return ev; }
+      if (x < pInt) { ev.result = 'int'; throwType(); ev.place = sep2 < 1 ? 'behind' : 'high'; ev.yards = 0; ev.clock = 8; ev.why.push(`Only ${ev.sep} yd of separation on ${tg.name}`); return ev; }
       if (x < pInt + pC * (1 - pInt)) {
+        catchPick();
         const yacTk = ((tg.yac || 62) - (dCov + dRun) / 2);
         const yA = hasA(tg, 'yac') ? aM(tg) : 0;
         let yac = Math.max(0, 1.4 + yacTk * 0.05 + sep2 * 0.45 + yA * 2.5 + gauss(R) * 2); if (R() < sig(-4.3 + sep2 * 0.45 + ((tg.speed || 60) - 64) * 0.04) * (1 + yA * 0.4)) { yac += R() < sig(-1.6 + ((tg.speed || 60) - 64) * 0.06) ? 999 : 12 + (-Math.log(1 - R())) * 13; ev.big = true; if (yA) fire(tg, 'yac'); }
         if (ctx.rty && R() < 0.18) yac += 3 + R() * 4;
-        if (yac < 900) yac = Math.max(0, yac + contact(R, tg, (dCov + dRun) / 2, false, fire, 'pass', ev));
+        if (ev.catchT === 'diving' || ev.catchT === 'toetap') { yac = 0; ev.big = false; ev.endCatch = true; }
+        else { if (yac < 900) yac *= CATCH_YAC[ev.place] * CY; if (yac < 900) yac = Math.max(0, yac + contact(R, tg, (dCov + dRun) / 2, false, fire, 'pass', ev)); }
         ev.result = 'complete'; ev.contested = sep2 < 1.1; ev.broken = ev.broken || 0; ev.yards = Math.round(clamp(depth + yac, 0, 100 - st.yl)); ev.yac = Math.max(0, ev.yards - Math.round(depth)); ev.clock = 36; ev.fumble = R() < 0.006;
         ev.why.push(`${ev.sep} yd open, ${Math.round(pC * 100)}% catch odds`);
       } else {
         ev.result = 'incomplete'; ev.contested = sep2 < 1.1; ev.yards = 0; ev.clock = 7;
         const hw = { drop: 0.16 + (64 - (tg.hands || 64)) * 0.012 + (sep2 > 2 ? 0.22 : 0), breakup: 0.14 + Math.max(0, 2 - sep2) * 0.35, overthrow: 0.12 + (call !== 'short' ? 0.18 : 0) + (ev.pressured ? 0.15 : 0) + (64 - qb.acc) * 0.008, underthrow: call === 'deep' ? 0.14 + (70 - qb.arm) * 0.01 : 0.03, batted: call === 'short' ? 0.06 + Math.max(0, dRush - 70) * 0.004 : 0.01 };
         const hk = Object.keys(hw); ev.how = wpick(R, hk, hk.map(k => Math.max(0.01, hw[k])));
+        throwType(); ev.place = { drop: R() < 0.6 ? 'stride' : 'behind', breakup: R() < 0.5 ? 'high' : 'behind', overthrow: R() < 0.6 ? 'long' : 'high', underthrow: 'low', batted: 'low' }[ev.how];
+        if (hasA(tg, 'highlight') && (ev.how === 'overthrow' || ev.how === 'breakup' || ev.how === 'underthrow') && R() < 0.16 * aM(tg)) {
+          fire(tg, 'highlight'); ev.result = 'complete'; ev.catchT = 'onehand'; ev.how = undefined; ev.place = ev.place === 'low' ? 'low' : ev.place;
+          const y1 = ev.place === 'long' || ev.place === 'high' ? 1 + R() * 3 : R() * 2; ev.yards = Math.round(clamp(depth + y1, 0, 100 - st.yl)); ev.yac = Math.max(0, ev.yards - Math.round(depth)); ev.clock = 36; ev.broken = 0;
+          ev.why = ev.why.filter(w => !/^\d+% throw/.test(w)); ev.why.push(`${tg.name} made a one-handed grab`); return ev; }
         ev.why.push(`${Math.round(pC * 100)}% throw, ${{ drop: 'dropped', breakup: 'broken up', overthrow: 'overthrown', underthrow: 'underthrown', batted: 'batted at the line' }[ev.how]}`);
       }
       return ev;
@@ -601,8 +626,8 @@
     const ABIL = {
       QB: [['clutch', 'Clutch', '4th quarter, one-score game: sharper reads and throws'], ['deepball', 'Deep Ball', 'Deep shots land more often'], ['escape', 'Escape Artist', 'Slips about half the sacks'], ['general', 'Field General', 'Finds the open man on 3rd down']],
       RB: [['workhorse', 'Workhorse', 'Moves the chains in short yardage'], ['homerun', 'Home Run', 'Breakaway runs come more often'], ['surehands', 'Sure Hands', 'Never fumbles'], ['clutch', 'Clutch', 'Extra push in a tight 4th quarter'], ['spin', 'Spin Cycle', 'Unlocks the spin move: spins out of open-field tackles'], ['truck', 'Bulldozer', 'Unlocks the truck: runs through tacklers, extra push in short yardage'], ['hurdle', 'Hurdler', 'Unlocks the hurdle: leaps over diving tacklers for big gains']],
-      WR: [['deepthreat', 'Deep Threat', 'Gets behind the defense on deep calls'], ['possession', 'Possession', 'Reliable catches on 3rd down'], ['yac', 'YAC Monster', 'More yards after the catch'], ['redzone', 'Red Zone Threat', 'Wins near the goal line'], ['clutch', 'Clutch', 'Extra edge in a tight 4th quarter'], ['ankle', 'Ankle Breaker', 'Unlocks the spin move after the catch: defenders grab air']],
-      TE: [['seam', 'Seam Stretcher', 'Splits the safeties on deep calls'], ['valve', 'Safety Valve', 'QB\'s outlet under pressure'], ['redzone', 'Red Zone Threat', 'Wins near the goal line'], ['possession', 'Possession', 'Reliable catches on 3rd down'], ['truck', 'Bulldozer', 'Unlocks the truck after the catch: runs through tacklers']],
+      WR: [['deepthreat', 'Deep Threat', 'Gets behind the defense on deep calls'], ['possession', 'Possession', 'Reliable catches on 3rd down'], ['yac', 'YAC Monster', 'More yards after the catch'], ['redzone', 'Red Zone Threat', 'Wins near the goal line'], ['clutch', 'Clutch', 'Extra edge in a tight 4th quarter'], ['ankle', 'Ankle Breaker', 'Unlocks the spin move after the catch: defenders grab air'], ['highlight', 'Highlight Hands', 'Unlocks the one-handed stab: hauls in throws that are off target']],
+      TE: [['seam', 'Seam Stretcher', 'Splits the safeties on deep calls'], ['valve', 'Safety Valve', 'QB\'s outlet under pressure'], ['redzone', 'Red Zone Threat', 'Wins near the goal line'], ['possession', 'Possession', 'Reliable catches on 3rd down'], ['truck', 'Bulldozer', 'Unlocks the truck after the catch: runs through tacklers'], ['highlight', 'Highlight Hands', 'Unlocks the one-handed stab: hauls in throws that are off target']],
       DEF: [],
       OL: [['wall', 'Pass-Pro Wall', 'Longer pocket on every dropback'], ['grader', 'Road Graders', 'Wider run lanes'], ['goalline', 'Goal-Line Push', 'Big push in short yardage and at the goal line']] };
     const ABIL_BY = {}; Object.values(ABIL).forEach(L => L.forEach(([id, label, desc]) => ABIL_BY[id] = { id, label, desc }));
@@ -611,7 +636,7 @@
     function rollTier(R, ovr) { const u = R();
       if (ovr >= 82 && u < 0.03) return 'legend'; if (ovr >= 78 && u < 0.11) return 'allpro'; if (ovr >= 70 && u < (ovr >= 78 ? 0.33 : 0.16)) return 'probowl'; return null; }
     // abilities follow the player's real profile: a fast WR leans Deep Threat, a big TE Red Zone Threat, a mobile QB Escape Artist
-    const AFF = { deepball: p => p.arm, escape: p => p.mob, general: p => p.iq, homerun: p => p.burst, workhorse: p => p.power, surehands: p => p.hands, deepthreat: p => p.speed, possession: p => p.hands, yac: p => p.yac, seam: p => p.speed, valve: p => p.hands, wall: p => p.pb, grader: p => p.rb, goalline: p => ((p.pb || 70) + (p.rb || 70)) / 2, clutch: p => p.ovr, redzone: p => (p.ht ? 70 + (p.ht - 72) * 3 : 70), spin: p => p.burst, ankle: p => ((p.speed || 64) + (p.yac || 64)) / 2, hurdle: p => (p.burst || 64) - Math.max(0, (p.wt || 215) - 212) * 0.8, truck: p => p.pos === 'RB' ? (p.power || 64) + ((p.wt || 215) - 215) * 0.3 : (p.yac || 64) * 0.6 + 26 + ((p.wt || 250) - 240) * 0.3 };
+    const AFF = { deepball: p => p.arm, escape: p => p.mob, general: p => p.iq, homerun: p => p.burst, workhorse: p => p.power, surehands: p => p.hands, deepthreat: p => p.speed, possession: p => p.hands, yac: p => p.yac, seam: p => p.speed, valve: p => p.hands, wall: p => p.pb, grader: p => p.rb, goalline: p => ((p.pb || 70) + (p.rb || 70)) / 2, clutch: p => p.ovr, redzone: p => (p.ht ? 70 + (p.ht - 72) * 3 : 70), spin: p => p.burst, ankle: p => ((p.speed || 64) + (p.yac || 64)) / 2, highlight: p => (p.hands || 64) - 4, hurdle: p => (p.burst || 64) - Math.max(0, (p.wt || 215) - 212) * 0.8, truck: p => p.pos === 'RB' ? (p.power || 64) + ((p.wt || 215) - 215) * 0.3 : (p.yac || 64) * 0.6 + 26 + ((p.wt || 250) - 240) * 0.3 };
     const abW = (p, id) => Math.max(0.35, 1 + ((AFF[id] && AFF[id](p)) - 72 || 0) / 8);
     function rollAbil(R, p, tier) { const n = tier === 'probowl' ? 1 : tier ? 2 : 0; const L = ABIL[p.pos].map(a => a[0]); const out = [];
       while (out.length < n && out.length < L.length) { const C = L.filter(a => !out.includes(a)); out.push(wpick(R, C, C.map(a => abW(p, a)))); } return out; }
@@ -686,6 +711,6 @@
 
     return { MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
-  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h18';
+  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h19';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
 })(typeof window !== 'undefined' ? window : globalThis);

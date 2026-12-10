@@ -79,12 +79,28 @@ Object.assign(POSES, {
   robot: () => Object.assign(SETL(), { aR: { sf: 1.57, sa: .1, ef: 1.57, to: 'U' }, aL: { sf: .1, sa: .15, ef: 1.57, to: 'F' } }),
   robot2: () => Object.assign(SETL(), { aL: { sf: 1.57, sa: .1, ef: 1.57, to: 'U' }, aR: { sf: .1, sa: .15, ef: 1.57, to: 'F' } }),
   wide: () => Object.assign(SETL(), { lean: -.2, aL: { sf: .1, sa: 1.5, ef: .1 }, aR: { sf: .1, sa: 1.5, ef: .1 }, hp: -.3 }),
+  // catch system (12/10) full-body catches: high, high-point (leap at the top), contested (one arm fighting), low scoop,
+  // layout dive (stretched flat, lands after), sideline toe-tap (up on the toes, feet together, reaching back in bounds)
+  c_high: () => ({ lean: -.12, air: 3, L: { hf: .15, kf: .35, fp: .55 }, R: { hf: .45, kf: .95, fp: .45 }, aL: { sf: 2.6, sa: .25, ef: .35, to: 'B' }, aR: { sf: 2.6, sa: .25, ef: .35, to: 'B' }, ball: 'both', hp: -.6 }),
+  c_highpoint: () => ({ lean: -.1, air: 6, L: { hf: .6, kf: 1.35, fp: .6 }, R: { hf: .2, kf: .55, fp: .65 }, aL: { sf: 2.85, sa: .18, ef: .18, to: 'B' }, aR: { sf: 2.85, sa: .18, ef: .18, to: 'B' }, ball: 'both', hp: -.75 }),
+  c_contested: () => ({ lean: .05, air: 4, roll: .12, L: { hf: .5, kf: 1.2, fp: .55 }, R: { hf: .15, kf: .5, fp: .6 }, aL: { sf: 2.9, sa: .15, ef: .15, to: 'B' }, aR: { sf: 2.45, sa: .55, ef: .5, to: 'B' }, ball: 'L', hp: -.7 }),
+  c_low: () => ({ lean: .85, L: { hf: 1.15, kf: 1.55, ha: .2 }, R: { hf: .5, kf: 1.2, ha: .2, fp: .3 }, aL: { sf: .4, sa: .22, ef: .2, to: 'U' }, aR: { sf: .4, sa: .22, ef: .2, to: 'U' }, ball: 'both', hp: .45 }),
+  c_dive: () => ({ lean: 1.3, air: 9, L: { hf: -.3, kf: .35, fp: .8 }, R: { hf: -.1, kf: .7, fp: .7 }, aL: { sf: 2.95, sa: .15, ef: .08, to: 'U' }, aR: { sf: 2.95, sa: .15, ef: .08, to: 'U' }, ball: 'both', hp: -1.1 }),
+  c_toetap: () => ({ lean: .1, roll: -.25, tw: .3, L: { hf: .05, kf: .1, fp: .9 }, R: { hf: -.35, kf: .55, fp: .95 }, aL: { sf: 1.45, sa: .1, ef: .3, to: 'B' }, aR: { sf: 1.45, sa: -.2, ef: .3, to: 'B' }, ball: 'both', hp: -.1, hy: -.4 }),
   spikedn: () => ({ lean: .35, L: { hf: .2, kf: .4 }, R: { hf: .6, kf: .9 }, aR: { sf: .6, sa: .2, ef: .3 }, aL: { sf: .3, sa: .3, ef: .6 } })
 });
 const ARMS = {
   hold: { aL: { sf: .75, sa: .15, ef: 1.75, to: 'In' }, aR: { sf: .75, sa: .15, ef: 1.75, to: 'In' }, ball: 'both' },
   block: { aL: { sf: 1.25, sa: .3, ef: .75, et: -.4 }, aR: { sf: 1.25, sa: .3, ef: .75, et: -.4 } },
-  stiff: { aL: { sf: 1.62, sa: .28, ef: 0 }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck' }
+  stiff: { aL: { sf: 1.62, sa: .28, ef: 0 }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck' },
+  // catch system (12/10): hands = thumbs-together diamond out front at chest height; basket = cradled into the belly;
+  // over the shoulder = arms out front, palms up, head turned back to find the ball; one-handed = ball arm fully stretched;
+  // behind = shoulders twisted back to reach a throw that trails him
+  cHands: { aL: { sf: 1.4, sa: -.2, ef: .55, to: 'B' }, aR: { sf: 1.4, sa: -.2, ef: .55, to: 'B' }, ball: 'both', hp: -.2 },
+  cBasket: { aL: { sf: .6, sa: .12, ef: 1.5, to: 'U' }, aR: { sf: .6, sa: .12, ef: 1.5, to: 'U' }, ball: 'both', hp: .15 },
+  cOver: { aL: { sf: 1.75, sa: .14, ef: .22, to: 'U' }, aR: { sf: 1.75, sa: .14, ef: .22, to: 'U' }, ball: 'both', hp: -.7, hy: .95 },
+  cOne: { aR: { sf: 2.75, sa: .75, ef: .08, to: 'B' }, aL: { sf: .6, sa: .6, ef: .8 }, ball: 'R', hp: -.5, hy: .35 },
+  cBehind: { tw: .7, aL: { sf: 1.25, sa: -.55, ef: .35, to: 'B' }, aR: { sf: .65, sa: .95, ef: .35, to: 'B' }, ball: 'R', hy: .8 }
 };
 // strides: amp 0 = standing, 1 = full sprint; back = backpedal (cycle runs backward, shorter knee lift)
 function runPoseA(ph, o) {
@@ -417,6 +433,6 @@ function rig(x, px, py, s, o) {
 }
 const lumOf = h => { const n = parseInt(h.slice(1, 7), 16); return .299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255); };
 
-G.RIG = { rig, solve, bodyOf, POSES, U, motion, lerpP, BUILD: 'h18' };
+G.RIG = { rig, solve, bodyOf, POSES, U, motion, lerpP, BUILD: 'h19' };
 G.rig = rig;
 })(typeof window !== 'undefined' ? window : globalThis);
