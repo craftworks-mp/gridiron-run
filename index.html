@@ -607,6 +607,8 @@ function leadersHTML(r){const L=Object.values(r.ps||{});if(!L.length)return'';co
   return cards?`<div class="sec"><span class="d">SEASON LEADERS</span><span class="c mu sm">this run</span></div><div class="scards">${cards}</div>`:''}
 // game-day dressing: cosmetic only, seeded per game so the hub preview and the game agree
 const WXL={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy'};
+// era-event spins: close seeds gave xorshift near-identical streams (1-2 years in ~6% of drafts); mix the seed first
+const seedMix=x=>{x=(x^(x>>>16))>>>0;x=Math.imul(x,0x7feb352d)>>>0;x=(x^(x>>>15))>>>0;x=Math.imul(x,0x846ca68b)>>>0;return(x^(x>>>16))>>>0};
 function envFor(r,i,prime){const R=gridRng(r.seed+i*131+17),late=i>=11,home=R()<.5,u=R(),wx=u<.13?'rain':u<.25&&late?'snow':u<.37?'wind':'clear',dr=R(),time=prime||dr<.12?'night':dr<.45?'dusk':'day',temp=Math.round(wx==='snow'?18+R()*14:late?28+R()*28:55+R()*30);
   return{home,wx,time,temp,kick:time==='night'?'8:20 PM':time==='dusk'?'4:25 PM':'1:00 PM'}}
 const envTxt=e=>`${e.time==='night'?'Night':e.time==='dusk'?'Late afternoon':'Day'} · ${e.kick} · ${WXL[e.wx]} · ${e.temp}°`;
@@ -1289,7 +1291,7 @@ function cmpBox(p,c){const ks=E.ATTRS[p.pos]||[],last=n=>String(n).split(' ').sl
 function attrLine(p){return(E.ATTRS[p.pos]||[]).map(k=>k.toUpperCase()+' '+p[k]).join(' · ')}
 function eraChoices(sp){return E.yearsOf(sp.fk,sp.era)}
 function doSpin(part){
-  if(spinning)return;spinning=true;Snd.tap();const r=SAVE.run,R=gridRng(r.seed+1000+(r.draws++)*131),old=r.spin;let res;
+  if(spinning)return;spinning=true;Snd.tap();const r=SAVE.run,R=gridRng(r.era?seedMix(r.seed+1000+r.draws*131):r.seed+1000+r.draws*131),old=r.spin;r.draws++;let res;
   if(part==='team'&&old){for(let k=0;k<6;k++){res=E.spinEra(R,old.era);if(res.fk!==old.fk)break}}
   else if(part==='era'&&old){const L=eraChoices(old),era=L[Math.floor(R()*L.length)];res={era,fk:old.fk,city:old.city}}
   else{part='all';res=r.era?E.spinEra(R,r.era):E.spin(R)}
@@ -1823,10 +1825,10 @@ function askFG(ev){
     <button class="btn pri" id="fgTap" style="margin-top:10px;min-height:56px">SET POWER</button>`;
   $('#prompt').classList.add('on');
   return new Promise(res=>{let ph=0,p=0,a=0;const t0=performance.now();let t1=0;
-    const f=now=>{if(ph===0){const u=((now-t0)/1000/1.1)%2;p=u<1?u:2-u;$('#fgPb').style.width=pc(p)}
+    const f=now=>{if(!$('#fgPb')){ph=3;return}if(ph===0){const u=((now-t0)/1000/1.1)%2;p=u<1?u:2-u;$('#fgPb').style.width=pc(p)}
       else if(ph===1){a=Math.sin((now-t1)/1000*2*Math.PI/ev.period);$('#fgAb').style.left=pc((a+1)/2)}
       if(ph<2)requestAnimationFrame(f)};requestAnimationFrame(f);
-    const tap=ts=>{if(ph===0){const u=((ts-t0)/1000/1.1)%2;p=u<1?u:2-u;$('#fgPb').style.width=pc(p);ph=1;t1=ts;Snd.tap();const over=p>ev.need+ev.sweet;$('#fgPb').classList.add(p>=ev.need?'ok':'no');if(over)$('#fgG').setAttribute('style',gl(ev.gw*.7));
+    const tap=ts=>{if(!$('#fgPb')){ph=3;$('#prompt').onpointerdown=null;$('#prompt').onclick=null;return}if(ph===0){const u=((ts-t0)/1000/1.1)%2;p=u<1?u:2-u;$('#fgPb').style.width=pc(p);ph=1;t1=ts;Snd.tap();const over=p>ev.need+ev.sweet;$('#fgPb').classList.add(p>=ev.need?'ok':'no');if(over)$('#fgG').setAttribute('style',gl(ev.gw*.7));
         $('#fgH').textContent=p<ev.need?'Short of the line: this one won’t get there.':over?'Over-hit: the green zone narrows.':'Clean strike. Now stop the needle in the green.';$('#fgTap').textContent='KICK IT';return}
       if(ph===1){a=Math.sin((ts-t1)/1000*2*Math.PI/ev.period);$('#fgAb').style.left=pc((a+1)/2);ph=2;Snd.tap();$('#fgTap').disabled=true;setTimeout(()=>{$('#prompt').onpointerdown=null;$('#prompt').onclick=null;$('#prompt').classList.remove('on');res({p:+p.toFixed(3),a:+a.toFixed(3)})},350)}};
     // respond on touch-down and read the meters at the tap's own timestamp (not the last drawn frame, not after release)
