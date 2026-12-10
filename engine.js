@@ -281,7 +281,7 @@
       const armPen = call === 'short' ? 0 : (70 - qb.arm) * 0.03;
       const pC = sig(0.55 + sep2 * 0.45 + (qb.acc - 64) * 0.04 + ((tg.hands || 64) - 64) * K.hands - depth * 0.055 - armPen - (ev.pressured ? 0.6 : 0) + lg);
       ev.pComp = +pC.toFixed(2);
-      const pInt = clamp((0.003 + Math.max(0, 1.9 - sep2) * (0.06 - (qb.iq - 64) * 0.0013) + (sep2 < 1.9 && ev.pressured ? 0.02 : 0) + (sep2 < 1.9 && call === 'deep' ? 0.012 : 0)) * (call === 'short' && cf('intX') ? cf('intX') : 1), 0.004, 0.14);
+      const pInt = clamp((0.003 + Math.max(0, 1.9 - sep2) * (0.06 - (qb.iq - 64) * 0.0013) + (sep2 < 1.9 && ev.pressured ? 0.02 : 0) + (sep2 < 1.9 && call === 'deep' ? 0.012 : 0)) * (call === 'short' && cf('intX') ? cf('intX') : 1) * (ctx && ctx.hawk ? 1.3 : 1), 0.004, 0.14);
       const throwType = () => (ev.throwT = chk ? 'touch' : call === 'deep' ? (sep2 >= 1.8 || R() < 0.5 ? 'lob' : 'bullet') : call === 'short' ? (sep2 >= 2 && R() < 0.3 ? 'touch' : 'bullet') : (R() < (depth >= 15 || sep2 >= 2.2 ? 0.7 : 0.35) ? 'touch' : 'bullet'));
       const placeW = tt => ({ stride: Math.max(0.4, 1.6 + (qb.acc - 64) * 0.06 + sep2 * 0.3 - (ev.pressured ? 0.6 : 0)), high: 0.35 + (tt === 'bullet' ? 0.2 : 0) + (sep2 < 1.1 ? 0.3 : 0), low: 0.3 + (tt === 'bullet' ? 0.15 : 0) + (ev.pressured ? 0.2 : 0), behind: 0.3 + (call === 'short' ? 0.15 : 0) + (ev.pressured ? 0.2 : 0), long: tt === 'lob' ? 0.45 : 0.12 });
       const wideR = slot === 'WR1' || slot === 'WR2';
@@ -355,6 +355,7 @@
     function* game(R, myRoster, opp, opts) {
       opts = Object.assign({}, opts || {}); const auto = !!opts.auto; const diff = opts.diff || 'pro'; const myDef = Object.assign({ rush: DIFF[diff].d, cov: DIFF[diff].d, rund: DIFF[diff].d }, opts.myDef || {});
       const SF = opts.staff || {}, SL = k => SF[k] || 0; myDef.rush += SL('rush'); myDef.cov += SL('cov'); myDef.rund += SL('rund'); // staff trees v2: DC branches every snap
+      const CAPS = new Set(opts.caps || []); // capstones (econ.js CAP): caller / hawk / hidden
       const dcUpK = k => !!(opts.dcUp && opts.dcUp.includes(k)); // DC branch level 3: that unit's calls play as ★ with wider windows
       const HR = rng(Math.floor(R() * 4294967295) || 7); const hand = [];
       const CP = opts.cardPool && opts.cardPool.length ? opts.cardPool : CARD_IDS; for (let i = 0; i < (opts.cards ? opts.handSize || 4 : 0); i++) hand.push(CP[Math.floor(HR() * CP.length)]);
@@ -403,7 +404,8 @@
         const offC = mine && opts.ocCall ? bumpRo(off, opts.ocCall) : off; // OC Calls branch + Analytics: your offense on coach-called snaps
         // ST Returns / Coverage (staff trees v2): a share of kicks and punts swing field position; tagged on the drive banner
         let stTag = null; const cDone = {}; if (g.ko) { g.ko = 0; const rv = mine, lv = rv ? SL('ret') : SL('kcov');
-          if (lv && R() < 0.12 * lv) { const d = rv ? 8 + Math.floor(R() * 8) : 6 + Math.floor(R() * 7); yl = clamp(yl + (rv ? d : -d), 5, 60); stTag = rv ? `ST · RETURNS +${d} YDS` : `ST · COVERAGE PINS THEM −${d}`; g.impact.stHelp = (g.impact.stHelp || 0) + 1; } }
+          if (lv && R() < 0.12 * lv) { const d = rv ? 8 + Math.floor(R() * 8) : 6 + Math.floor(R() * 7); yl = clamp(yl + (rv ? d : -d), 5, 60); stTag = rv ? `ST · RETURNS +${d} YDS` : `ST · COVERAGE PINS THEM −${d}`; g.impact.stHelp = (g.impact.stHelp || 0) + 1; }
+          else if (rv && CAPS.has('hidden') && !g.capRet && g.q >= 3) { g.capRet = 1; const d = 10 + Math.floor(R() * 9); yl = clamp(yl + d, 5, 60); stTag = `★ ST · HIDDEN YARDAGE +${d} YDS`; g.impact.cap = (g.impact.cap || 0) + 1; } }
         const st = { down: 1, togo: Math.min(10, 100 - yl), yl, q: g.q, clock: g.clock }; let driveYds = 0, plays = 0, result = null;
         const late = (g.q === 2 && g.clock <= 150) || (g.q >= 4 && g.clock <= 330 && lead(mine) <= 0) || (g.q >= 4 && g.clock <= 600 && lead(mine) <= -9);
         let hurry = false;
@@ -472,7 +474,9 @@
           let offS = forced && mine && opts.ocCall ? offC : off, defS = def;
           // OC branches (staff trees v2): Run game on runs, Pass game on passes, Situational on 3rd down and in the red zone
           let cTag = null; if (mine && !trickNext) { const run = call.indexOf('run') === 0, lb = run ? SL('run') : SL('pass'), sit = st.down === 3 || st.yl >= 80 ? SL('sit') : 0;
-            if (lb) offS = bumpK(offS, run ? RUNK : PASSK, lb); if (sit && !forced) offS = bumpRo(offS, sit); if (lb || sit) cTag = { run, lb, sit }; }
+            if (lb) offS = bumpK(offS, run ? RUNK : PASSK, lb); if (sit && !forced) offS = bumpRo(offS, sit); if (lb || sit) cTag = { run, lb, sit };
+            if (CAPS.has('caller') && !g.capCall && g.q >= 3 && st.down === 3 && st.togo >= 4 && !forced) { g.capCall = 1; offS = bumpRo(offS, 6); cTag = Object.assign(cTag || { run, lb: 0, sit: 0 }, { cap: 1 }); } }
+          if (!mine && CAPS.has('hawk') && g.q >= 4) ctx.hawk = true;
           if (!mine && XF.has('bend') && st.yl >= 80) defS = { rush: def.rush + 4, cov: def.cov + 4, rund: def.rund + 4 };
           if (!mine && opts.home && XF.has('pit') && st.down === 3 && !trickNext) { offS = Object.assign({}, off, { QB: Object.assign({}, off.QB, { acc: off.QB.acc - 3, iq: off.QB.iq - 3 }) });
             if (R() < 0.07 && st.yl > 6) { st.yl -= 5; st.togo += 5; ctx.flag = 'FALSE START · CROWD NOISE'; } }
@@ -492,11 +496,13 @@
           if (forced) ev.goForIt = true;
           if (ctx.card) { ev.cardStop = !!(ev.result === 'int' || ev.fumble || (ev.yards || 0) < st.togo); if (ev.cardStop) g.impact.cardStops++; }
           if (!ev.trick) { const ok = !ev.fumble && ev.result !== 'int', fd = ok && (ev.yards || 0) >= st.togo, td = ok && st.yl + (ev.yards || 0) >= 100; let ct = null;
-            if (cTag) { if (cTag.sit && ((st.down === 3 && fd) || (st.yl >= 80 && td))) ct = ['OC', 'SITUATIONAL', cTag.sit];
+            if (cTag && cTag.cap && fd) ct = ['★ OC', 'PLAY-CALLER', 6];
+            else if (cTag) { if (cTag.sit && ((st.down === 3 && fd) || (st.yl >= 80 && td))) ct = ['OC', 'SITUATIONAL', cTag.sit];
               else if (cTag.lb && cTag.run && ev.type === 'run' && ok && ((fd && st.down >= 3) || (ev.yards || 0) >= 12)) ct = ['OC', 'RUN GAME', cTag.lb];
               else if (cTag.lb && !cTag.run && ev.result === 'complete' && ok && ((fd && st.down >= 3) || ev.big)) ct = ['OC', 'PASS GAME', cTag.lb]; }
-            if (!mine) { if (ev.result === 'sack' && SL('rush')) ct = ['DC', 'PASS RUSH', SL('rush')]; else if ((ev.result === 'int' || ev.how === 'breakup') && SL('cov')) ct = ['DC', 'COVERAGE', SL('cov')]; else if (ev.type === 'run' && (ev.yards || 0) <= 0 && SL('rund')) ct = ['DC', 'RUN D', SL('rund')]; }
-            if (ct && !cDone[ct[0]]) { cDone[ct[0]] = 1; ev.coach = `${ct[0]} · ${ct[1]} +${ct[2]}`; g.impact.coach = (g.impact.coach || 0) + 1; } }
+            if (!mine && ctx.hawk && ev.result === 'int') ct = ['★ DC', 'TAKEAWAY ARTIST', 0];
+            else if (!mine) { if (ev.result === 'sack' && SL('rush')) ct = ['DC', 'PASS RUSH', SL('rush')]; else if ((ev.result === 'int' || ev.how === 'breakup') && SL('cov')) ct = ['DC', 'COVERAGE', SL('cov')]; else if (ev.type === 'run' && (ev.yards || 0) <= 0 && SL('rund')) ct = ['DC', 'RUN D', SL('rund')]; }
+            if (ct && !cDone[ct[0]]) { cDone[ct[0]] = 1; ev.coach = `${ct[0]} · ${ct[1]}${ct[2] ? ' +' + ct[2] : ''}`; g.impact.coach = (g.impact.coach || 0) + 1; if (ct[0][0] === '★') g.impact.cap = (g.impact.cap || 0) + 1; } }
           if (mine) { if (ev.pocket) g.impact.pocketGain += ev.pocket - LEAGUE.pocket; if (ev.sep != null) g.impact.sepGain += ev.sep - LEAGUE.sep; if (ev.lane != null) g.impact.laneGain += ev.lane - 1; if (ev.big) g.impact.big++; if (forced && (ev.yards || 0) >= st.togo && !ev.fumble && ev.result !== 'int') g.impact.callsWon++; }
           g.clock -= ev.clock; plays++; const side = g.stats[mine ? 'me' : 'them']; side.plays++; side.yds += ev.yards || 0;
           g.split[mine ? 'me' : 'them'][ev.type === 'run' || ev.result === 'scramble' ? 'r' : 'p'] += ev.yards || 0;
@@ -727,6 +733,6 @@
 
     return { MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
-  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h21';
+  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h22';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
 })(typeof window !== 'undefined' ? window : globalThis);

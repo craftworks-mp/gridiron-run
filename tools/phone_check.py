@@ -99,9 +99,9 @@ try:
             pg.click('#frHire'); pg.click('#hireGo')
         shot(pg, 'hub-staff')
         # H3: facility pips, the phone back button closes popups, staff can change before game 1
-        pg.click('#frFac'); pg.wait_for_selector('#modal.on .pips'); shot(pg, 'facilities')
+        pg.click('#frFac'); pg.wait_for_selector('#modal.on .lad'); shot(pg, 'facilities')
         # E1: 8 facilities x 5 levels; max two (a third goes in with cash), equip their X-Factors
-        print('facilities:', ex(pg, "$$('#mbox .opt.fac').length"), '| pips each:', ex(pg, "$$('#mbox .opt.fac')[0].querySelectorAll('.pips i').length"))
+        print('facilities:', ex(pg, "$$('#mbox .opt.fac').length"), '| rows each:', ex(pg, "$$('#mbox .opt.fac')[0].querySelectorAll('.lr').length"))
         ev(pg, "frOf(SAVE.run).budget+=200;facModal(SAVE.run)")
         for k in ['train', 'def', 'kick']:
             for _ in range(5):
@@ -118,6 +118,7 @@ try:
             for t in ['oc.run', 'oc.pass', 'oc.sit', 'dc.rush', 'dc.cov', 'dc.rund', 'st.kick', 'st.ret', 'st.kcov']:
                 pg.click(f"#mbox .chip[data-t='{t}']"); pg.wait_for_timeout(40)
         print('trees maxed:', ex(pg, "Object.values(foOf(SAVE.run).tree).every(b=>Object.values(b).every(v=>v===3))"))
+        print('capstones (expect 3 caller,hawk,hidden):', ex(pg, "$$('#mbox [data-cap] .lr.xf.on').length+' '+GE.fofx(foOf(SAVE.run)).caps.join(',')")); shot(pg, 'front-office-capstones')
         print('old trees refund (expect 14):', ex(pg, "(()=>{const f={budget:0,fo:{tree:{oc:{calls:2,tricks:0},dc:{calls:0,cost:1},st:{range:1,acc:0}},pos:{},an:0,mkt:{},boost:null}};GE.foOf(f);return f.budget+' '+Object.keys(f.fo.tree.oc).join('/')})()"))
         pg.click('#mbox [data-tab="coach"]'); pg.wait_for_timeout(120); shot(pg, 'front-office-coaches')
         print('coach candidates:', ex(pg, "$$('#mbox [data-h]').length"), '| names:', ex(pg, "[...$$('#mbox [data-h] b')].slice(0,3).map(x=>x.textContent.trim()).join(' / ')"))
