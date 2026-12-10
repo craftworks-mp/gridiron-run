@@ -65,7 +65,11 @@ const SETL = () => ({ L: { hf: .28, kf: .5, ha: .1 }, R: { hf: .28, kf: .5, ha: 
 Object.assign(POSES, {
   hold: (ph) => Object.assign(runPose(ph || 0), ARMS.hold),
   wrap: () => ({ lean: .55, L: { hf: .95, kf: 1.15, ha: .15 }, R: { hf: .1, kf: .55, ha: .15, fp: .3 }, aL: { sf: 1.45, sa: .5, ef: 1.0, to: 'In' }, aR: { sf: 1.45, sa: .5, ef: 1.0, to: 'In' }, hp: -.45 }),
-  hurdle: () => ({ lean: .35, L: { hf: 1.55, kf: 2.0, ha: .05 }, R: { hf: .3, kf: .25, ha: .05, fp: .3 }, aL: { sf: 1.1, sa: .45, ef: .6 }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck', hp: -.3 }),
+  hurdle: () => ({ lean: .42, L: { hf: 1.7, kf: 2.15, ha: .08 }, R: { hf: -.35, kf: .35, ha: .05, fp: .45 }, aL: { sf: 1.35, sa: .6, ef: .45 }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck', hp: -.35 }),
+  // motion realism part 2: spin = low and tight, ball locked to the chest, off arm swung out for balance
+  spin: () => ({ lean: .32, hy: .15, L: { hf: .55, kf: 1.25, ha: .25 }, R: { hf: .2, kf: .9, ha: .3, fp: .3 }, aL: { sf: .55, sa: 1.35, ef: .35 }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck', hp: -.45 }),
+  // truck = shoulder dropped, head down, off forearm up into the tackler, driving legs
+  truck: () => ({ lean: .72, roll: .2, L: { hf: 1.0, kf: 1.35, ha: .12 }, R: { hf: -.2, kf: .7, ha: .1, fp: .5 }, aL: { sf: 1.15, sa: .55, ef: 1.75, to: 'In' }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck', hp: -.15 }),
   down: () => ({ lean: .15, L: { hf: .35, kf: .5 }, R: { hf: .05, kf: .35 }, aL: { sf: 1.65, sa: .4, ef: .35 }, aR: { sf: 1.65, sa: .4, ef: .35 }, hp: -.7 }),
   downC: () => ({ lean: .3, L: { hf: .4, kf: 1.35 }, R: { hf: -.25, kf: .55 }, aL: { sf: 1.95, sa: .35, ef: .35 }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck', hp: -1.0 }),
   point: () => Object.assign(SETL(), { lean: -.1, aR: { sf: 2.95, sa: .25, ef: .1 }, aL: { sf: .4, sa: .25, ef: .9 }, hp: -.55 }),
@@ -80,7 +84,7 @@ Object.assign(POSES, {
 const ARMS = {
   hold: { aL: { sf: .75, sa: .15, ef: 1.75, to: 'In' }, aR: { sf: .75, sa: .15, ef: 1.75, to: 'In' }, ball: 'both' },
   block: { aL: { sf: 1.25, sa: .3, ef: .75, et: -.4 }, aR: { sf: 1.25, sa: .3, ef: .75, et: -.4 } },
-  stiff: { aL: { sf: 1.5, sa: .15, ef: .05 }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck' }
+  stiff: { aL: { sf: 1.62, sa: .28, ef: 0 }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck' }
 };
 // strides: amp 0 = standing, 1 = full sprint; back = backpedal (cycle runs backward, shorter knee lift)
 function runPoseA(ph, o) {
@@ -411,6 +415,6 @@ function rig(x, px, py, s, o) {
 }
 const lumOf = h => { const n = parseInt(h.slice(1, 7), 16); return .299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255); };
 
-G.RIG = { rig, solve, bodyOf, POSES, U, motion, lerpP, BUILD: 'h17' };
+G.RIG = { rig, solve, bodyOf, POSES, U, motion, lerpP, BUILD: 'h18' };
 G.rig = rig;
 })(typeof window !== 'undefined' ? window : globalThis);

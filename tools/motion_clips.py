@@ -20,7 +20,7 @@ A = ap.parse_args()
 os.makedirs(A.out, exist_ok=True)
 SITE = tempfile.mkdtemp(prefix='gr-site-')
 subprocess.run(['sh', os.path.join(ROOT, 'tools', 'stage_site.sh'), SITE], check=True)
-LABEL = {'runmove': 'Run: spin + hurdle', 'stiff': 'Run: stiff arm', 'complete': 'Pass: completion', 'throwaway': 'Pass: throwaway under pressure',
+LABEL = {'runmove': 'Run: spin + hurdle', 'stiff': 'Run: stiff arm', 'juke': 'Run: juke', 'spin': 'Run: spin', 'truck': 'Run: truck', 'hurdle': 'Run: hurdle', 'mvfail': 'Run: juke stopped', 'yacmove': 'Catch: spin after the catch', 'complete': 'Pass: completion', 'throwaway': 'Pass: throwaway under pressure',
          'sack': 'Sack', 'int': 'Interception', 'redzone': 'Red-zone TD + celebration', 'run': 'Run', 'overthrow': 'Pass: overthrow',
          'drop': 'Pass: drop', 'breakup': 'Pass: breakup', 'batted': 'Pass: batted at the line'}
 
