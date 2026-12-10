@@ -9,7 +9,9 @@
 const U = 37 / 74;                       // drawing units per inch: a 6'2" player reads about as big as today's fig()
 const LIGHT = [-.55, -.83];              // light from the upper left
 const LINE = 'rgba(10,12,18,.6)';
-function shade(h, a) { const n = parseInt(h.slice(1, 7), 16); const c = v => Math.max(0, Math.min(255, v)); return '#' + ((1 << 24) + (c((n >> 16) + a) << 16) + (c((n >> 8 & 255) + a) << 8) + c((n & 255) + a)).toString(16).slice(1); }
+const SHC = new Map();
+function shade(h, a) { const k = h + a; let v = SHC.get(k); if (v === undefined) { v = shade0(h, a); if (SHC.size > 4000) SHC.clear(); SHC.set(k, v); } return v; }
+function shade0(h, a) { const n = parseInt(h.slice(1, 7), 16); const c = v => Math.max(0, Math.min(255, v)); return '#' + ((1 << 24) + (c((n >> 16) + a) << 16) + (c((n >> 8 & 255) + a) << 8) + c((n & 255) + a)).toString(16).slice(1); }
 const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const len = a => Math.hypot(a[0], a[1], a[2]), norm = a => mul(a, 1 / (len(a) || 1));
@@ -44,7 +46,8 @@ function runPose(ph, o) {
 const POSES = {
   set: () => ({ lean: .2, L: { hf: .28, kf: .5, ha: .1 }, R: { hf: .28, kf: .5, ha: .1 }, aL: { sf: .45, sa: .2, ef: .95 }, aR: { sf: .45, sa: .2, ef: .95 } }),
   stance3: () => ({ lean: 1.4, L: { hf: 1.4, kf: 1.8, ha: .07 }, R: { hf: 1.2, kf: 1.6, ha: .07 }, aR: { sf: 1.5, sa: .04, ef: 0 }, aL: { sf: .85, sa: .05, ef: 1.1, to: 'In' }, hy: 0, hp: -1.3 }),
-  block: () => ({ lean: .5, L: { hf: .85, kf: 1.25, ha: .28 }, R: { hf: .7, kf: 1.1, ha: .28 }, aL: { sf: 1.25, sa: .3, ef: .75, et: -.4 }, aR: { sf: 1.25, sa: .3, ef: .75, et: -.4 } }),
+  // blockers shuffle their feet (the phase moves with their slide) instead of skating
+  block: (ph) => ({ lean: .55, L: { hf: .85 + .14 * Math.sin(ph || 0), kf: 1.25 + .15 * Math.max(0, Math.sin(ph || 0)), ha: .28 }, R: { hf: .7 - .14 * Math.sin(ph || 0), kf: 1.1 + .15 * Math.max(0, -Math.sin(ph || 0)), ha: .28 }, aL: { sf: 1.25, sa: .3, ef: .75, et: -.4 }, aR: { sf: 1.25, sa: .3, ef: .75, et: -.4 } }),
   run: (ph) => runPose(ph || 0),
   carry: (ph) => runPose(ph || 0, { carry: 1 }),
   throw: () => ({ lean: .08, tw: .75, hy: -.7, L: { hf: .62, kf: .3, ha: .05 }, R: { hf: -.38, kf: .45, ha: .08, fp: .3 },
@@ -54,6 +57,110 @@ const POSES = {
   tackled: () => ({ lean: .3, fall: 1.2, fallS: .2, L: { hf: .4, kf: 1.35 }, R: { hf: -.25, kf: .55 }, aL: { sf: 1.95, sa: .35, ef: .35 }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck', hp: -1.0 }),
   spike: () => ({ lean: -.05, L: { hf: .1, kf: .2 }, R: { hf: .1, kf: .2 }, aR: { sf: .1, sa: 2.75, ef: .2 }, aL: { sf: .3, sa: .45, ef: .6 }, hp: -.3, ball: 'R' })
 };
+
+// ---------- motion layer (graphics pass part 2) ----------
+// Turns per-frame game state into a pose that moves like a body: every pose change blends, strides follow ground
+// speed, lean / roll / turns ease in, and falls are driven by gravity (tip speeds up, lands, bounces, settles).
+const SETL = () => ({ L: { hf: .28, kf: .5, ha: .1 }, R: { hf: .28, kf: .5, ha: .1 } });
+Object.assign(POSES, {
+  hold: (ph) => Object.assign(runPose(ph || 0), ARMS.hold),
+  wrap: () => ({ lean: .55, L: { hf: .95, kf: 1.15, ha: .15 }, R: { hf: .1, kf: .55, ha: .15, fp: .3 }, aL: { sf: 1.45, sa: .5, ef: 1.0, to: 'In' }, aR: { sf: 1.45, sa: .5, ef: 1.0, to: 'In' }, hp: -.45 }),
+  hurdle: () => ({ lean: .35, L: { hf: 1.55, kf: 2.0, ha: .05 }, R: { hf: .3, kf: .25, ha: .05, fp: .3 }, aL: { sf: 1.1, sa: .45, ef: .6 }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck', hp: -.3 }),
+  down: () => ({ lean: .15, L: { hf: .35, kf: .5 }, R: { hf: .05, kf: .35 }, aL: { sf: 1.65, sa: .4, ef: .35 }, aR: { sf: 1.65, sa: .4, ef: .35 }, hp: -.7 }),
+  downC: () => ({ lean: .3, L: { hf: .4, kf: 1.35 }, R: { hf: -.25, kf: .55 }, aL: { sf: 1.95, sa: .35, ef: .35 }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck', hp: -1.0 }),
+  point: () => Object.assign(SETL(), { lean: -.1, aR: { sf: 2.95, sa: .25, ef: .1 }, aL: { sf: .4, sa: .25, ef: .9 }, hp: -.55 }),
+  flex: () => Object.assign(SETL(), { lean: -.05, aL: { sf: .15, sa: 1.5, ef: 1.95, to: 'U' }, aR: { sf: .15, sa: 1.5, ef: 1.95, to: 'U' }, hp: -.2 }),
+  salute: () => Object.assign(SETL(), { lean: -.05, aR: { sf: .9, sa: 1.1, ef: 2.4, to: 'U' }, aL: { sf: .2, sa: .2, ef: .3 }, hp: -.15 }),
+  bow: () => Object.assign(SETL(), { lean: -.1, tw: -.5, hy: -.9, aL: { sf: .25, sa: 1.5, ef: .05 }, aR: { sf: .25, sa: 1.45, ef: 2.6, to: 'In' }, hp: -.1 }),
+  robot: () => Object.assign(SETL(), { aR: { sf: 1.57, sa: .1, ef: 1.57, to: 'U' }, aL: { sf: .1, sa: .15, ef: 1.57, to: 'F' } }),
+  robot2: () => Object.assign(SETL(), { aL: { sf: 1.57, sa: .1, ef: 1.57, to: 'U' }, aR: { sf: .1, sa: .15, ef: 1.57, to: 'F' } }),
+  wide: () => Object.assign(SETL(), { lean: -.2, aL: { sf: .1, sa: 1.5, ef: .1 }, aR: { sf: .1, sa: 1.5, ef: .1 }, hp: -.3 }),
+  spikedn: () => ({ lean: .35, L: { hf: .2, kf: .4 }, R: { hf: .6, kf: .9 }, aR: { sf: .6, sa: .2, ef: .3 }, aL: { sf: .3, sa: .3, ef: .6 } })
+});
+const ARMS = {
+  hold: { aL: { sf: .75, sa: .15, ef: 1.75, to: 'In' }, aR: { sf: .75, sa: .15, ef: 1.75, to: 'In' }, ball: 'both' },
+  block: { aL: { sf: 1.25, sa: .3, ef: .75, et: -.4 }, aR: { sf: 1.25, sa: .3, ef: .75, et: -.4 } },
+  stiff: { aL: { sf: 1.5, sa: .15, ef: .05 }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck' }
+};
+// strides: amp 0 = standing, 1 = full sprint; back = backpedal (cycle runs backward, shorter knee lift)
+function runPoseA(ph, o) {
+  const a = Math.max(0, Math.min(1, o.amp == null ? 1 : o.amp)), b = o.back ? .55 : 1;
+  const leg = f => ({ hf: .28 + a * b * (.04 + .62 * Math.sin(f)), kf: .5 * (1 - a) + a * (.35 + 1.25 * b * Math.max(0, Math.cos(f - .35))), ha: .1 * (1 - a), fp: a * .25 * Math.max(0, -Math.sin(f)) });
+  const arm = f => ({ sf: .45 * (1 - a) + a * (.25 + .95 * b * Math.sin(f)), sa: .2 + .02 * a, ef: .95 * (1 - a) + a * (1.2 + .3 * Math.cos(f)) });
+  const p = { lean: .2 + a * (o.back ? -.12 : .1), L: leg(ph), R: leg(ph + Math.PI), aL: arm(ph + Math.PI), aR: arm(ph), air: a * b * 1.2 * Math.abs(Math.sin(ph)), hy: 0 };
+  if (o.carry) { p.aR = { sf: .3, sa: .1, ef: 1.9, to: 'In' }; p.ball = 'tuck'; }
+  return p;
+}
+const NUMK = ['lean', 'roll', 'tw', 'hy', 'air', 'fall', 'fallS', 'yaw'], LIMBS = ['L', 'R', 'aL', 'aR'], LK = ['hf', 'ha', 'kf', 'fp', 'sf', 'sa', 'ef', 'et'];
+function lerpP(a, b, w) {
+  const o = {};
+  for (const k of NUMK) o[k] = (a[k] || 0) + ((b[k] || 0) - (a[k] || 0)) * w;
+  if (a.hp != null || b.hp != null) { const ha = a.hp != null ? a.hp : -(a.lean || 0) * .8, hb = b.hp != null ? b.hp : -(b.lean || 0) * .8; o.hp = ha + (hb - ha) * w; }
+  for (const l of LIMBS) { const x = a[l] || {}, y = b[l] || {}, r = {}; for (const k of LK) r[k] = (x[k] || 0) + ((y[k] || 0) - (x[k] || 0)) * w; const t = w < .5 ? x.to : y.to; if (t) r.to = t; o[l] = r; }
+  const bl = w < .5 ? a.ball : b.ball; if (bl) o.ball = bl;
+  return o;
+}
+// legs-only mirror (the ball arm stays the ball arm)
+function mirrorLegs(p) { const o = Object.assign({}, p, { L: p.R, R: p.L, roll: -(p.roll || 0), hy: -(p.hy || 0) }); return o; }
+// throw: load -> release (arm high and forward) -> follow-through across the body
+const TK1 = { lean: .25, tw: -.15, hy: 0, L: { hf: .55, kf: .45, ha: .05 }, R: { hf: -.15, kf: .55, ha: .08, fp: .45 }, aR: { sf: 2.35, sa: .45, ef: .35, to: 'F' }, aL: { sf: .6, sa: .3, ef: 1.4, to: 'In' }, ball: 'R' };
+const TK2 = { lean: .42, tw: -.6, hy: -.1, L: { hf: .35, kf: .35, ha: .05 }, R: { hf: .45, kf: 1.25, ha: .05, fp: .3 }, aR: { sf: .9, sa: -.25, ef: .5 }, aL: { sf: .25, sa: .3, ef: 1.3, to: 'In' } };
+function throwPose(u) {
+  const K0 = POSES.throw(), SM = v => v <= 0 ? 0 : v >= 1 ? 1 : v * v * (3 - 2 * v);
+  if (u < .42) return K0;
+  if (u < .62) return lerpP(K0, TK1, SM((u - .42) / .2));
+  return lerpP(TK1, TK2, SM((u - .62) / .38));
+}
+const wrapA = a => { a %= 2 * Math.PI; return a > Math.PI ? a - 2 * Math.PI : a < -Math.PI ? a + 2 * Math.PI : a; };
+function poseOf(g, ph) {
+  let p, nm = g.name || 'set';
+  if (nm === 'run' || nm === 'carry') p = runPoseA(ph, { amp: g.amp, carry: nm === 'carry', back: g.back });
+  else if (nm === 'throw') p = throwPose(g.prog || 0);
+  else p = (POSES[nm] || POSES.set)(ph);
+  p = Object.assign({}, p); delete p.fall; delete p.fallS;
+  if (g.arms && ARMS[g.arms]) Object.assign(p, ARMS[g.arms]);
+  if (g.mir) p = mirrorLegs(p);
+  return p;
+}
+// m: this player's saved motion state; g: the goal for this frame (see wireRig in index.html)
+function motion(m, g) {
+  const dt = Math.max(0, Math.min(.1, g.dt || 0)), k = tau => 1 - Math.exp(-dt / tau);
+  if (g.reset || m.yaw == null) { m.yaw = g.pref || 0; m.fa = 0; m.up = 0; m.dn = 0; m.fw = 0; m.fl = 0; m.prev = null; m.key = null; m.lean = 0; m.roll = 0; m.out = null; }
+  // gait phase locked to ground speed: one stride cycle covers ~1.6 yd walking up to ~4.6 yd at a sprint
+  const v = g.v || 0, stride = 1.6 + 3 * Math.min(1, v / 8);
+  m.ph = g.ph != null ? g.ph : (m.ph || 0) + dt * 2 * Math.PI * v / stride * (g.back ? -1 : 1);
+  // falls: gravity tips the body, it lands flat, bounces a little and settles; getting up eases back
+  const lim = 1.42;
+  // a player who went down without the ball gets back up after ~1.3 s on the ground
+  if (g.fall > 0 && m.fa >= lim && !g.carrier && g.live) { m.dn = (m.dn || 0) + dt; if (m.dn > 1.3) m.up = 1; }
+  if (g.fall > 0 && !m.up) {
+    if (!m.fl) { m.fl = 1; m.fw = 1 + 1.6 * g.fall; m.fs = g.fs || 0; m.dn = 0; }
+    m.fw += 17 * Math.sin(Math.max(.22, m.fa)) * dt; m.fa += m.fw * dt;
+    if (m.fa >= lim) { m.fa = lim; m.fw = m.fw > 1.5 ? -m.fw * .22 : 0; }
+  } else { if (!(g.fall > 0)) { m.fl = 0; m.up = 0; } m.fw = 0; if (m.fa > 0) m.fa = Math.max(0, m.fa - dt * 2.8); }
+  const falling = m.fa > .05, name = falling && g.fall > 0 && !m.up ? (g.carrier ? 'downC' : 'down') : g.name;
+  const gg = name === g.name ? g : Object.assign({}, g, { name, arms: null, mir: false });
+  const key = gg.name + '|' + (gg.arms || '') + '|' + (gg.mir ? 1 : 0);
+  let p = poseOf(gg, m.ph);
+  if (m.key !== key) { if (m.out) { m.prev = m.out; m.bt = 0; m.btd = gg.bt || .13; } m.key = key; }
+  if (m.prev) { m.bt += dt; const u = m.bt / m.btd, w = u >= 1 ? 1 : u * u * (3 - 2 * u); if (w >= 1) m.prev = null; else p = lerpP(m.prev, p, w); }
+  m.out = p;
+  // lean, hip roll and body turn ease in rather than snap
+  m.lean += ((g.lean || 0) - m.lean) * k(.09); m.roll += ((g.roll || 0) - m.roll) * k(.1);
+  let ty = m.yaw;
+  if (g.faceYaw != null) ty = g.faceYaw;
+  else if (g.live && v > 1.2 && g.vx != null) { ty = Math.atan2(g.vx, -g.vy); if (g.back) ty = wrapA(ty + Math.PI); }
+  else if (!g.live) ty = g.pref || 0;
+  const d = wrapA(ty - m.yaw), cap = 11 * dt;
+  m.yaw = wrapA(m.yaw + Math.max(-cap, Math.min(cap, d * k(g.yawTau || .11))));
+  const out = Object.assign({}, p, { lean: (p.lean || 0) + m.lean, roll: (p.roll || 0) + m.roll, air: (p.air || 0) + (g.air || 0) });
+  if (m.fa > 0) { out.fall = m.fa; out.fallS = m.fa * (m.fs || 0); }
+  if (g.flip) out.fall = (out.fall || 0) + g.flip;
+  if (g.armSpin != null) { out.aR = { sf: g.armSpin, sa: .25, ef: .1 }; out.aL = { sf: g.armSpin + Math.PI, sa: .25, ef: .1 }; }
+  if (g.noBall) delete out.ball;
+  m.yawOut = m.yaw + (g.yawAdd || 0);
+  return out;
+}
 
 // ---------- forward kinematics ----------
 function solve(o) {
@@ -113,6 +220,8 @@ function solve(o) {
 }
 
 // ---------- drawing ----------
+// far-away players (small on screen) skip per-limb gradients: same shapes, flat fills, half the drawing cost
+let FLAT = false;
 function capsule(x, a, b, ra, rb, col, lw, noLine) {
   const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
   x.beginPath();
@@ -120,9 +229,10 @@ function capsule(x, a, b, ra, rb, col, lw, noLine) {
   else { const t = Math.atan2(dy, dx), al = Math.acos((ra - rb) / L); x.arc(a[0], a[1], ra, t + al, t + 2 * Math.PI - al); x.arc(b[0], b[1], rb, t - al, t + al); x.closePath(); }
   let nx = -dy / (L || 1), ny = dx / (L || 1); if (!L) { nx = 1; ny = 0; } if (nx * LIGHT[0] + ny * LIGHT[1] > 0) { nx = -nx; ny = -ny; }
   const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, r = Math.max(ra, rb);
+  if (FLAT) { x.fillStyle = col; x.fill(); } else {
   const g = x.createLinearGradient(mx - nx * r, my - ny * r, mx + nx * r, my + ny * r);
   g.addColorStop(0, shade(col, -48)); g.addColorStop(.55, col); g.addColorStop(1, shade(col, 34));
-  x.fillStyle = g; x.fill(); if (!noLine) { x.strokeStyle = LINE; x.lineWidth = lw; x.stroke(); }
+  x.fillStyle = g; x.fill(); } if (!noLine) { x.strokeStyle = LINE; x.lineWidth = lw; x.stroke(); }
 }
 function smoothClosed(x, pts) {
   const n = pts.length, m = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s = m(pts[n - 1], pts[0]);
@@ -133,6 +243,7 @@ function smoothClosed(x, pts) {
 
 function rig(x, px, py, s, o) {
   o = o || {};
+  FLAT = !!o.lod;
   const L = o.lk || {};
   if (o.ht == null && L.bh) o = Object.assign({}, o, { ht: 74 + (L.bh - 1) / .011 });
   if (o.wt == null && L.bw) o = Object.assign({}, o, { wt: 215 + (L.bw - 1) * 215 / .62 });
@@ -300,6 +411,6 @@ function rig(x, px, py, s, o) {
 }
 const lumOf = h => { const n = parseInt(h.slice(1, 7), 16); return .299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255); };
 
-G.RIG = { rig, solve, bodyOf, POSES, U };
+G.RIG = { rig, solve, bodyOf, POSES, U, motion, lerpP, BUILD: 'h15' };
 G.rig = rig;
 })(typeof window !== 'undefined' ? window : globalThis);

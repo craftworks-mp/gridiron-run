@@ -5,7 +5,7 @@ const VERSION = 'gr-v26';
 const FONTS = ['barlow-condensed-latin-600-normal', 'barlow-condensed-latin-700-normal', 'barlow-condensed-latin-800-normal',
   'barlow-condensed-latin-700-italic', 'barlow-condensed-latin-800-italic', 'barlow-latin-500-normal', 'barlow-latin-600-normal', 'barlow-latin-700-normal']
   .map(f => 'fonts/' + f + '.woff2');
-const SHELL = ['./', 'index.html', 'engine.js', 'meta.js', 'hooks.js', 'econ.js', 'data.json', 'coaches.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', ...FONTS];
+const SHELL = ['./', 'index.html', 'engine.js', 'meta.js', 'hooks.js', 'econ.js', 'rig.js', 'data.json', 'coaches.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', ...FONTS];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' }))))); });
 self.addEventListener('message', e => { if (e.data === 'skip') self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
