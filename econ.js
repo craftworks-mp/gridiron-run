@@ -111,7 +111,7 @@
       staff: { run: t.oc.run, pass: t.oc.pass, sit: t.oc.sit, rush: t.dc.rush, cov: t.dc.cov, rund: t.dc.rund, kick: t.st.kick, ret: t.st.ret, kcov: t.st.kcov },
       stRange: 2 * t.st.kick, kickAdj: 0.02 * t.st.kick, plan: a >= 2 ? 1 : 0, scout: a >= 1, rate: a >= 2, tips: a >= 3,
       pos: POS_IDS.reduce((o, k) => { const c = fo.pos[k]; o[k] = c ? posBonus(c.lv, c.stars) : 0; return o; }, {}) }; }
-  const BUILD = 'h20';
+  const BUILD = 'h21';
   const E = { BUILD, MAX, COST, FAC, FAC_IDS, XF, XF_SLOTS, blank, migrate, nextCost, unlocked, fx, gameCash, SPONSOR, sponsorCash, GOAL_CASH, hypeAfter, TREE, TREE_COST, DC_UNIT, POS, POS_IDS, POS_COST, posHire, posBonus, AN, MKT, BOOSTS, foBlank, foOf, treeNext, boostsOpen, fofx };
   if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.GridEcon = E;
 })(typeof window !== 'undefined' ? window : globalThis);
