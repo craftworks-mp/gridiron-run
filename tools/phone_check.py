@@ -19,6 +19,14 @@ ap.add_argument('--quick', action='store_true', help='Quick Season run')
 ap.add_argument('--no-live', action='store_true', help='skip the live game (sims only)')
 A = ap.parse_args()
 os.makedirs(A.out, exist_ok=True)
+class _Tee:
+    def __init__(self, *fs): self.fs = fs
+    def write(self, x):
+        for f in self.fs: f.write(x); f.flush()
+    def flush(self):
+        for f in self.fs: f.flush()
+_LOG = open(os.path.join(A.out, 'phone_check.log'), 'w')
+sys.stdout = _Tee(sys.__stdout__, _LOG); sys.stderr = _Tee(sys.__stderr__, _LOG)
 # test exactly what gets published, not the whole repo (the live game once lacked 9 files)
 SITE = tempfile.mkdtemp(prefix='gr-site-')
 subprocess.run(['sh', os.path.join(ROOT, 'tools', 'stage_site.sh'), SITE], check=True)
@@ -66,7 +74,7 @@ try:
         b = p.chromium.launch()
         ctx = b.new_context(viewport={'width': 412, 'height': 915}, device_scale_factor=2, is_mobile=True, has_touch=True, reduced_motion='reduce')
         pg = ctx.new_page()
-        pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
+        pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e) + ' @ ' + ' | '.join((getattr(e, 'stack', '') or '').splitlines()[1:3]).strip()))
         pg.on('console', lambda m: m.type == 'error' and errors.append('console: ' + m.text))
         pg.goto(f'http://127.0.0.1:{port}/index.html', wait_until='domcontentloaded')
         pg.wait_for_selector('#home.on', timeout=60000); time.sleep(.3)
@@ -153,6 +161,26 @@ try:
             else:
                 errors.append('live game did not finish in 300 s')
             shot(pg, 'game-final'); games += 1; print('trick plays seen:', len(tricks), '| prompts seen:', sorted(seen))
+            # every prompt kind, opened straight from real engine events (not only the ones this seeded game reached)
+            kinds = ex(pg, """(()=>{const r=SAVE.run,my=myRoster(),op=oppOf(r.sched[0]),o=Object.assign({},frApply(r,my,op).opts,{sheet:null});const got={};
+              for(let s=1;s<60&&Object.keys(got).length<14;s++){const it=E.game(gridRng(s*7919+3),my,op,Object.assign({diff:r.diff},o,{dcStars:5,trickPlus:3}));let x=it.next(),n=0;
+                while(!x.done&&n++<4000){const e=x.value,k=e.kind==='coach'?'coach-'+e.type:e.kind;
+                  if(['callPlay','fgMeter','coach','dcard'].includes(e.kind)&&!got[k])got[k]=e;
+                  x=it.next(e.kind==='coach'?e.def:e.kind==='callPlay'?(e.def||(e.options&&e.options[0]&&e.options[0].id)):e.kind==='dcard'?null:undefined)}}
+              window.__pk=got;return Object.keys(got).sort()})()""") or []
+            print('prompt kinds opened directly:', kinds)
+            for k in kinds:
+                fn = {'callPlay': 'askCall', 'fgMeter': 'askFG', 'dcard': 'askCard'}.get(k, 'askCoach')
+                r = ev(pg, "V.skip=false;V.auto=false;window.__pp=%s(window.__pk[%r]);return 1" % (fn, k))
+                if isinstance(r, dict) and r.get('__err'): errors.append('prompt %s: %s' % (k, r['__err'][:200])); continue
+                pg.wait_for_timeout(350)
+                if not ex(pg, "$('#prompt').classList.contains('on')"): errors.append('prompt %s did not open' % k)
+                shot(pg, 'prompt-' + k)
+                if fn == 'askFG':  # finish the meter the way a player does: power tap, then aim tap
+                    for _ in range(2): pg.wait_for_timeout(700); ev(pg, "$('#fgTap').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))")
+                    pg.wait_for_timeout(500)
+                else: ev(pg, "const b=[...$$('#prompt button')].find(x=>!x.disabled);b&&b.click()")
+                if ex(pg, "$('#prompt').classList.contains('on')"): errors.append('prompt %s did not close' % k)
             ev(pg, "V=null;hub()")
         # Drill v2: the deadline 2-Minute Drill, read the look on every snap, then take an offer
         READ = {'blitz': 'short', 'two': 'short', 'box': 'pa', 'soft': 'deep'}
