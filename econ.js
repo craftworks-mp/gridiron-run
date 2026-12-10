@@ -80,6 +80,11 @@
           ret: { n: 'Returns', lv: ['12% of kicks and punts you field become a big return (+8 to +15 yds)', '24%', '36%'] },
           kcov: { n: 'Coverage', lv: ['12% of your kicks and punts pin them 6-12 yds deeper', '24%', '36%'] } }
   };
+  // capstones (12/10): one per coach, free once all 3 of his branches are maxed; a named moment, about half an X-Factor (tools/staff_sim.js)
+  const CAP = { oc: { id: 'caller', n: 'Play-Caller', d: 'Once a game, your first 3rd down of 4+ yards after halftime gets his best call: +6 to your offense on that snap' },
+    dc: { id: 'hawk', n: 'Takeaway Artist', d: 'In the 4th quarter and overtime, their throws into tight windows get picked off 30% more often' },
+    st: { id: 'hidden', n: 'Hidden Yardage', d: 'Once a game, the first kick or punt you field after halftime is a big return (+10 to +18 yds)' } };
+  const capOn = (fo, r) => Object.keys(TREE[r]).every(b => fo.tree[r][b] >= 3);
   const TREE_OLD_COST = [3, 5, 8]; // the 12/09 two-branch trees, refunded on load
   const DC_UNIT = { zero: 'rush', prevent: 'cov', robber: 'cov', press: 'cov', bear: 'rund' }; // which DC branch's level 3 strengthens each defensive call
   const TREE_COST = [3, 5, 8]; // $M per level: $16M a branch, $144M for all 9 (tuned by tools/econ_sim.js)
@@ -109,9 +114,9 @@
   function fofx(fo) { const t = fo.tree, a = fo.an || 0;
     return { ocCall: t.oc.sit + (a >= 1 ? 1 : 0), trickPlus: t.oc.sit, dcUp: Object.keys(DC_UNIT).filter(k => t.dc[DC_UNIT[k]] >= 3),
       staff: { run: t.oc.run, pass: t.oc.pass, sit: t.oc.sit, rush: t.dc.rush, cov: t.dc.cov, rund: t.dc.rund, kick: t.st.kick, ret: t.st.ret, kcov: t.st.kcov },
-      stRange: 2 * t.st.kick, kickAdj: 0.02 * t.st.kick, plan: a >= 2 ? 1 : 0, scout: a >= 1, rate: a >= 2, tips: a >= 3,
+      caps: Object.keys(CAP).filter(r => capOn(fo, r)).map(r => CAP[r].id), stRange: 2 * t.st.kick, kickAdj: 0.02 * t.st.kick, plan: a >= 2 ? 1 : 0, scout: a >= 1, rate: a >= 2, tips: a >= 3,
       pos: POS_IDS.reduce((o, k) => { const c = fo.pos[k]; o[k] = c ? posBonus(c.lv, c.stars) : 0; return o; }, {}) }; }
-  const BUILD = 'h21';
-  const E = { BUILD, MAX, COST, FAC, FAC_IDS, XF, XF_SLOTS, blank, migrate, nextCost, unlocked, fx, gameCash, SPONSOR, sponsorCash, GOAL_CASH, hypeAfter, TREE, TREE_COST, DC_UNIT, POS, POS_IDS, POS_COST, posHire, posBonus, AN, MKT, BOOSTS, foBlank, foOf, treeNext, boostsOpen, fofx };
+  const BUILD = 'h22';
+  const E = { BUILD, MAX, COST, FAC, FAC_IDS, XF, XF_SLOTS, blank, migrate, nextCost, unlocked, fx, gameCash, SPONSOR, sponsorCash, GOAL_CASH, hypeAfter, TREE, TREE_COST, CAP, capOn, DC_UNIT, POS, POS_IDS, POS_COST, posHire, posBonus, AN, MKT, BOOSTS, foBlank, foOf, treeNext, boostsOpen, fofx };
   if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.GridEcon = E;
 })(typeof window !== 'undefined' ? window : globalThis);
