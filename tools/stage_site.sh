@@ -4,5 +4,5 @@
 set -e
 cd "$(dirname "$0")/.."
 mkdir -p "$1"
-cp -r index.html engine.js meta.js hooks.js econ.js data.json coaches.json sw.js manifest.webmanifest icons fonts "$1"/
+cp -r index.html engine.js meta.js hooks.js econ.js rig.js data.json coaches.json sw.js manifest.webmanifest icons fonts "$1"/
 node tools/check_site.js "$1"
