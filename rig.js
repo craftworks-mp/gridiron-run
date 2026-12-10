@@ -130,8 +130,10 @@ function poseOf(g, ph) {
 function motion(m, g) {
   const dt = Math.max(0, Math.min(.1, g.dt || 0)), k = tau => 1 - Math.exp(-dt / tau);
   if (g.reset || m.yaw == null) { m.yaw = g.pref || 0; m.fa = 0; m.up = 0; m.dn = 0; m.fw = 0; m.fl = 0; m.prev = null; m.key = null; m.lean = 0; m.roll = 0; m.out = null; }
-  // gait phase locked to ground speed: one stride cycle covers ~1.6 yd walking up to ~4.6 yd at a sprint
-  const v = g.v || 0, stride = 1.6 + 3 * Math.min(1, v / 8);
+  // gait phase locked to ground speed. Motion realism part 2 fix (12/10, 'they're all marching'): most players move 1-4 yd/s mid-play,
+  // where the old 1.6-3.1 yd cycle gave a slow, stiff march. Real jog/run cadence: cycle ~0.5 + 0.5 x speed (1.5 yd at 2 yd/s, 4.5 yd at 8),
+  // so feet turn over like a jog at jog speed and like a sprint at full speed.
+  const v = g.v || 0, stride = Math.max(1.1, .5 + .5 * Math.min(8, v));
   m.ph = g.ph != null ? g.ph : (m.ph || 0) + dt * 2 * Math.PI * v / stride * (g.back ? -1 : 1);
   // falls: gravity tips the body, it lands flat, bounces a little and settles; getting up eases back
   const lim = 1.42;

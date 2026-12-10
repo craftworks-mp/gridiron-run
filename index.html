@@ -693,7 +693,7 @@ function rigGoal(o,st,live,M,t,dt,s,car,m){
     if(st.mv){const u=st.mu;if(st.mv==='hurdle'){name='hurdle';g.bt=.07}else if(st.mv==='spin'){name='spin';g.yawAdd=u*Math.PI*2;g.bt=.06}else if(st.mv==='stiff'){name='carry';g.arms='stiff';g.bt=.06}else if(st.mv==='truck'){name='truck';g.bt=.06}else{name='cut';g.mir=(st.lean||0)<0;g.bt=.07}}
     if(arm==='tackle'&&id!==M.carrier&&car)g.faceYaw=Math.atan2(car[0]-o.p[0],-(car[1]-o.p[1]));
     // sprint lean, sit back on the brakes, roll the hips into a turn
-    const a=Math.min(1,v/6.5);g.amp=g.arms==='block'?Math.min(.6,a):a;g.lean=.1*a-(st.brake||0)*.35;g.roll=Math.max(-.35,Math.min(.35,(st.turn||0)*.32*-Math.cos(m.yaw||0)));
+    const a=v<.8?v/.8*.35:Math.min(1,.35+v/7);g.amp=g.arms==='block'?Math.min(.6,a):a;g.lean=.16*a-(st.brake||0)*.35;g.roll=Math.max(-.35,Math.min(.35,(st.turn||0)*.32*-Math.cos(m.yaw||0)));
     g.fall=st.dive||0;g.carrier=id===M.carrier;g.fs=((id.charCodeAt(id.length-1)%5)-2)*.08}
   else{if(st.sp&&(arm==='run'||arm==='set')){name='run';g.amp=st.sp;g.ph=st.ph}
     if(st.rot!=null){if(arm==='wide')g.armSpin=st.rot;else g.flip=st.rot}
