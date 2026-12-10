@@ -54,6 +54,11 @@ if(!window.__ba0){window.__ba0=buildAnim;buildAnim=function(e){const f=window.__
   else if(f==='runmove'||['stiff','juke','spin','truck','hurdle'].includes(f)){if(e.type==='run'){window.__done=1;e.broken=f==='runmove'?2:1;e.moves=f==='runmove'?['spin','hurdle']:[f];e.yards=Math.max(e.yards||0,24);e.big=true;e.td=false;e.fumble=false;delete e.mvFail}}
   else if(f==='mvfail'){if(e.type==='run'){window.__done=1;e.broken=0;delete e.moves;e.mvFail='juke';e.yards=Math.max(e.yards||0,9);e.big=false;e.td=false;e.fumble=false}}
   else if(f==='yacmove'&&e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.result='complete';e.yards=Math.max(e.yards||0,22);e.yac=14;e.broken=1;e.moves=['spin'];e.big=false;e.td=false;e.fumble=false;delete e.mvFail}
+  else if(f.slice(0,2)==='c_'&&e.type==='pass'&&e.slot&&!e.trick){window.__done=1;const ct=f.slice(2);e.result='complete';e.catchT=ct;e.td=false;e.fumble=false;e.broken=0;e.big=false;delete e.mvFail;delete e.how;
+    if(ct==='toetap'&&e.slot!=='WR1'&&e.slot!=='WR2')e.slot='WR1';if(ct==='overshoulder'||ct==='highpoint'||ct==='diving'){e.call='deep';e.depth=Math.max(e.depth||0,20)}else e.depth=Math.max(6,Math.min(e.depth||0,14));
+    e.place={hands:'stride',basket:'stride',overshoulder:'stride',highpoint:'high',contested:'high',diving:'long',onehand:'behind',toetap:'stride',low:'low',behind:'behind',high:'high'}[ct];
+    e.throwT=ct==='overshoulder'||ct==='highpoint'||ct==='diving'?'lob':ct==='hands'||ct==='low'?'bullet':'touch';e.contested=ct==='contested'||ct==='highpoint';if(e.contested)e.sep=0.8;
+    e.yac=ct==='diving'||ct==='toetap'?0:5;e.yards=e.depth+e.yac}
   else if(f==='redzone'){if(e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.yl=91;V.los=91;V.camT=V.cam=86;e.result='complete';e.yards=9;e.td=true;e.depth=14;e.fumble=false;e.broken=0;e.big=false;e.call='deep'}}
   else if(e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.yards=f==='complete'?Math.max(9,e.yards||0):0;e.td=false;e.fumble=false;
     if(f==='int'){e.result='int'}else if(f==='sack'){e.result='sack';e.yards=-6}else if(f==='complete'){e.result='complete';e.yac=4;e.broken=0;e.big=false}
