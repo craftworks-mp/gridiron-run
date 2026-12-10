@@ -59,14 +59,17 @@
     { id: 'marble', name: 'Marble' }, { id: 'camo', name: 'Salute camo' }, { id: 'holo', name: 'Holo ribbon' },
   ];
   const CELS = ['robot', 'moon', 'angel', 'windmill', 'boom'];
+  // premium helmet gear (12/10 kit editor): from packs or the Legacy shop; basics are free
+  const GEAR = [{ id: 'redm', name: 'Red mirror visor', lp: 120 }, { id: 'iri', name: 'Iridescent visor', lp: 180 }, { id: 'rainbow', name: 'Rainbow chrome visor', lp: 240 },
+    { id: 'snake', name: 'Snake-eye visor art', lp: 160 }, { id: 'flame', name: 'Flame visor art', lp: 160 }, { id: 'flake', name: 'Metal-flake shell', lp: 200 }, { id: 'chrome', name: 'Chrome shell', lp: 280 }];
   const PACKS = {
-    std: { name: 'Standard pack', n: 3, w: { lp: 30, scout: 14, shard: 30, frame: 10, cel: 8, xcard: 8 } },
-    gold: { name: 'Gold pack', n: 4, w: { lp: 15, scout: 6, shard: 35, frame: 18, cel: 18, xcard: 8 } },
+    std: { name: 'Standard pack', n: 3, w: { lp: 30, scout: 14, shard: 30, frame: 10, cel: 8, xcard: 8, gear: 6 } },
+    gold: { name: 'Gold pack', n: 4, w: { lp: 15, scout: 6, shard: 35, frame: 18, cel: 18, xcard: 8, gear: 14 } },
   };
   // own = {frames: [...], dc: [...]}; dupes of frames / Defense Cards turn into LP
   function openPack(R, kind, own, dcIds) {
     const P = PACKS[kind] || PACKS.std, keys = Object.keys(P.w), tot = keys.reduce((a, k) => a + P.w[k], 0), out = [];
-    const fr = new Set(own.frames || []), dc = new Set(own.dc || []), cl = new Set(own.cels || []);
+    const fr = new Set(own.frames || []), dc = new Set(own.dc || []), cl = new Set(own.cels || []), gr = new Set(own.gear || []);
     for (let i = 0; i < P.n; i++) {
       let x = R() * tot, k = keys[0]; for (const kk of keys) { x -= P.w[kk]; if (x < 0) { k = kk; break; } }
       if (k === 'lp') out.push({ t: 'lp', v: kind === 'gold' ? 15 + Math.floor(R() * 16) : 5 + Math.floor(R() * 8) });
@@ -75,6 +78,7 @@
       else if (k === 'xcard') out.push({ t: 'xcard', v: 1 });
       else if (k === 'frame') { const left = FRAMES.filter(f => !fr.has(f.id)); if (left.length) { const f = left[Math.floor(R() * left.length)]; fr.add(f.id); out.push({ t: 'frame', id: f.id }); } else out.push({ t: 'lp', v: 10, dupe: 'frame' }); }
       else if (k === 'cel') { const left = CELS.filter(c => !cl.has(c)); if (left.length) { const c = left[Math.floor(R() * left.length)]; cl.add(c); out.push({ t: 'cel', id: c }); } else out.push({ t: 'lp', v: 10, dupe: 'cel' }); }
+      else if (k === 'gear') { const left = GEAR.filter(g => !gr.has(g.id)); if (left.length) { const g = left[Math.floor(R() * left.length)]; gr.add(g.id); out.push({ t: 'gear', id: g.id }); } else out.push({ t: 'lp', v: 12, dupe: 'gear' }); }
       else if (k === 'dc') { const left = dcIds.filter(d => !dc.has(d)); if (left.length) { const d = left[Math.floor(R() * left.length)]; dc.add(d); out.push({ t: 'dc', id: d }); } else out.push({ t: 'lp', v: 10, dupe: 'dc' }); }
     }
     return out;
@@ -190,7 +194,7 @@
   // returns the ids newly earned
   function checkAch(st, got) { return ACH.filter(a => !got[a.id] && a.test(st)).map(a => a.id); }
 
-  const api = { hash, rng, dayKey, weekKey, weekStart, weekFrac, daysBetween, HEAT, HEAT_BY, heatPts, heatMul, has, oppBump, EVENT_ERAS, eventOf, dailySeed, dailyScore, FX, FX_COST, FRAMES, CELS, PACKS, openPack, WINS_PER_PACK, RIVAL_AT, rivalAfter, isRival, TIERS, TIER_EXP, leagueGMs, gmPts, runPts, table, leagueRoll, XP, xpNeed, levelOf, ACH, checkAch };
-  api.BUILD = 'h23';
+  const api = { hash, rng, dayKey, weekKey, weekStart, weekFrac, daysBetween, HEAT, HEAT_BY, heatPts, heatMul, has, oppBump, EVENT_ERAS, eventOf, dailySeed, dailyScore, FX, FX_COST, FRAMES, CELS, GEAR, PACKS, openPack, WINS_PER_PACK, RIVAL_AT, rivalAfter, isRival, TIERS, TIER_EXP, leagueGMs, gmPts, runPts, table, leagueRoll, XP, xpNeed, levelOf, ACH, checkAch };
+  api.BUILD = 'h24';
   if (typeof module !== 'undefined') module.exports = api; else root.GridHooks = api;
 })(typeof window !== 'undefined' ? window : this);
