@@ -235,6 +235,8 @@
       // off-script: a man WIDE OPEN (3+ yds, 1+ more than the read he's on) outside the progression gets spotted by IQ (~50% at 60, ~90% at 80+), less under pressure
       { const wide = cands.filter(c => !ev.readOrder.includes(c) && seps[c] >= 3 && seps[c] > sep + 1).sort((a, b) => seps[b] - seps[a]);
         if (wide.length && R() < clamp(0.5 + (qb.iq - 60) * 0.02 - (ev.pressured ? 0.15 : 0), 0.2, 0.92)) { slot = wide[0]; sep = seps[slot]; ev.spotted = true; ev.readOrder.push(slot); } }
+      // never force it into coverage: if the man he's on is covered (<1 yd) and anyone is 3+ yd open, he throws to the open man (motion realism part 1)
+      if (sep < 1) { const wide = cands.filter(c => c !== slot && seps[c] >= 3).sort((a, b) => seps[b] - seps[a]); if (wide.length) { slot = wide[0]; sep = seps[slot]; ev.spotted = true; if (!ev.readOrder.includes(slot)) ev.readOrder.push(slot); } }
       ev.seps = {}; cands.forEach(c => ev.seps[c] = +seps[c].toFixed(2));
       // everyone covered: a smart QB checks it down to the back instead of forcing it
       let chk = false;
@@ -663,6 +665,6 @@
 
     return { DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
-  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h16';
+  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h17';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
 })(typeof window !== 'undefined' ? window : globalThis);
