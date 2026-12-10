@@ -107,9 +107,10 @@ try:
         ev(pg, "closeModal();hub()"); pg.wait_for_timeout(150); pg.click('#frFO'); pg.wait_for_selector('#modal.on .fot'); shot(pg, 'front-office-staff')
         ev(pg, "frOf(SAVE.run).budget+=300;foModal(SAVE.run,'staff')")
         for _ in range(3):
-            for t in ['oc.calls', 'oc.tricks', 'dc.calls', 'dc.cost', 'st.range', 'st.acc']:
+            for t in ['oc.run', 'oc.pass', 'oc.sit', 'dc.rush', 'dc.cov', 'dc.rund', 'st.kick', 'st.ret', 'st.kcov']:
                 pg.click(f"#mbox .chip[data-t='{t}']"); pg.wait_for_timeout(40)
         print('trees maxed:', ex(pg, "Object.values(foOf(SAVE.run).tree).every(b=>Object.values(b).every(v=>v===3))"))
+        print('old trees refund (expect 14):', ex(pg, "(()=>{const f={budget:0,fo:{tree:{oc:{calls:2,tricks:0},dc:{calls:0,cost:1},st:{range:1,acc:0}},pos:{},an:0,mkt:{},boost:null}};GE.foOf(f);return f.budget+' '+Object.keys(f.fo.tree.oc).join('/')})()"))
         pg.click('#mbox [data-tab="coach"]'); pg.wait_for_timeout(120); shot(pg, 'front-office-coaches')
         print('coach candidates:', ex(pg, "$$('#mbox [data-h]').length"), '| names:', ex(pg, "[...$$('#mbox [data-h] b')].slice(0,3).map(x=>x.textContent.trim()).join(' / ')"))
         for k in ['qb', 'rb', 'wr', 'ol']:
@@ -125,7 +126,7 @@ try:
         shot(pg, 'front-office-marketing'); print('marketing hype:', h0, '->', ex(pg, "frOf(SAVE.run).hype"), '| locked after push:', ex(pg, "$('#mkB').disabled"))
         pg.click('#mbox [data-tab="boost"]'); pg.wait_for_timeout(100); pg.click("#mbox .chip[data-b='speech']"); pg.wait_for_timeout(80)
         shot(pg, 'front-office-boosts'); print('boost set:', ex(pg, "foOf(SAVE.run).boost"))
-        print('game opts:', ex(pg, "(()=>{const o=frApply(SAVE.run,myRoster(),oppOf(SAVE.run.sched[0])).opts;return [o.ocCall,o.trickPlus,o.dcCost,o.dcTwo,o.stRange,o.momStart].join(',')})()"))
+        print('game opts:', ex(pg, "(()=>{const o=frApply(SAVE.run,myRoster(),oppOf(SAVE.run.sched[0])).opts;return [o.ocCall,o.trickPlus,JSON.stringify(o.staff),(o.dcUp||[]).join('/'),o.stRange,o.momStart].join(',')})()"))
         ev(pg, "frOf(SAVE.run).budget=Math.max(0,frOf(SAVE.run).budget-300);facModal(SAVE.run)")  # a popup stays open for the back-button check
         pg.go_back(); pg.wait_for_timeout(300)
         print('back closes popup:', not ex(pg, "$('#modal').classList.contains('on')"), '| still on hub:', ex(pg, "$('#hub').classList.contains('on')"))
