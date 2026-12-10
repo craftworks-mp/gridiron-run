@@ -93,11 +93,30 @@
     // ---------- play resolution ----------
     // off = roster {QB,RB,WR1,WR2,TE,FLEX,OL}; def = {rush,cov,rund}; call = run_in|run_out|short|deep|pa
     const LEAGUE = { pocket: 2.85, sep: 1.72 };
-    // Build H5: how a carrier beats a tackle (animation only; picked after the result)
+    // Motion realism part 2 (12/09): moves are real. Every carrier has Juke + Stiff Arm, scaled by his ratings;
+    // Spin, Truck and Hurdle come only from tier abilities (Spin Cycle / Ankle Breaker, Bulldozer, Hurdler).
+    // MV_OFF takes the average move gain back off every snap, so league yards per play hold level (tools/move_sim.js).
     const MOVES = ['juke', 'spin', 'stiff', 'hurdle', 'truck'];
-    function moveRoll(p, n) { const sp = (p.burst || p.speed || 64) - 64, pw = (p.power || 60) - 64, out = [];
-      for (let i = 0; i < n; i++) out.push(wpick(Math.random, MOVES, [1.2 + sp * 0.05, 0.7 + sp * 0.03, 0.9 + pw * 0.06, 0.25, 0.5 + pw * 0.06].map(x => Math.max(0.05, x))));
-      return out; }
+    const MV_ABIL = { spin: ['spin', 'ankle'], truck: ['truck'], hurdle: ['hurdle'] };
+    const MV_GAIN = { juke: [2, 6], spin: [3, 6], stiff: [1.5, 5], truck: [2, 5], hurdle: [4, 7] };
+    const MV_OFF = { run: 1.11, pass: 0.98 }, MV_TRY = { run: [0.5, 0.35], pass: [0.45, 0.35] };
+    function mvRate(p, k) { const rb = p.pos === 'RB', wt = p.wt || (rb ? 215 : p.pos === 'TE' ? 250 : 200);
+      const jk = rb ? (p.burst || 64) : ((p.speed || 64) + (p.yac || 64)) / 2;
+      const pw = rb ? (p.power || 64) : (p.yac || 64) * 0.6 + 26 + (wt - 205) * 0.2;
+      return k === 'juke' ? jk : k === 'spin' ? jk + 3 : k === 'stiff' ? pw + (rb ? (wt - 215) * 0.1 : 0) : k === 'truck' ? pw + (rb ? (wt - 215) * 0.25 : 0) + 2 : jk + 2 - Math.max(0, wt - 225) * 0.4; }
+    function mvSet(p) { return ['juke', 'stiff'].concat(Object.keys(MV_ABIL).filter(k => MV_ABIL[k].some(a => hasA(p, a)))); }
+    // one open-field contact: the carrier picks a move he owns (leaning on what he's good at) and wins or loses it vs the tackler
+    function moveTry(R, p, tack, short, fire) {
+      const ks = mvSet(p);
+      const k = wpick(R, ks, ks.map(k => Math.max(0.15, (MV_ABIL[k] ? 1.6 : 1) + (mvRate(p, k) - 64) * 0.04 + (short && (k === 'truck' || k === 'stiff') ? 0.8 : 0))));
+      const ab = MV_ABIL[k] ? MV_ABIL[k].find(a => hasA(p, a)) : null;
+      const ok = R() < sig(-0.55 + (mvRate(p, k) - 64) * 0.06 + (ab ? 0.55 * aM(p) : 0) - (tack - 64) * 0.03);
+      if (ok && ab) fire(p, ab);
+      const g = MV_GAIN[k]; return { k, ok, gain: ok ? g[0] + R() * g[1] + (k === 'truck' && short ? 1.5 : 0) : 0 }; }
+    function contact(R, p, tack, short, fire, kind, ev) { const mv = []; let add = -MV_OFF[kind];
+      for (let n = 0; n < 2 && R() < MV_TRY[kind][n]; n++) { const t = moveTry(R, p, tack, short, fire); mv.push(t); add += t.gain; if (!t.ok) break; }
+      ev.moves = mv.filter(t => t.ok).map(t => t.k); ev.broken = ev.moves.length; if (!ev.broken) delete ev.moves;
+      const f = mv.find(t => !t.ok); if (f) ev.mvFail = f.k; return add; }
     const K = { pocket: 0.03, lane: 0.045, hands: 0.035, shade: 0.5 }; // Build H1: weak slots cost more
 
     // ---- trick plays (Build H2): a momentum spend (half the meter, one per half), each with its own risk ----
@@ -198,8 +217,9 @@
         if (hasA(rb, 'homerun')) breakaway *= 1 + 0.5 * aM(rb);
         if (R() < breakaway) { const free = sig(-1.7 + (rb.burst - 64) * 0.05 + lane * 0.3); y += R() < free ? 999 : 10 + (-Math.log(1 - R())) * (8 + Math.max(0, rb.burst - 60) * 0.22); ev.big = true; if (hasA(rb, 'homerun')) fire(rb, 'homerun'); }
         if (R() < (0.08 - (ol.rb - dRun) * 0.0015) * (shortSit && hasA(rb, 'workhorse') ? 0.5 : 1)) { y = -1 - R() * 3; ev.stuff = true; }
+        if (!ev.stuff && y >= 1 && y < 900) y += contact(R, rb, dRun, shortSit, fire, 'run', ev);
         ev.yards = Math.round(clamp(y, -6, 100 - st.yl));
-        const over = ev.yards - base; ev.broken = !ev.stuff && over > 3.5 ? (over > 9 ? 2 : 1) : 0; ev.gang = ev.yards <= 2 && !ev.stuff; if (ev.broken) ev.moves = moveRoll(rb, ev.broken); ev.cut = !ev.stuff && ev.yards >= 4 && (lane < 0.95 || call === 'run_out' && ev.yards >= 9);
+        ev.broken = ev.broken || 0; ev.gang = ev.yards <= 2 && !ev.stuff; ev.cut = !ev.stuff && ev.yards >= 4 && (lane < 0.95 || call === 'run_out' && ev.yards >= 9);
         ev.fumble = !hasA(rb, 'surehands') && R() < 0.008; ev.why.push(lane > 1.3 ? `${ol.name} opened a ${ev.lane}-yd lane` : lane < 0.6 ? `Run D clogged the lane (${ev.lane} yd)` : `${ev.lane}-yd lane`);
         ev.clock = 38;
         return ev;
@@ -265,7 +285,8 @@
         const yA = hasA(tg, 'yac') ? aM(tg) : 0;
         let yac = Math.max(0, 1.4 + yacTk * 0.05 + sep2 * 0.45 + yA * 2.5 + gauss(R) * 2); if (R() < sig(-4.3 + sep2 * 0.45 + ((tg.speed || 60) - 64) * 0.04) * (1 + yA * 0.4)) { yac += R() < sig(-1.6 + ((tg.speed || 60) - 64) * 0.06) ? 999 : 12 + (-Math.log(1 - R())) * 13; ev.big = true; if (yA) fire(tg, 'yac'); }
         if (ctx.rty && R() < 0.18) yac += 3 + R() * 4;
-        ev.result = 'complete'; ev.contested = sep2 < 1.1; ev.broken = yac > 9 && !ev.big ? 1 : ev.big && yac > 20 ? 1 : 0; ev.yards = Math.round(clamp(depth + yac, 0, 100 - st.yl)); ev.yac = Math.max(0, ev.yards - Math.round(depth)); if (ev.broken) ev.moves = moveRoll(tg, 1); ev.clock = 36; ev.fumble = R() < 0.006;
+        if (yac < 900) yac = Math.max(0, yac + contact(R, tg, (dCov + dRun) / 2, false, fire, 'pass', ev));
+        ev.result = 'complete'; ev.contested = sep2 < 1.1; ev.broken = ev.broken || 0; ev.yards = Math.round(clamp(depth + yac, 0, 100 - st.yl)); ev.yac = Math.max(0, ev.yards - Math.round(depth)); ev.clock = 36; ev.fumble = R() < 0.006;
         ev.why.push(`${ev.sep} yd open, ${Math.round(pC * 100)}% catch odds`);
       } else {
         ev.result = 'incomplete'; ev.contested = sep2 < 1.1; ev.yards = 0; ev.clock = 7;
@@ -579,9 +600,9 @@
     const POOL_N = { QB: 1, RB: 2, WR: 3, TE: 1 }; // + the team's OL and DEF units = 9 cards a spin (Nick 12/07: 8-10 max)
     const ABIL = {
       QB: [['clutch', 'Clutch', '4th quarter, one-score game: sharper reads and throws'], ['deepball', 'Deep Ball', 'Deep shots land more often'], ['escape', 'Escape Artist', 'Slips about half the sacks'], ['general', 'Field General', 'Finds the open man on 3rd down']],
-      RB: [['workhorse', 'Workhorse', 'Moves the chains in short yardage'], ['homerun', 'Home Run', 'Breakaway runs come more often'], ['surehands', 'Sure Hands', 'Never fumbles'], ['clutch', 'Clutch', 'Extra push in a tight 4th quarter']],
-      WR: [['deepthreat', 'Deep Threat', 'Gets behind the defense on deep calls'], ['possession', 'Possession', 'Reliable catches on 3rd down'], ['yac', 'YAC Monster', 'More yards after the catch'], ['redzone', 'Red Zone Threat', 'Wins near the goal line'], ['clutch', 'Clutch', 'Extra edge in a tight 4th quarter']],
-      TE: [['seam', 'Seam Stretcher', 'Splits the safeties on deep calls'], ['valve', 'Safety Valve', 'QB\'s outlet under pressure'], ['redzone', 'Red Zone Threat', 'Wins near the goal line'], ['possession', 'Possession', 'Reliable catches on 3rd down']],
+      RB: [['workhorse', 'Workhorse', 'Moves the chains in short yardage'], ['homerun', 'Home Run', 'Breakaway runs come more often'], ['surehands', 'Sure Hands', 'Never fumbles'], ['clutch', 'Clutch', 'Extra push in a tight 4th quarter'], ['spin', 'Spin Cycle', 'Unlocks the spin move: spins out of open-field tackles'], ['truck', 'Bulldozer', 'Unlocks the truck: runs through tacklers, extra push in short yardage'], ['hurdle', 'Hurdler', 'Unlocks the hurdle: leaps over diving tacklers for big gains']],
+      WR: [['deepthreat', 'Deep Threat', 'Gets behind the defense on deep calls'], ['possession', 'Possession', 'Reliable catches on 3rd down'], ['yac', 'YAC Monster', 'More yards after the catch'], ['redzone', 'Red Zone Threat', 'Wins near the goal line'], ['clutch', 'Clutch', 'Extra edge in a tight 4th quarter'], ['ankle', 'Ankle Breaker', 'Unlocks the spin move after the catch: defenders grab air']],
+      TE: [['seam', 'Seam Stretcher', 'Splits the safeties on deep calls'], ['valve', 'Safety Valve', 'QB\'s outlet under pressure'], ['redzone', 'Red Zone Threat', 'Wins near the goal line'], ['possession', 'Possession', 'Reliable catches on 3rd down'], ['truck', 'Bulldozer', 'Unlocks the truck after the catch: runs through tacklers']],
       DEF: [],
       OL: [['wall', 'Pass-Pro Wall', 'Longer pocket on every dropback'], ['grader', 'Road Graders', 'Wider run lanes'], ['goalline', 'Goal-Line Push', 'Big push in short yardage and at the goal line']] };
     const ABIL_BY = {}; Object.values(ABIL).forEach(L => L.forEach(([id, label, desc]) => ABIL_BY[id] = { id, label, desc }));
@@ -590,7 +611,7 @@
     function rollTier(R, ovr) { const u = R();
       if (ovr >= 82 && u < 0.03) return 'legend'; if (ovr >= 78 && u < 0.11) return 'allpro'; if (ovr >= 70 && u < (ovr >= 78 ? 0.33 : 0.16)) return 'probowl'; return null; }
     // abilities follow the player's real profile: a fast WR leans Deep Threat, a big TE Red Zone Threat, a mobile QB Escape Artist
-    const AFF = { deepball: p => p.arm, escape: p => p.mob, general: p => p.iq, homerun: p => p.burst, workhorse: p => p.power, surehands: p => p.hands, deepthreat: p => p.speed, possession: p => p.hands, yac: p => p.yac, seam: p => p.speed, valve: p => p.hands, wall: p => p.pb, grader: p => p.rb, goalline: p => ((p.pb || 70) + (p.rb || 70)) / 2, clutch: p => p.ovr, redzone: p => (p.ht ? 70 + (p.ht - 72) * 3 : 70) };
+    const AFF = { deepball: p => p.arm, escape: p => p.mob, general: p => p.iq, homerun: p => p.burst, workhorse: p => p.power, surehands: p => p.hands, deepthreat: p => p.speed, possession: p => p.hands, yac: p => p.yac, seam: p => p.speed, valve: p => p.hands, wall: p => p.pb, grader: p => p.rb, goalline: p => ((p.pb || 70) + (p.rb || 70)) / 2, clutch: p => p.ovr, redzone: p => (p.ht ? 70 + (p.ht - 72) * 3 : 70), spin: p => p.burst, ankle: p => ((p.speed || 64) + (p.yac || 64)) / 2, hurdle: p => (p.burst || 64) - Math.max(0, (p.wt || 215) - 212) * 0.8, truck: p => p.pos === 'RB' ? (p.power || 64) + ((p.wt || 215) - 215) * 0.3 : (p.yac || 64) * 0.6 + 26 + ((p.wt || 250) - 240) * 0.3 };
     const abW = (p, id) => Math.max(0.35, 1 + ((AFF[id] && AFF[id](p)) - 72 || 0) / 8);
     function rollAbil(R, p, tier) { const n = tier === 'probowl' ? 1 : tier ? 2 : 0; const L = ABIL[p.pos].map(a => a[0]); const out = [];
       while (out.length < n && out.length < L.length) { const C = L.filter(a => !out.includes(a)); out.push(wpick(R, C, C.map(a => abW(p, a)))); } return out; }
@@ -663,7 +684,7 @@
     const aM = p => p && p.tier === 'legend' ? 1.5 : 1;
     const SIG_MUL = 2.5;
 
-    return { DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
+    return { MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
   root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h17';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
