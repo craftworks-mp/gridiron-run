@@ -517,11 +517,11 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 <canvas id="fx" aria-hidden="true"></canvas>
 
 
-<script src="engine.js?v=h15"></script>
-<script src="meta.js?v=h15"></script>
-<script src="hooks.js?v=h15"></script>
-<script src="econ.js?v=h15"></script>
-<script src="rig.js?v=h15"></script>
+<script src="engine.js?v=h16"></script>
+<script src="meta.js?v=h16"></script>
+<script src="hooks.js?v=h16"></script>
+<script src="econ.js?v=h16"></script>
+<script src="rig.js?v=h16"></script>
 <script>
 {
 'use strict';
@@ -614,7 +614,7 @@ const primeOf=(po,o)=>po||o.offRating>=90||o.ts.w>=13;
 
 
 // ---------- loading ----------
-const BUILD='h15';
+const BUILD='h16';
 function buildMismatch(){return [window.GR_BUILD_ENGINE,window.GridMeta&&window.GridMeta.BUILD,window.GridHooks&&window.GridHooks.BUILD,window.GridEcon&&window.GridEcon.BUILD,window.RIG&&window.RIG.BUILD].some(b=>b!==BUILD)}
 async function freshReload(){let n=0;try{n=+sessionStorage.getItem('grFix')||0}catch(e){}if(n>=2)return false;try{sessionStorage.setItem('grFix',n+1)}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.reload();return true}
