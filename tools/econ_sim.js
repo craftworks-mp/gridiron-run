@@ -16,12 +16,14 @@ function roster(ro, off, x, fo) { const o = {}; for (const s in ro) o[s] = bump(
 // Build E2b mixed buyer (--mix=0.35): that share of every check goes to the front office in this order (hire the 4 position coaches,
 // Analytics to 2, a Marketing push each section, coaches to 3, then the staff trees); facilities get the rest. Coaches here are ★★ on average.
 const MIXA = process.argv.find(a => a.startsWith('--mix')), MIX = MIXA ? (+MIXA.split('=')[1] || 0.35) : 0;
+const TF = process.argv.includes('--trees-first');
 function foBuy(f, sec) { const fo = X.foOf(f); let go = true; while (go) { go = false; const opts = [];
   X.POS_IDS.forEach(k => { if (!fo.pos[k]) opts.push([X.posHire(), () => fo.pos[k] = { lv: 1, stars: 2 }]); });
   if ((fo.an || 0) < 2) opts.push([X.AN.cost[fo.an || 0], () => fo.an = (fo.an || 0) + 1]);
   if (sec >= 0 && !fo.mkt[sec]) opts.push([X.MKT.cost, () => { fo.mkt[sec] = 1; f.hype = Math.min(100, f.hype + X.MKT.hype); }]);
   X.POS_IDS.forEach(k => { const h = fo.pos[k]; if (h && h.lv < 3) opts.push([X.POS_COST[h.lv], () => h.lv++]); });
-  Object.keys(X.TREE).forEach(r => Object.keys(X.TREE[r]).forEach(b => { const c = X.treeNext(fo.tree[r][b]); if (c != null) opts.push([c, () => fo.tree[r][b]++]); }));
+  Object.keys(X.TREE).forEach(r => Object.keys(X.TREE[r]).forEach(b => { const c = X.treeNext(fo.tree[r][b]); if (c != null) opts.push([c, () => fo.tree[r][b]++, 1]); }));
+  if (TF) opts.sort((a, b) => (b[2] ? 1 : 0) - (a[2] ? 1 : 0)); // --trees-first: staff trees before coaches/analytics/marketing
   const o = opts[0]; if (o && f.wallet >= o[0]) { f.wallet -= o[0]; f.budget -= o[0]; o[1](); go = true; } } }
 const PRIO = ['train', 'def', 'film', 'weight', 'media', 'fans', 'sci', 'kick'];
 const prio = () => PRIO.filter(k => X.FAC_IDS.includes(k));
@@ -39,9 +41,9 @@ const rows = [];
 for (let n = 0; n < N; n++) {
   const Rd = rng(1000 + n * 7919), R = rng(5000 + n * 104729); // paired: same rosters + schedules in every variant
   const ro = draft(Rd), sch = E.schedule(Rd, diff), f = { budget: 14 - 8, fac: X.blank(), xf: [], hype: 20, ready: R0, wallet: 0 }; let w = 0, inc = 0, streak = 0, goals = new Set(), po = false, ti = false, maxedAt = [];
-  const play = (op, gi, isPo) => { const x = X.fx(f.fac), pen = E.readyPen(f.ready), base = E.DIFF[diff].d + 1 - pen.def; // +1: the DC's stars
+  const play = (op, gi, isPo) => { const FX = MIX ? X.fofx(X.foOf(f)) : null, x = X.fx(f.fac), pen = E.readyPen(f.ready), base = E.DIFF[diff].d + 1 - pen.def; // +1: the DC's stars
     const md = { rush: base + x.def.rush, cov: base + x.def.cov, rund: base + x.def.rund };
-    return E.playAuto(R, roster(ro, 1 + x.off - pen.off, x, MIX ? f.fo : null), op, { diff, myDef: md, xf: f.xf, home: isPo ? w >= 12 : gi % 2 === 0, marquee: isPo || MQ.has(gi), kickAdj: x.kickAdj, puntAdj: x.puntAdj, momGain: x.momGain }).final; };
+    return E.playAuto(R, roster(ro, 1 + x.off - pen.off, x, MIX ? f.fo : null), op, Object.assign({ diff, myDef: md, xf: f.xf, home: isPo ? w >= 12 : gi % 2 === 0, marquee: isPo || MQ.has(gi), kickAdj: x.kickAdj + (FX ? FX.kickAdj : 0), puntAdj: x.puntAdj, momGain: x.momGain }, FX ? { staff: FX.staff, dcUp: FX.dcUp, stRange: FX.stRange, trickPlus: FX.trickPlus, ocCall: FX.ocCall } : {})).final; };
   const pay = v => { f.budget += v; inc += v; f.wallet += v * MIX; };
   const after = (fin, gi, isPo) => { const marq = !isPo && MQ.has(gi); pay(X.gameCash({ won: fin.won, tie: fin.tie, po: isPo, marq, hype: f.hype, fac: f.fac }).total);
     f.hype = X.hypeAfter(f.hype, { won: fin.won, tie: fin.tie, po: isPo, marq, fac: f.fac, xf: f.xf }); f.ready = Math.min(100, f.ready + 5 + 1 + X.fx(f.fac).ready + (fin.won ? 2 : 0));
@@ -52,9 +54,10 @@ for (let n = 0; n < N; n++) {
   sch.forEach((op, gi) => { const fin = play(op, gi, false); if (fin.won) w++; after(fin, gi, false); });
   const mxReg = X.unlocked(f.fac).length;
   if (w >= 10) { po = true; let rd = w >= 13 ? 1 : 0, alive = true; for (; rd < 4 && alive; rd++) { const fin = play(E.playoffOpp(Rd, diff, rd), 16, true); alive = fin.won; after(fin, 17 + rd, true); } if (alive) ti = true; }
-  rows.push({ w, inc, mxReg, maxed: X.unlocked(f.fac).length, levels: X.FAC_IDS.reduce((a, k) => a + f.fac[k], 0), left: f.budget, po, ti, first: maxedAt[0] });
+  rows.push({ tl: MIX ? Object.values(X.foOf(f).tree).reduce((a, o) => a + Object.values(o).reduce((x, y) => x + y, 0), 0) : 0, w, inc, mxReg, maxed: X.unlocked(f.fac).length, levels: X.FAC_IDS.reduce((a, k) => a + f.fac[k], 0), left: f.budget, po, ti, first: maxedAt[0] });
 }
 const B = [['0-6 wins', r => r.w <= 6], ['7-9', r => r.w >= 7 && r.w <= 9], ['10-12', r => r.w >= 10 && r.w <= 12], ['13+', r => r.w >= 13], ['all', () => true]];
 console.log(`econ${OLD ? ' (old)' : ''}${MIX ? ' mix ' + MIX : ''} ${diff} runs ${N} ready0 ${R0} · wins ${avg(rows.map(r => r.w)).toFixed(2)} playoffs ${(rows.filter(r => r.po).length / N * 100).toFixed(1)}% titles ${(rows.filter(r => r.ti).length / N * 100).toFixed(1)}%`);
 B.forEach(([lab, fn]) => { const s = rows.filter(fn); if (!s.length) return; const fm = s.filter(r => r.first != null);
   console.log(lab.padEnd(9), 'n', String(s.length).padStart(3), '· income $' + avg(s.map(r => r.inc)).toFixed(0) + 'M', '· maxed (by playoffs)', avg(s.map(r => r.maxed)).toFixed(2), '(' + avg(s.map(r => r.mxReg)).toFixed(2) + ')', '3+ by playoffs', (s.filter(r => r.mxReg >= 3).length / s.length * 100).toFixed(0) + '%', '· levels', avg(s.map(r => r.levels)).toFixed(1) + '/40', '· first max wk', fm.length ? (avg(fm.map(r => r.first)) + 1).toFixed(1) : '-', '· unspent $' + avg(s.map(r => r.left)).toFixed(0) + 'M'); });
+if (MIX) B.forEach(([lab, fn]) => { const s = rows.filter(fn); if (s.length) console.log('  staff-tree levels', lab.padEnd(9), avg(s.map(r => r.tl)).toFixed(1) + '/27'); });

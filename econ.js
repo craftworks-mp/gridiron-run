@@ -68,15 +68,21 @@
     return Math.max(0, Math.min(100, Math.round(hype + (o.won ? (5 + (big ? 3 : 0)) * mul + x.hypeW : o.tie ? 0 : -4)))); }
   // ---------- Build E2b: the front office (staff trees, position coaches, analytics, marketing, single-game boosts) ----------
   // every buy is in-season and resets with the run; levels show as 3 boxes like facilities
+  // Staff trees v2 (12/10): every-snap branches, 3 per coordinator, 3 levels each; a maxed branch is +3 to its unit (noticeable, never decisive)
   const TREE = {
-    oc: { calls: { n: 'Calls', lv: ['+1 to your offense on 4th-down and 2-point calls', '+2 on those snaps', '+3 on those snaps'] },
-          tricks: { n: 'Tricks', lv: ['+1 trick tier: wider windows, bigger edge', '+2 trick tiers', '+3 trick tiers (tier caps at 3 with your Playbook)'] } },
-    dc: { calls: { n: 'Calls', lv: ['Wider windows on every defensive call', 'Every call plays as its stronger ★ version', 'A 2nd defensive call each half'] },
-          cost: { n: 'Cost', lv: ['Defensive calls cost 45 momentum (from 50)', 'They cost 40', 'They cost 35'] } },
-    st: { range: { n: 'Range', lv: ['+2 yds of field goal range', '+4 yds', '+6 yds'] },
-          acc: { n: 'Accuracy', lv: ['+2% on field goals', '+4%', '+6%'] } }
+    oc: { run: { n: 'Run game', lv: ['+1 run block and RB burst/power on every run', '+2 on every run', '+3 on every run'] },
+          pass: { n: 'Pass game', lv: ['+1 route running and pass block on every pass', '+2 on every pass', '+3 on every pass'] },
+          sit: { n: 'Situational', lv: ['+1 to your offense on 3rd down and in the red zone; +1 on 4th-down/2-pt calls; +1 trick tier', '+2 on those snaps, +2 trick tiers', '+3 on those snaps, +3 trick tiers (caps at 3 with your Playbook)'] } },
+    dc: { rush: { n: 'Pass rush', lv: ['+1 pass rush on every snap', '+2 pass rush', '+3 pass rush; Zero Blitz plays as its ★ version with a wider window'] },
+          cov: { n: 'Coverage', lv: ['+1 coverage on every snap', '+2 coverage', '+3 coverage; Prevent, Robber and Press Man play as ★ with wider windows'] },
+          rund: { n: 'Run D', lv: ['+1 run D on every snap', '+2 run D', '+3 run D; Bear Front plays as its ★ version with a wider window'] } },
+    st: { kick: { n: 'Kicking', lv: ['+2 yds of FG range, +2% on kicks', '+4 yds, +4%', '+6 yds, +6%'] },
+          ret: { n: 'Returns', lv: ['12% of kicks and punts you field become a big return (+8 to +15 yds)', '24%', '36%'] },
+          kcov: { n: 'Coverage', lv: ['12% of your kicks and punts pin them 6-12 yds deeper', '24%', '36%'] } }
   };
-  const TREE_COST = [3, 5, 8]; // $M per level: $16M a branch, $96M for all 6
+  const TREE_OLD_COST = [3, 5, 8]; // the 12/09 two-branch trees, refunded on load
+  const DC_UNIT = { zero: 'rush', prevent: 'cov', robber: 'cov', press: 'cov', bear: 'rund' }; // which DC branch's level 3 strengthens each defensive call
+  const TREE_COST = [3, 5, 8]; // $M per level: $16M a branch, $144M for all 9 (tuned by tools/econ_sim.js)
   const POS = {
     qb: { n: 'QB coach', slots: ['QB'], keys: ['acc', 'iq'], what: 'QB accuracy and IQ' },
     rb: { n: 'RB coach', slots: ['RB'], keys: ['burst', 'power'], what: 'RB burst and power' },
@@ -89,17 +95,23 @@
   const AN = { n: 'Analytics dept', cost: [4, 7, 10], lv: ['+1 to your offense on coach calls; scouting shows their weakest unit', 'Game plans +1; coach ratings shown on every hire', 'Tips: the best deadline offer and the best hire are marked'] };
   const MKT = { cost: 4, hype: 12 }; // once per season section, before its sponsor check
   const BOOSTS = { hype: ['Hype video', '+1 to your whole offense this game', 4], film: ['Film binge', '+2 team D this game', 4], speech: ['Tunnel speech', 'Momentum starts this game at 50%', 3] };
-  const foBlank = () => ({ tree: { oc: { calls: 0, tricks: 0 }, dc: { calls: 0, cost: 0 }, st: { range: 0, acc: 0 } }, pos: {}, an: 0, mkt: {}, boost: null });
-  const foOf = f => { if (!f.fo) f.fo = foBlank(); return f.fo; };
+  const treeBlank = () => ({ oc: { run: 0, pass: 0, sit: 0 }, dc: { rush: 0, cov: 0, rund: 0 }, st: { kick: 0, ret: 0, kcov: 0 } });
+  const foBlank = () => ({ tree: treeBlank(), pos: {}, an: 0, mkt: {}, boost: null });
+  // a run saved with the old two-branch trees: every level bought goes back into the season budget (Nick 12/10)
+  const foOf = f => { if (!f.fo) f.fo = foBlank(); const t = f.fo.tree;
+    if (t && t.oc && 'calls' in t.oc) { let back = 0; ['oc', 'dc', 'st'].forEach(r => Object.keys(t[r] || {}).forEach(b => { for (let i = 0; i < Math.min(3, t[r][b] || 0); i++) back += TREE_OLD_COST[i]; }));
+      f.budget = (f.budget || 0) + back; f.fo.tree = treeBlank(); if (back) f.fo.refund = back; }
+    return f.fo; };
   const treeNext = lv => lv >= 3 ? null : TREE_COST[lv];
   // boosts open once every tree branch and every position coach is maxed (the last money sink)
   const boostsOpen = fo => Object.keys(TREE).every(r => Object.keys(TREE[r]).every(b => fo.tree[r][b] >= 3)) && POS_IDS.every(k => fo.pos[k] && fo.pos[k].lv >= 3);
   // every number a game uses from the front office
   function fofx(fo) { const t = fo.tree, a = fo.an || 0;
-    return { ocCall: t.oc.calls + (a >= 1 ? 1 : 0), trickPlus: t.oc.tricks, dcWide: t.dc.calls >= 1, dcStrong: t.dc.calls >= 2, dcTwo: t.dc.calls >= 3,
-      dcCost: 50 - 5 * t.dc.cost, stRange: 2 * t.st.range, kickAdj: 0.02 * t.st.acc, plan: a >= 2 ? 1 : 0, scout: a >= 1, rate: a >= 2, tips: a >= 3,
+    return { ocCall: t.oc.sit + (a >= 1 ? 1 : 0), trickPlus: t.oc.sit, dcUp: Object.keys(DC_UNIT).filter(k => t.dc[DC_UNIT[k]] >= 3),
+      staff: { run: t.oc.run, pass: t.oc.pass, sit: t.oc.sit, rush: t.dc.rush, cov: t.dc.cov, rund: t.dc.rund, kick: t.st.kick, ret: t.st.ret, kcov: t.st.kcov },
+      stRange: 2 * t.st.kick, kickAdj: 0.02 * t.st.kick, plan: a >= 2 ? 1 : 0, scout: a >= 1, rate: a >= 2, tips: a >= 3,
       pos: POS_IDS.reduce((o, k) => { const c = fo.pos[k]; o[k] = c ? posBonus(c.lv, c.stars) : 0; return o; }, {}) }; }
-  const BUILD = 'h19';
-  const E = { BUILD, MAX, COST, FAC, FAC_IDS, XF, XF_SLOTS, blank, migrate, nextCost, unlocked, fx, gameCash, SPONSOR, sponsorCash, GOAL_CASH, hypeAfter, TREE, TREE_COST, POS, POS_IDS, POS_COST, posHire, posBonus, AN, MKT, BOOSTS, foBlank, foOf, treeNext, boostsOpen, fofx };
+  const BUILD = 'h20';
+  const E = { BUILD, MAX, COST, FAC, FAC_IDS, XF, XF_SLOTS, blank, migrate, nextCost, unlocked, fx, gameCash, SPONSOR, sponsorCash, GOAL_CASH, hypeAfter, TREE, TREE_COST, DC_UNIT, POS, POS_IDS, POS_COST, posHire, posBonus, AN, MKT, BOOSTS, foBlank, foOf, treeNext, boostsOpen, fofx };
   if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.GridEcon = E;
 })(typeof window !== 'undefined' ? window : globalThis);
