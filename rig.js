@@ -25,10 +25,10 @@ const yawF = (f, t) => { const c = Math.cos(t), s = Math.sin(t); return { U: f.U
 function bodyOf(ht, wt) {
   const H = ht || 74, bmi = (wt || 215) * 703 / (H * H), g = Math.max(.85, Math.min(1.5, bmi / 26.5)), belly = Math.max(0, Math.min(1.4, (bmi - 30.5) / 6));
   const sw = .112 * H * (.88 + .12 * g);
-  return { H, g, belly, bmi, hipY: .53 * H, thigh: .245 * H, shin: .243 * H, ankleH: .042 * H, foot: .125 * H, torso: .29 * H, neck: .05 * H,
+  return { H, g, belly, bmi, hipY: .53 * H, thigh: .245 * H, shin: .243 * H, ankleH: .042 * H, foot: .105 * H, torso: .29 * H, neck: .03 * H,
     hw: .058 * H * (.86 + .14 * g), sw, padW: sw + 4.6 * (.9 + .1 * g), ua: .186 * H, fa: .15 * H,
-    rT: [4.2 * g, 2.75 * (.8 + .2 * g)], rS: [2.65 * (.8 + .2 * g), 1.6], rUA: [2.6 * g, 2.0 * (.75 + .25 * g)], rFA: [2.15 * (.8 + .2 * g), 1.4 * (.85 + .15 * g)],
-    rN: 2.9 * (.8 + .2 * g), hand: 1.8 };
+    rT: [4.2 * g, 2.75 * (.8 + .2 * g)], rS: [2.95 * (.8 + .2 * g), 1.8], rUA: [2.6 * g, 2.0 * (.75 + .25 * g)], rFA: [2.45 * (.8 + .2 * g), 1.6 * (.85 + .15 * g)],
+    rN: 2.7 * (.8 + .2 * g), hand: 1.7 };
 }
 
 // ---------- poses: joint angles (radians). legs L/R {hf hip flex, ha abduction, kf knee flex, fp foot pitch};
@@ -38,20 +38,20 @@ function runPose(ph, o) {
   const leg = f => ({ hf: .32 + .62 * Math.sin(f), kf: .35 + 1.25 * Math.max(0, Math.cos(f - .35)), fp: .25 * Math.max(0, -Math.sin(f)) });
   const arm = f => ({ sf: .25 + .95 * Math.sin(f), sa: .22, ef: 1.2 + .3 * Math.cos(f) });
   const p = { lean: .3, L: leg(ph), R: leg(ph + Math.PI), aL: arm(ph + Math.PI), aR: arm(ph), air: 1.2 * Math.abs(Math.sin(ph)), hy: 0 };
-  if (o && o.carry) { p.aR = { sf: .55, sa: .05, ef: 2.05, et: -.75 }; p.ball = 'tuck'; }
+  if (o && o.carry) { p.aR = { sf: .3, sa: .1, ef: 1.9, to: 'In' }; p.ball = 'tuck'; }
   return p;
 }
 const POSES = {
   set: () => ({ lean: .2, L: { hf: .28, kf: .5, ha: .1 }, R: { hf: .28, kf: .5, ha: .1 }, aL: { sf: .45, sa: .2, ef: .95 }, aR: { sf: .45, sa: .2, ef: .95 } }),
-  stance3: () => ({ lean: 1.32, L: { hf: 1.6, kf: 2.15, ha: .16 }, R: { hf: 1.3, kf: 1.85, ha: .16 }, aR: { sf: 1.5, sa: .06, ef: .05 }, aL: { sf: .95, sa: .12, ef: 1.25, et: .5 }, hy: 0, hp: -1.25 }),
+  stance3: () => ({ lean: 1.4, L: { hf: 1.4, kf: 1.8, ha: .07 }, R: { hf: 1.2, kf: 1.6, ha: .07 }, aR: { sf: 1.5, sa: .04, ef: 0 }, aL: { sf: .85, sa: .05, ef: 1.1, to: 'In' }, hy: 0, hp: -1.3 }),
   block: () => ({ lean: .5, L: { hf: .85, kf: 1.25, ha: .28 }, R: { hf: .7, kf: 1.1, ha: .28 }, aL: { sf: 1.25, sa: .3, ef: .75, et: -.4 }, aR: { sf: 1.25, sa: .3, ef: .75, et: -.4 } }),
   run: (ph) => runPose(ph || 0),
   carry: (ph) => runPose(ph || 0, { carry: 1 }),
   throw: () => ({ lean: .08, tw: .75, hy: -.7, L: { hf: .62, kf: .3, ha: .05 }, R: { hf: -.38, kf: .45, ha: .08, fp: .3 },
     aR: { sf: -.15, sa: 1.4, ef: 1.75, to: 'U', et: .35 }, aL: { sf: 1.35, sa: .35, ef: .45 }, ball: 'R' }),
-  catch: () => ({ lean: -.08, air: 5, L: { hf: .12, kf: .25, fp: .7 }, R: { hf: .9, kf: 1.5, fp: .4 }, aL: { sf: 2.65, sa: .12, ef: .35 }, aR: { sf: 2.65, sa: .12, ef: .35 }, hy: 0, hp: -.35, ball: 'both' }),
-  cut: () => ({ lean: .38, roll: -.38, L: { hf: .22, kf: .85, ha: .62 }, R: { hf: .6, kf: 1.25, ha: -.12 }, aL: { sf: .35, sa: .95, ef: .55 }, aR: { sf: .55, sa: .05, ef: 2.0, et: -.75 }, ball: 'tuck', hy: .25 }),
-  tackled: () => ({ lean: .3, fall: 1.2, fallS: .2, L: { hf: .4, kf: 1.35 }, R: { hf: -.25, kf: .55 }, aL: { sf: 1.95, sa: .35, ef: .35 }, aR: { sf: .5, sa: .05, ef: 2.0, et: -.75 }, ball: 'tuck', hp: -1.0 }),
+  catch: () => ({ lean: -.08, air: 5, L: { hf: .12, kf: .25, fp: .7 }, R: { hf: .9, kf: 1.5, fp: .4 }, aL: { sf: 2.45, sa: .3, ef: .45, to: 'B' }, aR: { sf: 2.45, sa: .3, ef: .45, to: 'B' }, hy: 0, hp: -.15, ball: 'both' }),
+  cut: () => ({ lean: .38, roll: -.38, L: { hf: .22, kf: .85, ha: .62 }, R: { hf: .6, kf: 1.25, ha: -.12 }, aL: { sf: .35, sa: .95, ef: .55 }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck', hy: .25 }),
+  tackled: () => ({ lean: .3, fall: 1.2, fallS: .2, L: { hf: .4, kf: 1.35 }, R: { hf: -.25, kf: .55 }, aL: { sf: 1.95, sa: .35, ef: .35 }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck', hp: -1.0 }),
   spike: () => ({ lean: -.05, L: { hf: .1, kf: .2 }, R: { hf: .1, kf: .2 }, aR: { sf: .1, sa: 2.75, ef: .2 }, aL: { sf: .3, sa: .45, ef: .6 }, hp: -.3, ball: 'R' })
 };
 
@@ -69,11 +69,13 @@ function solve(o) {
     const hip = add(pel, mul(P.R, side * B.hw));
     const knee = add(hip, mul(lin([P.R, side * sa], [P.U, -Math.cos(hf) * ca], [P.F, Math.sin(hf) * ca]), B.thigh));
     const a2 = hf - kf, ank = add(knee, mul(lin([P.R, side * sa], [P.U, -Math.cos(a2) * ca], [P.F, Math.sin(a2) * ca]), B.shin));
-    const fp = (q.fp || 0) + Math.max(0, -a2) * .75, ff = norm([P.F[0] + P.R[0] * side * .18, 0, P.F[2] + P.R[2] * side * .18]);
+    const fp = Math.min(.7, (q.fp || 0) + Math.max(0, -a2) * .6), ff = norm([P.F[0] + P.R[0] * side * .18, 0, P.F[2] + P.R[2] * side * .18]);
     const fF = add(mul(ff, Math.cos(fp)), [0, -Math.sin(fp), 0]), fD = add([0, -Math.cos(fp), 0], mul(ff, -Math.sin(fp)));
     J[k] = { hip, knee, ank, heel: add(ank, add(mul(fD, B.ankleH * .8), mul(fF, -1.7))), toe: add(ank, add(mul(fD, B.ankleH * .5), mul(fF, B.foot))) };
   }
-  const top = add(add(pel, mul(P.U, B.torso * .35)), mul(C.U, B.torso * .65)); J.top = top;
+  // the pelvis tips with the lean, so the body bends through the hips and lower back, not one hinge at the waist
+  const Pt = pitchF(P, (p.lean || 0) * .55);
+  const top = add(add(pel, mul(Pt.U, B.torso * .35)), mul(C.U, B.torso * .65)); J.top = top;
   for (const [k, side] of [['aL', -1], ['aR', 1]]) {
     const q = p[k] || {}, sf = q.sf || 0, sa = q.sa || 0, ef = q.ef || 0, et = q.et || 0, ca = Math.cos(sa), sn = Math.sin(sa);
     const sh = add(add(top, mul(C.R, side * B.sw)), mul(C.U, -1.6));
@@ -83,7 +85,7 @@ function solve(o) {
     let ax = cross(d, tgt); if (len(ax) < .25) ax = cross(d, q.to ? C.F : C.U);
     ax = rot(ax, d, et * side);
     const f = rot(d, ax, ef), wr = add(el, mul(f, B.fa));
-    J[k] = { sh, el, wr, hand: add(wr, mul(f, 1.7)), dir: f };
+    J[k] = { sh, el, wr, hand: add(wr, mul(f, 2.4)), thumb: add(add(wr, mul(f, 1.1)), mul(norm(cross(f, C.U)), -side * 1.2)), dir: f };
   }
   let Hf = pitchF(yawF(C, p.hy || 0), p.hp != null ? p.hp : -(p.lean || 0) * .8);
   J.nb = add(top, mul(C.U, .3)); J.nt = add(J.nb, mul(Hf.U, B.neck)); J.hc = add(add(J.nt, mul(Hf.U, 4.6)), mul(Hf.F, .7));
@@ -92,7 +94,7 @@ function solve(o) {
   // whole-body tip (tackled / falling) about the feet
   const pts = [];
   const each = fn => { for (const k of ['pel', 'top', 'nb', 'nt', 'hc']) J[k] = fn(J[k]); for (const k of ['L', 'R', 'aL', 'aR']) for (const j in J[k]) if (j !== 'dir') J[k][j] = fn(J[k][j]); };
-  const frames = fn => { for (const f of [P, C, Hf]) for (const a of ['R', 'U', 'F']) f[a] = fn(f[a]); };
+  const frames = fn => { for (const f of [P, C, Hf, Pt]) for (const a of ['R', 'U', 'F']) f[a] = fn(f[a]); };
   if (p.fall || p.fallS) {
     const piv = [anchor[0], Math.min(J.L.heel[1], J.R.heel[1]), anchor[2]], aR = P.R.slice(), aF = P.F.slice();
     const tf = v => { let w = sub(v, piv); if (p.fall) w = rot(w, aR, -p.fall); if (p.fallS) w = rot(w, aF, p.fallS); return add(piv, w); };
@@ -107,7 +109,7 @@ function solve(o) {
   const ctr = p.fall || p.fallS ? [(J.pel[0] + J.top[0] + J.L.ank[0] + J.R.ank[0]) / 4, 0, (J.pel[2] + J.top[2] + J.L.ank[2] + J.R.ank[2]) / 4] : anchor;
   const minY = Math.min(...pts.map(([v, r]) => v[1] - r)), sh = [-ctr[0], -minY + (p.air || 0), -ctr[2]];
   each(v => add(v, sh));
-  return { B, p, P, C, Hf, J };
+  return { B, p, P, C, Hf, J, Pt };
 }
 
 // ---------- drawing ----------
@@ -150,18 +152,19 @@ function rig(x, px, py, s, o) {
   // legs
   for (const side of ['L', 'R']) {
     const j = J[side], h = pr(j.hip), kn = pr(j.knee), an = pr(j.ank), he = pr(j.heel), to = pr(j.toe);
-    const kneeLow = pr(lerp(j.knee, j.ank, .2));
-    put((h[2] + kn[2]) / 2, () => { capsule(x, h, kn, B.rT[0] * k, B.rT[1] * k, pant, lw); });
-    put((kn[2] + an[2]) / 2, () => {
-      capsule(x, kn, an, B.rS[0] * k, B.rS[1] * k, sock, lw);
-      capsule(x, kn, kneeLow, B.rT[1] * 1.08 * k, B.rT[1] * 1.0 * k, pant, lw);
-      capsule(x, he, to, 2.2 * k, 1.75 * k, cleat, lw); capsule(x, pr(add(j.heel, [0, -1.3, 0])), pr(add(j.toe, [0, -1.0, 0])), .7 * k, .6 * k, shade(cleat, lumOf(cleat) > 128 ? -90 : 60), 0, true);
-      x.fillStyle = '#ffffff22'; x.beginPath(); x.arc(kn[0] - .4 * k, kn[1] - .6 * k, B.rT[1] * .55 * k, 0, 7); x.fill();
+    const kneeLow = pr(lerp(j.knee, j.ank, .14)), calf = pr(lerp(j.knee, j.ank, .3)), heel2 = pr(lerp(j.ank, j.heel, .75));
+    put((h[2] + an[2]) / 2, () => {
+      capsule(x, calf, an, B.rS[0] * k, B.rS[1] * k, sock, lw);
+      capsule(x, kn, calf, B.rS[0] * .92 * k, B.rS[0] * k, sock, lw);
+      capsule(x, h, kneeLow, B.rT[0] * k, B.rT[1] * 1.04 * k, pant, lw);
+      x.fillStyle = '#ffffff1c'; x.beginPath(); x.arc(kn[0] - .5 * k, kn[1] - .4 * k, B.rT[1] * .6 * k, 0, 7); x.fill();
+      capsule(x, an, heel2, 2.2 * k, 2.3 * k, cleat, lw); capsule(x, heel2, to, 2.3 * k, 1.5 * k, cleat, lw); capsule(x, pr(lerp(j.ank, j.toe, .35)), to, 1.9 * k, 1.5 * k, cleat, 0, true);
+      capsule(x, pr(add(lerp(j.ank, j.heel, .75), [0, -1.6, 0])), pr(add(j.toe, [0, -1.1, 0])), .75 * k, .6 * k, shade(cleat, lumOf(cleat) > 128 ? -90 : 60), 0, true);
     });
   }
 
   // torso: barrel of cross-sections up the spine (hips, belly, chest, pads, collar)
-  const T = B.torso, gw = .72 + .28 * B.g + .32 * B.belly, gc = .8 + .2 * B.g, P = S.P;
+  const T = B.torso, gw = .72 + .28 * B.g + .32 * B.belly, gc = .8 + .2 * B.g, P = S.Pt;
   const sec = [[0, .105 * B.H * gw, .072 * B.H * (1 + .3 * B.belly), 0], [.2, .097 * B.H * gw, .08 * B.H * (1 + .4 * B.belly), .015 * B.H * B.belly],
     [.42, .097 * B.H * gw, .082 * B.H * (1 + .5 * B.belly), .03 * B.H * B.belly], [.66, .118 * B.H * gc, .084 * B.H, .01 * B.H * B.belly],
     [.86, B.padW * .97, .098 * B.H, 0], [.98, B.padW * .9, .094 * B.H, 0], [1.06, B.padW * .58, .072 * B.H, 0], [1.1, .068 * B.H, .052 * B.H, 0]];
@@ -218,16 +221,16 @@ function rig(x, px, py, s, o) {
     put((el[2] + wr[2]) / 2 + .01, () => {
       capsule(x, el, wr, B.rFA[0] * k, B.rFA[1] * k, fore, lw);
       if (L.slv === 'bands') capsule(x, pr(lerp(j.el, j.wr, .78)), pr(lerp(j.el, j.wr, .9)), B.rFA[1] * 1.2 * k, B.rFA[1] * 1.2 * k, L.bandW ? '#f4f4f4' : '#141414', lw);
-      capsule(x, wr, hd, B.hand * k, B.hand * .9 * k, glove, lw);
+      capsule(x, wr, hd, B.hand * k, B.hand * .85 * k, glove, lw); capsule(x, wr, pr(j.thumb), .8 * k, .7 * k, glove, lw * .7);
       if (p.ball === (side === 'aR' ? 'R' : 'L')) ball(j.hand, j.dir);
     });
   }
-  if (p.ball === 'tuck') { const j = J.aR, w = lerp(j.el, j.wr, .55); put(pr(w)[2] + .02, () => ball(w, sub(j.el, j.wr))); }
+  if (p.ball === 'tuck') { const j = J.aR, w = lerp(j.el, j.wr, .45); put(pr(w)[2] + .02, () => { ball(w, sub(j.el, j.wr)); capsule(x, pr(j.wr), pr(j.hand), B.hand * k, B.hand * .9 * k, glove, lw); }); }
   if (p.ball === 'both') { const w = lerp(J.aL.hand, J.aR.hand, .5); w[1] += 2; put(pr(w)[2] + .05, () => ball(w, [1, 0, 0])); }
 
   // neck + helmet (with face, visor, facemask, stripe, decal, hair)
   const hcP = pr(J.hc);
-  put(Math.max(tdep + .005, hcP[2] - .01), () => capsule(x, pr(J.nb), pr(J.nt), B.rN * 1.05 * k, B.rN * k, skin, lw));
+  put(tdep - .005, () => capsule(x, pr(J.nb), pr(J.nt), B.rN * 1.05 * k, B.rN * k, skin, lw));   // under the collar and helmet
   const AX = [5.4, 5.9, 6.4], HR = Hf.R, HU = Hf.U, HF = Hf.F;
   const dirOf = (a, e) => [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)];
   const nW = l => norm(lin([HR, l[0]], [HU, l[1]], [HF, l[2]]));
@@ -251,7 +254,7 @@ function rig(x, px, py, s, o) {
     for (let i = 0; i < n; i++) { const u = n > 1 ? -1 + 2 * i / (n - 1) : 0, a = Math.PI + .8 * u, at = surf(dirOf(a, -.86), .9);
       const end = add(at, add(add(mul(HU, -ln), mul(HF, -1.4)), mul(HR, u * 1.6))); hair.push([at, end]); }
   }
-  for (const [a, b] of hair) { const A = pr(a), Bp = pr(b); put(hcP[2] - .015, () => capsule(x, A, Bp, (L.hair === 'flow' ? 1.5 : .7) * k, .55 * k, L.hc || '#1a120c', lw * .6)); }
+  for (const [a, b] of hair) { const A = pr(a), Bp = pr(b); put(A[2] < hcP[2] ? tdep - .01 : hcP[2] - .015, () => capsule(x, A, Bp, (L.hair === 'flow' ? 1.5 : .7) * k, .55 * k, L.hc || '#1a120c', lw * .6)); }
   put(hcP[2], () => {
     if (facing < -.1) bars();
     // shell

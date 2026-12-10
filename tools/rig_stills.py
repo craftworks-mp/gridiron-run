@@ -91,6 +91,9 @@ function drawField(x,mode){field(x,440,400);
  const r=row(s,'helmets');
  for(const [vis,y] of [['clear',0],['smoke',.6],['gold',-.6],['mirror',0],['none',1.2],['smoke',Math.PI-.5]]){const x=canvas(120,120,r,vis+(y>2?' · back':''));
   R(x,60,270,6.2,'WR',{pose:'set',yaw:y,cam:.1,lk:Object.assign({},PL.WR.lk,{vis,hair:vis==='none'?'locks':'twists'})})}}
+// E: phone-zoom close-ups (what a zoomed screenshot shows)
+{const s=sheet('E','E · Close-ups');const r=row(s,'');r.querySelector('.lab').remove();
+ for(const [pos,pose,y,ph] of [['RB','carry',.55,1.3],['WR','catch',.55,0],['QB','throw',.55,0],['OL','stance3',Math.PI/2+.3,0],['WR','run',Math.PI-.5,.9]]){const x=canvas(230,330,r,pos+' '+pose);R(x,115,316,6,pos,{pose,ph,yaw:y,cam:.14})}}
 window.__done=1;
 </script></html>"""
 PAGE = PAGE.replace('FONTS', fonts).replace('LEGACY', legacy)
@@ -112,7 +115,7 @@ try:
         pg.goto(f'http://127.0.0.1:{port}/__rig.html')
         pg.wait_for_function('window.__done===1', timeout=15000)
         pg.evaluate('document.fonts.ready')
-        for sid, name in [('A', 'A-builds'), ('B', 'B-turns'), ('C', 'C-field'), ('D', 'D-cards')]:
+        for sid, name in [('A', 'A-builds'), ('B', 'B-turns'), ('C', 'C-field'), ('D', 'D-cards'), ('E', 'E-closeups')]:
             pg.locator('#' + sid).screenshot(path=os.path.join(A.out, name + '.png'))
         b.close()
 finally:
