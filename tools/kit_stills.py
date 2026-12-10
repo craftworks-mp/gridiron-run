@@ -74,10 +74,12 @@ try:
         ev(pg, "const h=HK();h.gear=GH.GEAR.map(g=>g.id);LGP().kit={home:{hel:'#d4af37',hfin:'chrome',stripes:'triple',stripe:'#111111',decal:'star',decC:'#111111',mask:'#151515',mstyle:'cage'}};save();kitModal('home')")
         pg.wait_for_selector('#kitC', state='attached'); pg.wait_for_timeout(300); pg.screenshot(path=os.path.join(A.out, '01-kit-home-top.png')); tall(pg, '02-kit-home')
         ev(pg, "LGP().kit.away={hfin:'flake',stripes:'double',decal:'wing',mstyle:'2bar'};save();kitModal('away')"); pg.wait_for_timeout(300); pg.screenshot(path=os.path.join(A.out, '03-kit-away-top.png'))
+        ev(pg, "document.querySelector('#mbox [data-kt=hel]').click()"); pg.wait_for_timeout(300); pg.screenshot(path=os.path.join(A.out, '03b-kit-home-helmet.png'))
         ev(pg, "LGP().kit.home.hfin='matte';LGP().kit.home.hel='#1e7a35';LGP().kit.home.decal='num';save();kitModal('home')"); pg.wait_for_timeout(300); pg.screenshot(path=os.path.join(A.out, '04-kit-matte-num.png'))
         for i, (v, a) in enumerate((('rainbow', 'snake'), ('iri', 'none'), ('redm', 'flame'), ('gold', 'none'))):
             ev(pg, f"const p=Object.values(SAVE.run.roster).find(q=>q&&q.pos==='WR');SAVE.looks=SAVE.looks||{{}};SAVE.looks[p.name]={{vis:'{v}',vart:'{a}'}};save();closeModal();lookModal(p.name,p)")
             pg.wait_for_selector('#lkC', state='attached'); pg.wait_for_timeout(250); pg.screenshot(path=os.path.join(A.out, f'05-look-{v}-{a}.png'))
+            if i == 0: ev(pg, "document.querySelector('#mbox [data-lt=gear]').click()"); pg.wait_for_timeout(250); pg.screenshot(path=os.path.join(A.out, '05b-look-gear.png'))
         ev(pg, "closeModal();playGame(false)")
         pg.wait_for_selector('#prompt.on .pc', timeout=60000); ev(pg, "const b=[...$$('#prompt button')].find(x=>!x.disabled);b&&b.click()")
         pg.wait_for_timeout(5000); pg.screenshot(path=os.path.join(A.out, '06-field.png'))

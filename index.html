@@ -527,6 +527,19 @@ p{margin:0}
 .pgBv{font:800 italic 16px BC;text-align:right}.pgBv i{display:block;font:700 11px BC;font-style:normal}.pgBv i.gr{color:var(--gr)}.pgBv i.rd{color:var(--rd)}
 .pgF{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom));z-index:2;display:grid;gap:6px;padding:8px 0 4px;background:linear-gradient(180deg,#070b1600,#070b16 18%)}.pgF>p:first-child{margin:0;text-align:center;font:700 12px BC;letter-spacing:.8px;text-transform:uppercase;color:var(--ye)}.pgF .pgN{text-align:center;font-size:11.5px;color:var(--mu)}
 #mbox.pg .csl{font:700 12px BC;letter-spacing:1px;color:var(--mu);opacity:1}#mbox.pg .csb{font:600 13px B,sans-serif}#mbox.pg .csn{font:500 12px B,sans-serif;color:var(--li);opacity:1}
+#mbox.ed{gap:10px;padding-top:0}
+.edTop{position:sticky;top:0;z-index:3;display:grid;gap:8px;margin:0 -16px;padding:14px 16px 8px;background:linear-gradient(180deg,#101a36 85%,#101a3600);border-radius:24px 24px 0 0}
+.edTabs{position:static;grid-template-columns:1fr 1fr;padding:0;background:none}
+.edBody{display:grid;gap:12px}
+.edRow{display:grid;gap:6px}.edK{font:700 12px BC;letter-spacing:1px;color:var(--mu);text-transform:uppercase}
+.edSeg{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:3px;padding:3px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff14}
+.edSeg button{min-height:36px;padding:0 4px;border:0;border-radius:9px;background:none;color:var(--li);font:700 13px BC;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;cursor:pointer}
+.edSeg button.on{background:var(--cy);color:#04121a}.edSeg button:disabled{opacity:.38;cursor:default}
+.edSide button{min-height:32px}
+.edStrip{display:flex;gap:10px;overflow-x:auto;padding:5px 5px 6px;scroll-snap-type:x proximity;scrollbar-width:none}.edStrip::-webkit-scrollbar{display:none}
+.edSw{flex:0 0 34px;height:34px;border-radius:50%;background:var(--c);border:2px solid #ffffff30;scroll-snap-align:start;cursor:pointer}.edSw.on{border-color:#fff;box-shadow:0 0 0 2px var(--cy)}
+.edStrip .chip{flex:0 0 auto;display:inline-flex;align-items:center}
+.edN{margin:0;font:500 12.5px/1.35 B,sans-serif;color:var(--mu);text-align:center}
 .kitPv{display:flex;justify-content:center;align-items:flex-end;gap:6px;background:radial-gradient(ellipse at 50% 80%,#1d3a24,#0a1220 70%);border-radius:14px;border:1px solid #ffffff14;padding:4px 0}.kitDot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:-2px;border:1px solid #fff5}
 .tossW{display:grid;justify-items:center;gap:10px;padding:10px 0 6px}.coin{position:relative;width:84px;height:84px;transform-style:preserve-3d;transform:rotateX(0)}
 .coin.go{animation:toss 1.6s cubic-bezier(.25,.6,.35,1) forwards}.cf{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;font:800 italic 40px BC;color:#5a3a06;backface-visibility:hidden;background:radial-gradient(circle at 35% 30%,#fff3c4,#e6b84a 45%,#a8761a);box-shadow:inset 0 0 0 5px #c99a2e,inset 0 0 0 7px #fff3c455}.cf.t{transform:rotateX(180deg)}
@@ -772,7 +785,7 @@ const kitFor=fk=>kitC(TEAMC[fk]||YOU);
 const LK_SKIN=['#f3d0b0','#e3b08a','#c98e66','#ad744f','#8d5a3b','#6c432c','#4b2e1f'];
 const LK_HC=['#16110d','#2d1f16','#4a3020','#6e4a2a','#a7793f','#d8b578','#8d8d8d'];
 const LK_HAIR=['none','short','locks','flow','pony','twists'],LK_BEARD=['none','stubble','full'],LK_VIS=['none','clear','smoke','gold','mirror'],LK_VISP=['redm','iri','rainbow'],LK_VART=['none','snake','flame'],LK_SLV=['short','long','bands'],LK_GLV=['white','black','team'];
-const LK_NAMES={hair:{none:'Shaved',short:'Short',locks:'Locs',flow:'Flow',pony:'Ponytail',twists:'Twists'},beard:{none:'None',stubble:'Stubble',full:'Full'},vis:{none:'None',clear:'Clear',smoke:'Smoke',gold:'Gold-orange',mirror:'Blue mirror',redm:'Red mirror',iri:'Iridescent',rainbow:'Rainbow chrome'},vart:{none:'None',snake:'Snake eyes',flame:'Flames'},slv:{short:'Short',long:'Long',bands:'Bands'},glv:{white:'White',black:'Black',team:'Team'}};
+const LK_NAMES={hair:{none:'Shaved',short:'Short',locks:'Locs',flow:'Flow',pony:'Ponytail',twists:'Twists'},beard:{none:'None',stubble:'Stubble',full:'Full'},vis:{none:'None',clear:'Clear',smoke:'Smoke',gold:'Gold',mirror:'Blue mirror',redm:'Red mirror',iri:'Iridescent',rainbow:'Rainbow'},vart:{none:'None',snake:'Snake eyes',flame:'Flames'},slv:{short:'Short',long:'Long',bands:'Bands'},glv:{white:'White',black:'Black',team:'Team'}};
 const lkHash=str=>{let h=2166136261;for(const c of String(str)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0};
 const lkRng=seed=>{let a=seed||1;return()=>{a=Math.imul(a^a>>>15,a|1);a^=a+Math.imul(a^a>>>7,a|61);return((a^a>>>14)>>>0)/4294967296}};
 const LK_WT={QB:222,RB:212,WR:198,TE:252,FLEX:205,OL:312,DEF:250,DL:292,LB:240,CB:192,S:206};
@@ -802,42 +815,60 @@ function kitBase(side,pal){const c=pal||YOU,k=kitC(c);const b={jer:c[0],trim:k.t
   if(side==='away')Object.assign(b,{jer:'#f4f5f7',trim:c[0],sock:c[0],pant:k.pant==='#e4e7ec'?c[0]:k.pant});return b}
 function kitStore(){const L=LGP();if(!L.kit)L.kit={};return L.kit}
 function teamKit(side){const s=kitStore()[side]||{},k=Object.assign(kitBase(side),s);if(!gearOwn(k.hfin))k.hfin='gloss';return k}
-function kitModal(side,back){side=side||'home';const L=LGP(),st=kitStore();
-  const draw=()=>{const cur=teamKit(side),own=Object.keys(COS.uni).filter(id=>ownCos('uni',id));
-    const sw=(f,list,lab)=>`<p class="k">${lab}</p><div class="hkChips">${list.map(v=>`<button class="chip sw ${cur[f]===v?'on':''}" data-kf="${f}" data-v="${v}" style="background:${v};width:30px;height:28px" aria-label="${lab} ${v}"></button>`).join('')}</div>`;
-    const ch=(f,lab)=>`<p class="k">${lab}</p><div class="hkChips">${KIT_OPT[f].map(([v,t])=>{const lk=!gearOwn(v);return`<button class="chip ${cur[f]===v?'on':''}" data-kf="${f}" data-v="${v}" ${lk?'disabled':''}>${lk?'🔒 ':''}${t}</button>`}).join('')}</div>`;
-    modal(`<div class="pgH"><span>TEAM KIT</span><i>your whole offense · worn by game</i></div>
-    <div class="pgTabs"><button class="${side==='home'?'on':''}" data-ks="home">HOME</button><button class="${side==='away'?'on':''}" data-ks="away">AWAY</button><button data-ks="x" style="opacity:0;pointer-events:none"></button></div>
-    <div class="kitPv"><canvas id="kitC" width="440" height="380" style="width:220px;height:190px"></canvas><canvas id="kitH" width="260" height="260" style="width:130px;height:130px"></canvas></div>
-    <p class="k">PRESETS <span class="pgKs">your uniforms from the Legacy shop</span></p><div class="hkChips">${own.map(id=>`<button class="chip" data-kp="${id}"><span class="kitDot" style="background:linear-gradient(135deg,${UPAL[id][0]} 55%,${UPAL[id][1]} 55%)"></span>${esc(COS.uni[id][0])}</button>`).join('')}</div>
-    ${sw('jer',KIT_SW,'JERSEY')}${sw('trim',KIT_SW,'TRIM + NUMBERS')}${sw('pant',KIT_SW,'PANTS')}${sw('sock',KIT_SW,'SOCKS')}
-    ${sw('hel',KIT_SW,'HELMET SHELL')}${ch('hfin','SHELL FINISH')}${ch('stripes','STRIPES')}${sw('stripe',KIT_SW,'STRIPE COLOR')}${ch('decal','SIDE DECAL')}${sw('decC',KIT_SW,'DECAL COLOR')}
-    ${sw('mask',KIT_MASK,'FACEMASK COLOR')}${ch('mstyle','FACEMASK')}
-    <p class="mu sm" style="margin:2px 0 0">Your offense wears the home kit at home and the away kit on the road. Visors, gloves and sleeves are per player (Player page → 🎨 LOOK). 🔒 finishes come from packs or the Legacy shop.</p>
-    <div class="two"><button class="btn ghost" id="kitR">Reset ${side}</button><button class="btn pri" id="kitX">Done</button></div>`);
+// editor building blocks (12/10 cleanup): even-width segmented bars, a part picker + one sideways color strip
+const edCols=n=>n<=5?n:n%3===0?3:4;
+const edSeg=(attr,opts,cur,lab)=>`<div class="edRow"><span class="edK">${lab}</span><div class="edSeg" style="--n:${edCols(opts.length)}">${opts.map(([v,t,lk])=>`<button class="${cur===v?'on':''}" ${attr}="${v}" ${lk?'disabled':''}>${lk?'🔒 ':''}${t}</button>`).join('')}</div></div>`;
+const edStrip=(attr,list,cur)=>`<div class="edStrip">${list.map(v=>`<button class="edSw ${cur===v?'on':''}" ${attr}="${v}" style="--c:${v}" aria-label="${v}"></button>`).join('')}</div>`;
+function kitModal(side,back){side=side||'home';let tab='uni',part='jer';const L=LGP(),st=kitStore();
+  const PARTS={uni:[['jer','Jersey'],['trim','Trim'],['pant','Pants'],['sock','Socks']],hel:[['hel','Shell'],['stripe','Stripe'],['decC','Decal'],['mask','Mask']]};
+  const draw=()=>{const cur=teamKit(side),own=Object.keys(COS.uni).filter(id=>ownCos('uni',id)),y=$('#mbox').scrollTop;if(!PARTS[tab].some(q=>q[0]===part))part=PARTS[tab][0][0];
+    const lock=o=>o.map(([v,t])=>[v,t,!gearOwn(v)]),cols=part==='mask'?[...new Set(KIT_MASK.concat(KIT_SW))]:KIT_SW;
+    modal(`<div class="edTop"><div class="pgH"><span>TEAM KIT</span><i>whole offense · worn by game</i></div>
+      <div class="edSeg edSide" style="--n:2"><button class="${side==='home'?'on':''}" data-ks="home">HOME</button><button class="${side==='away'?'on':''}" data-ks="away">AWAY</button></div>
+      <div class="kitPv"><canvas id="kitC" width="440" height="380" style="width:220px;height:190px"></canvas><canvas id="kitH" width="260" height="260" style="width:130px;height:130px"></canvas></div>
+      <div class="pgTabs edTabs"><button class="${tab==='uni'?'on':''}" data-kt="uni">UNIFORM</button><button class="${tab==='hel'?'on':''}" data-kt="hel">HELMET</button></div></div>
+    <div class="edBody">
+    ${tab==='uni'&&own.length>1?`<div class="edRow"><span class="edK">PRESETS</span><div class="edStrip">${own.map(id=>`<button class="chip" data-kp="${id}"><span class="kitDot" style="background:linear-gradient(135deg,${UPAL[id][0]} 55%,${UPAL[id][1]} 55%)"></span>${esc(COS.uni[id][0])}</button>`).join('')}</div></div>`:''}
+    <div class="edRow"><span class="edK">COLOR</span><div class="edSeg" style="--n:4">${PARTS[tab].map(([v,t])=>`<button class="${part===v?'on':''}" data-kpart="${v}">${t}</button>`).join('')}</div>${edStrip('data-kc',cols,cur[part])}</div>
+    ${tab==='uni'?'':edSeg('data-kf-hfin',lock(KIT_OPT.hfin),cur.hfin,'FINISH')+edSeg('data-kf-stripes',KIT_OPT.stripes,cur.stripes,'STRIPES')+edSeg('data-kf-decal',KIT_OPT.decal,cur.decal,'DECAL')+edSeg('data-kf-mstyle',KIT_OPT.mstyle,cur.mstyle,'FACEMASK')}
+    <p class="edN">${tab==='uni'?'Home kit at home, away kit on the road. Presets are your Legacy shop uniforms.':'🔒 finishes come from packs or the Legacy shop. Visors live on each player (🎨 LOOK).'}</p>
+    <div class="two"><button class="btn ghost" id="kitR">Reset ${side}</button><button class="btn pri" id="kitX">Done</button></div></div>`);
+    $('#mbox').classList.add('ed');
     const pv=()=>{const x=$('#kitC').getContext('2d');x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,220,190);
       const p=SAVE.run&&SAVE.run.roster?Object.values(SAVE.run.roster).find(q=>q&&q.pos==='WR'):null,lk=lookOf(p,p?null:'YOU|WR1','WR');
       figOrRig(x,70,178,3.1,Object.assign({},cur,{tag:'',face:1,arm:'set',lk,num:lk.num}));figOrRig(x,160,178,3.1,Object.assign({},cur,{tag:'',face:0,arm:'set',dir:-1,lk:Object.assign({},lk,{vis:'smoke'}),num:lk.num}));
-      const h=$('#kitH').getContext('2d');h.setTransform(2,0,0,2,0,0);h.clearRect(0,0,130,130);figOrRig(h,66,400,11,Object.assign({},cur,{tag:'',face:1,arm:'set',lk,num:lk.num}))};pv();$('#mbox').scrollTop=0;
+      const h=$('#kitH').getContext('2d');h.setTransform(2,0,0,2,0,0);h.clearRect(0,0,130,130);figOrRig(h,66,400,11,Object.assign({},cur,{tag:'',face:1,arm:'set',lk,num:lk.num}))};pv();$('#mbox').scrollTop=y;
     const set=(f,v)=>{st[side]=Object.assign({},st[side]||{},{[f]:v});save();draw()};
-    $$('#mbox [data-ks]').forEach(b=>b.onclick=()=>{if(b.dataset.ks==='x')return;Snd.tap();side=b.dataset.ks;draw()});
-    $$('#mbox [data-kf]').forEach(b=>b.onclick=()=>{Snd.tap();const y=$('#mbox').scrollTop;set(b.dataset.kf,b.dataset.v);$('#mbox').scrollTop=y});
-    $$('#mbox [data-kp]').forEach(b=>b.onclick=()=>{Snd.tap();const id=b.dataset.kp,keep=st[side]||{};st[side]=Object.assign(kitBase(side,UPAL[id]),{hfin:keep.hfin||'gloss',stripes:keep.stripes||'single',decal:keep.decal||'bolt',mstyle:keep.mstyle||'std',mask:keep.mask||'#cfd4dc'});if(side==='home'){L.cos.uni=id;applyCos()}save();const y=$('#mbox').scrollTop;draw();$('#mbox').scrollTop=y});
-    $('#kitR').onclick=()=>{Snd.tap();delete st[side];save();draw()};$('#kitX').onclick=()=>{closeModal();back?back():null}};draw()}
-function lookModal(key,p,back){const cur=Object.assign({},(SAVE.looks||{})[key]||{}),pos=p?p.pos:'WR';
-  const draw=()=>{const cv=$('#lkC');if(!cv)return;const x=cv.getContext('2d');x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,160,170);const L=Object.assign(lookOf(p,key,pos),cur);figOrRig(x,80,160,3.4,Object.assign({},teamKit('home'),{tag:'',face:1,arm:'set',lk:L,num:L.num}))};
-  const row=(k,list,lab)=>`<p class="k">${lab}</p><div class="hkChips">${list.map(v=>{const lk=GEAR_IDS.has(v)&&!gearOwn(v);return`<button class="chip ${((cur[k]!=null?cur[k]:lookBase(key,pos)[k]||'none')===v)?'on':''}" data-lk="${k}" data-v="${v}" ${lk?'disabled':''}>${lk?'🔒 ':''}${LK_NAMES[k]?LK_NAMES[k][v]:''}</button>`}).join('')}</div>`;
-  const sw=(k,list,lab)=>`<p class="k">${lab}</p><div class="hkChips">${list.map(v=>`<button class="chip sw ${((cur[k]!=null?cur[k]:lookBase(key,pos)[k])===v)?'on':''}" data-lk="${k}" data-v="${v}" style="background:${v};width:34px;height:30px" aria-label="${lab} ${v}"></button>`).join('')}</div>`;
-  modal(`<p class="h" style="font-size:24px">LOOK · ${esc(p?shortNm(p):key)}</p><canvas id="lkC" width="320" height="340" style="width:160px;height:170px;align-self:center"></canvas>
-   ${sw('skin',LK_SKIN,'SKIN')}${row('hair',LK_HAIR,'HAIR')}${sw('hc',LK_HC,'HAIR COLOR')}${row('beard',LK_BEARD,'BEARD')}${row('vis',LK_VIS.concat(LK_VISP),'VISOR')}${row('vart',LK_VART,'VISOR ART')}${row('slv',LK_SLV,'SLEEVES')}${row('glv',LK_GLV,'GLOVES')}
-   <p class="mu sm" style="margin:4px 0 0">Saved for every card and every snap he plays. Height, weight and number come from his real roster. 🔒 gear comes from packs or the Legacy shop. Helmet shell, stripes, decal and jerseys live in the team kit.</p><button class="btn ghost" id="lkKit">👕 TEAM KIT</button>
-   <div class="hkChips"><button class="btn" id="lkS">Save look</button><button class="btn ghost" id="lkR">Reset</button></div>`);
-  $('#mbox').classList.add('center');draw();
-  $$('#mbox [data-lk]').forEach(b=>b.onclick=()=>{cur[b.dataset.lk]=b.dataset.v;Snd.tap();$$(`#mbox [data-lk="${b.dataset.lk}"]`).forEach(c=>c.classList.toggle('on',c===b));draw()});
-  $('#mbox').scrollTop=0;
-  $('#lkS').onclick=()=>{SAVE.looks=SAVE.looks||{};SAVE.looks[key]=cur;save();Snd.fanfare();back?back():closeModal()};
-  $('#lkR').onclick=()=>{if(SAVE.looks)delete SAVE.looks[key];save();Snd.tap();lookModal(key,p,back)};
-  $('#lkKit').onclick=()=>{Snd.tap();kitModal('home',()=>lookModal(key,p,back))}}
+    $$('#mbox [data-ks]').forEach(b=>b.onclick=()=>{Snd.tap();side=b.dataset.ks;draw()});
+    $$('#mbox [data-kt]').forEach(b=>b.onclick=()=>{Snd.tap();tab=b.dataset.kt;part=PARTS[tab][0][0];draw()});
+    $$('#mbox [data-kpart]').forEach(b=>b.onclick=()=>{Snd.tap();part=b.dataset.kpart;draw()});
+    $$('#mbox [data-kc]').forEach(b=>b.onclick=()=>{Snd.tap();set(part,b.dataset.kc)});
+    for(const f of ['hfin','stripes','decal','mstyle'])$$(`#mbox [data-kf-${f}]`).forEach(b=>b.onclick=()=>{Snd.tap();set(f,b.getAttribute('data-kf-'+f))});
+    $$('#mbox [data-kp]').forEach(b=>b.onclick=()=>{Snd.tap();const id=b.dataset.kp,keep=st[side]||{};st[side]=Object.assign(kitBase(side,UPAL[id]),{hfin:keep.hfin||'gloss',stripes:keep.stripes||'single',decal:keep.decal||'bolt',mstyle:keep.mstyle||'std',mask:keep.mask||'#cfd4dc'});if(side==='home'){L.cos.uni=id;applyCos()}save();draw()});
+    $('#kitR').onclick=()=>{Snd.tap();delete st[side];save();draw()};$('#kitX').onclick=()=>{closeModal();back?back():null}};
+  modal('');$('#mbox').scrollTop=0;draw()}
+function lookModal(key,p,back){const cur=Object.assign({},(SAVE.looks||{})[key]||{}),pos=p?p.pos:'WR';let tab='face',part='skin';
+  const val=k=>cur[k]!=null?cur[k]:lookBase(key,pos)[k]||'none';
+  const opts=(k,list)=>list.map(v=>[v,LK_NAMES[k]?LK_NAMES[k][v]:v,GEAR_IDS.has(v)&&!gearOwn(v)]);
+  const pv=()=>{const cv=$('#lkC');if(!cv)return;const x=cv.getContext('2d');x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,160,170);const L=Object.assign(lookOf(p,key,pos),cur);figOrRig(x,80,160,3.4,Object.assign({},teamKit('home'),{tag:'',face:1,arm:'set',lk:L,num:L.num}))};
+  const draw=()=>{const y=$('#mbox').scrollTop;
+    modal(`<div class="edTop"><div class="pgH"><span>LOOK</span><i>${esc(p?shortNm(p):key)}</i></div>
+      <div class="kitPv"><canvas id="lkC" width="320" height="340" style="width:160px;height:170px"></canvas></div>
+      <div class="pgTabs edTabs"><button class="${tab==='face'?'on':''}" data-lt="face">FACE</button><button class="${tab==='gear'?'on':''}" data-lt="gear">GEAR</button></div></div>
+    <div class="edBody">${tab==='face'?`<div class="edRow"><span class="edK">COLOR</span><div class="edSeg" style="--n:2"><button class="${part==='skin'?'on':''}" data-lpart="skin">Skin</button><button class="${part==='hc'?'on':''}" data-lpart="hc">Hair</button></div>${edStrip('data-lc',part==='skin'?LK_SKIN:LK_HC,val(part))}</div>
+      ${edSeg('data-lk-hair',opts('hair',LK_HAIR),val('hair'),'HAIR')}${edSeg('data-lk-beard',opts('beard',LK_BEARD),val('beard'),'BEARD')}`
+     :`${edSeg('data-lk-vis',opts('vis',LK_VIS.concat(LK_VISP)),val('vis'),'VISOR')}${edSeg('data-lk-vart',opts('vart',LK_VART),val('vart'),'VISOR ART')}${edSeg('data-lk-slv',opts('slv',LK_SLV),val('slv'),'SLEEVES')}${edSeg('data-lk-glv',opts('glv',LK_GLV),val('glv'),'GLOVES')}`}
+    <p class="edN">${tab==='face'?'Saved for every card and snap he plays. Height, weight and number come from his real roster.':'🔒 gear comes from packs or the Legacy shop. Shell, stripes, decal and jerseys live in the team kit.'}</p>
+    <button class="btn pri" id="lkS">Save look</button><div class="two"><button class="btn ghost" id="lkKit">👕 Team kit</button><button class="btn ghost" id="lkR">Reset</button></div></div>`);
+    $('#mbox').classList.add('ed');pv();$('#mbox').scrollTop=y;
+    $$('#mbox [data-lt]').forEach(b=>b.onclick=()=>{Snd.tap();tab=b.dataset.lt;draw()});
+    $$('#mbox [data-lpart]').forEach(b=>b.onclick=()=>{Snd.tap();part=b.dataset.lpart;draw()});
+    $$('#mbox [data-lc]').forEach(b=>b.onclick=()=>{Snd.tap();cur[part]=b.dataset.lc;draw()});
+    for(const k of ['hair','beard','vis','vart','slv','glv'])$$(`#mbox [data-lk-${k}]`).forEach(b=>b.onclick=()=>{Snd.tap();cur[k]=b.getAttribute('data-lk-'+k);draw()});
+    $('#lkS').onclick=()=>{SAVE.looks=SAVE.looks||{};SAVE.looks[key]=cur;save();Snd.fanfare();back?back():closeModal()};
+    $('#lkR').onclick=()=>{if(SAVE.looks)delete SAVE.looks[key];save();Snd.tap();lookModal(key,p,back)};
+    $('#lkKit').onclick=()=>{Snd.tap();kitModal('home',()=>lookModal(key,p,back))}};
+  modal('');$('#mbox').scrollTop=0;draw()}
 
 // ---------- trading cards ----------
 const ALAB={acc:'ACC',arm:'ARM',iq:'IQ',mob:'MOB',burst:'BURST',power:'POWER',hands:'HANDS',route:'ROUTE',speed:'SPEED',yac:'YAC',pb:'P.BLOCK',rb:'R.BLOCK',rush:'PASS RUSH',cov:'COVERAGE',rund:'RUN D'};
