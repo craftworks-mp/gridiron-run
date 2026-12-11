@@ -341,6 +341,37 @@ p{margin:0}
 @keyframes mhue{to{filter:hue-rotate(360deg)}}
 @keyframes mglow{50%{box-shadow:0 0 0 2px var(--mc),0 0 24px var(--mc)}}
 @media (prefers-reduced-motion:reduce){.mfx,.rc.m5,.rc.m6{animation:none!important}}
+/* mastery medallion (12/10, card 20261210-side-gridiron-card-poses): replaces the text pill, sits on the art's lower right corner */
+.mmed{position:absolute;right:7px;top:146px;width:40px;height:40px;z-index:3;filter:drop-shadow(0 3px 5px #000b);pointer-events:none}
+.mmed svg{width:100%;height:100%;display:block}.m6 .mmed,.m5 .mmed{animation:mmedGlow 2.4s ease-in-out infinite}
+@keyframes mmedGlow{50%{filter:drop-shadow(0 0 8px var(--mc)) drop-shadow(0 3px 5px #000b)}}
+/* Signature Moment card: Topps-style highlight card, unlocked at Legendary mastery */
+.hlc{position:relative;width:232px;height:352px;flex:none;border-radius:14px;overflow:hidden;background:#05070c;color:#fff;font-family:BC,system-ui;isolation:isolate;box-shadow:0 0 0 1px #ffe08a55,0 14px 30px #000c,0 0 34px #ffd23f33}
+.hlc canvas{position:absolute;inset:0;width:232px;height:352px}
+.hlc .hlFoil{position:absolute;inset:0;z-index:2;pointer-events:none;mix-blend-mode:color-dodge;opacity:.34;background:linear-gradient(120deg,#ff5fd2 0%,#5fe9ff 18%,#fff36b 34%,#9d6bff 52%,#5fffb0 70%,#ff5fd2 88%);background-size:260% 260%;animation:hlHolo 7s linear infinite;
+ -webkit-mask:linear-gradient(180deg,#000 0,#0008 40%,#000a 70%,#000 100%);mask:linear-gradient(180deg,#000 0,#0008 40%,#000a 70%,#000 100%)}
+.hlc .hlSweep{position:absolute;inset:-20%;z-index:3;pointer-events:none;background:linear-gradient(105deg,#0000 42%,#fff6df99 50%,#0000 58%);background-size:250% 100%;animation:hlSweep 3.6s ease-in-out infinite;mix-blend-mode:overlay}
+@keyframes hlHolo{to{background-position:260% 260%}}@keyframes hlSweep{0%{background-position:150% 0}60%,100%{background-position:-60% 0}}
+.hlc .hlFr{position:absolute;inset:0;z-index:4;pointer-events:none}
+.hlc .hlBan{position:absolute;left:-34px;top:22px;z-index:6;transform:rotate(-38deg);width:150px;text-align:center;padding:3px 0 2px;font:800 10.5px BC;letter-spacing:1.6px;color:#2a1a00;background:linear-gradient(180deg,#fff3b0,#f5c542 45%,#b9831c 55%,#ffe27a);box-shadow:0 2px 6px #000a;text-shadow:0 1px 0 #fff8}
+.hlc .hlYr{position:absolute;right:14px;top:13px;z-index:6;text-align:center;line-height:.9}
+.hlc .hlYr b{display:block;font:800 30px BC;background:linear-gradient(180deg,#fff,#ffe9a3 55%,#d9a531);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 2px #000c)}
+.hlc .hlYr span{font:800 11px BC;letter-spacing:2px;color:#ffe9a3}
+.hlc .hlBdg{position:absolute;right:14px;top:76px;z-index:6;display:grid;gap:4px;justify-items:end}
+.hlc .hlBdg i{font:800 9.5px BC;letter-spacing:1.4px;font-style:normal;padding:2px 6px 1px;border-radius:3px;background:#0009;border:1px solid #ffd23f;color:#ffe9a3;box-shadow:0 0 8px #ffd23f55}
+.hlc .hlBdg i.sb{background:linear-gradient(90deg,#b9831c,#ffe27a,#b9831c);color:#261600;border-color:#fff3b0}
+.hlc .hlNm{position:absolute;left:0;right:0;bottom:60px;z-index:6;text-align:center;line-height:.82;filter:drop-shadow(0 3px 3px #000)}
+.hlc .hlNm .f{display:block;font:700 15px BC;letter-spacing:4px;color:#ffe9a3}
+.hlc .hlNm .l{display:block;font:800 36px BC;letter-spacing:1px;background:linear-gradient(180deg,#fff 0,#fff 40%,#ffd86b 58%,#c88a1e 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hlc .hlCap{position:absolute;left:12px;right:12px;bottom:13px;z-index:6;padding:5px 8px 4px;border-radius:6px;text-align:center;background:linear-gradient(180deg,#000c,#000e);border:1px solid #ffd23f88;box-shadow:inset 0 0 12px #ffd23f22}
+.hlc .hlCap b{display:block;font:800 15px BC;letter-spacing:1.2px;color:#fff}.hlc .hlCap span{display:block;font:700 10.5px BC;letter-spacing:1.3px;color:#c9b27a}
+.hlc .hlSer{position:absolute;right:13px;bottom:74px;z-index:6;font:800 9px BC;letter-spacing:1px;color:#ffe9a3;border:1px solid #ffe9a399;border-radius:3px;padding:1px 4px;background:#0008;transform:rotate(-8deg)}
+.hlc.lock canvas,.hlc.lock .hlNm,.hlc.lock .hlCap{filter:grayscale(1) blur(3px) brightness(.55)}.hlc.lock .hlFoil,.hlc.lock .hlSweep{display:none}
+.hlc .hlLock{position:absolute;inset:0;z-index:9;display:grid;place-content:center;text-align:center;gap:6px;padding:0 22px;font:800 15px BC;letter-spacing:1px;color:#ffe9a3;text-shadow:0 2px 4px #000}
+.hlc .hlLock small{font:700 12px BC;color:#d8dce4;letter-spacing:.5px}
+.hlWrap{display:grid;justify-items:center;gap:6px;width:100%}.hlWrap .hlc{transform:scale(1.18);margin:28px 0 30px}
+@media (prefers-reduced-motion:reduce){.hlc .hlFoil,.hlc .hlSweep,.mmed{animation:none!important}}
+
 .mast{border-color:var(--mc,#ffffff22)}
 .lgNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .lgB{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:12px;color:inherit;cursor:pointer;text-align:left;border:1px solid #ffffff14;font:inherit}.lgB .ic{font-size:22px}.lgB b{font-size:18px;letter-spacing:1px}
@@ -551,11 +582,11 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 <canvas id="fx" aria-hidden="true"></canvas>
 
 
-<script src="engine.js?v=h25"></script>
-<script src="meta.js?v=h25"></script>
-<script src="hooks.js?v=h25"></script>
-<script src="econ.js?v=h25"></script>
-<script src="rig.js?v=h25"></script>
+<script src="engine.js?v=h26"></script>
+<script src="meta.js?v=h26"></script>
+<script src="hooks.js?v=h26"></script>
+<script src="econ.js?v=h26"></script>
+<script src="rig.js?v=h26"></script>
 <script>
 {
 'use strict';
@@ -650,7 +681,7 @@ const primeOf=(po,o)=>po||o.offRating>=90||o.ts.w>=13;
 
 
 // ---------- loading ----------
-const BUILD='h25';
+const BUILD='h26';
 function buildMismatch(){return [window.GR_BUILD_ENGINE,window.GridMeta&&window.GridMeta.BUILD,window.GridHooks&&window.GridHooks.BUILD,window.GridEcon&&window.GridEcon.BUILD,window.RIG&&window.RIG.BUILD].some(b=>b!==BUILD)}
 async function freshReload(){let n=0;try{n=+sessionStorage.getItem('grFix')||0}catch(e){}if(n>=2)return false;try{sessionStorage.setItem('grFix',n+1)}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.reload();return true}
@@ -714,8 +745,8 @@ const CRIG={hands:['run','cHands'],basket:['run','cBasket'],overshoulder:['run',
 const RIGP={set:'set',stance:'stance3',block:'block',run:'run',carry:'carry',throw:'throw',catch:'catch',tackle:'wrap',point:'point',flex:'flex',salute:'salute',bow:'bow',robot:'robot',robot2:'robot2',wide:'wide',spikeup:'spike',spikedn:'spikedn'};
 let RIG_LOD=.95;
 const useRig=()=>!!window.RIG&&SAVE.set.rig!==false;
-function figOrRig(x,px,py,s,o){if(!useRig())return fig(x,px,py,s,o);const nm=RIGP[o.arm]||'set',g={name:nm,amp:nm==='run'||nm==='carry'?(o.sp||.9):0,ph:o.ph||1.2,noBall:!o.ball,live:false,pref:-.45,dt:0,prog:0};
-  RIG.rig(x,px,py,s,Object.assign({},o,{pose:RIG.motion({},g),yaw:-.45,cam:.12,cage:nm==='stance3'}))}
+function figOrRig(x,px,py,s,o){if(!useRig())return fig(x,px,py,s,o);const cp=o.cp,nm=cp?cp[2]:RIGP[o.arm]||'set',g=cp?{name:nm,arms:cp[3]||null,amp:cp[5]||0,ph:cp[4]==null?1.2:cp[4],noBall:!o.ball,live:false,pref:-.45,dt:0,prog:cp[6]||0}:{name:nm,amp:nm==='run'||nm==='carry'?(o.sp||.9):0,ph:o.ph||1.2,noBall:!o.ball,live:false,pref:-.45,dt:0,prog:0};
+  RIG.rig(x,px,py,s,Object.assign({},o,{pose:RIG.motion({},g),yaw:cp&&cp[7]!=null?cp[7]:-.45,cam:.12,cage:nm==='stance3'}))}
 function rigGoal(o,st,live,M,t,dt,s,car,m){
   const id=o.id,off=o.s==='o',cel=!live&&V.cel&&V.cel.id===id&&performance.now()-V.cel.t0<CEL_DUR*1000;
   const g={live:!!live,pref:cel?0:off?Math.PI:0,v:live?st.v||0:0,vx:st.vx,vy:st.vy,air:(st.hop||0)/(s*RIG.U)};
@@ -726,7 +757,12 @@ function rigGoal(o,st,live,M,t,dt,s,car,m){
     if(id==='QB'&&arm==='carry'&&M.type!=='qb'){name='run';g.arms='hold'}
     if(name==='run'&&v>.8&&v<5.5&&(st.vy||0)*(off?1:-1)/v<-.35&&(off?id==='QB':M.type==='pass'&&(M.thr==null||t<M.thr)))g.back=1;// QB drops and DBs backpedal in coverage; everyone else turns and runs
     if(arm==='throw'){g.prog=Math.max(0,Math.min(1,(t-((M.thr!=null?M.thr:t)-.3))/.48));g.bt=.08}
-    if(arm==='catch'){g.bt=.1;const cr=CRIG[st.ct];if(cr){name=cr[0];if(cr[1])g.arms=cr[1]}}
+    // catch fluidity (12/10, card 20261210-side-gridiron-catch-fluidity): the stride keeps going while the catch pose eases in
+    // (reach) up to the ball's arrival, then eases into the tuck (secure + follow-through) so the hand-off to the carry is seamless;
+    // a drop or a miss eases the arms back down instead of snapping
+    if(arm==='catch'){const cr=CRIG[st.ct];if(cr&&st.cu!=null){const ss=x=>x<=0?0:x>=1?1:x*x*(3-2*x),ca=st.ca,w=ss(st.cu/ca),sc=ss((st.cu-ca)/(1-ca));
+       name='run';g.mix=st.cok?[[cr[0],cr[1]||null,w],['carry',null,sc]]:[[cr[0],cr[1]||null,w*(1-sc)]]}
+     else{g.bt=.1;if(cr){name=cr[0];if(cr[1])g.arms=cr[1]}}}
     if(st.mv){const u=st.mu;if(st.mv==='hurdle'){name='hurdle';g.bt=.07}else if(st.mv==='spin'){name='spin';g.yawAdd=u*Math.PI*2;g.bt=.06}else if(st.mv==='stiff'){name='carry';g.arms='stiff';g.bt=.06}else if(st.mv==='truck'){name='truck';g.bt=.06}else{name='cut';g.mir=(st.lean||0)<0;g.bt=.07}}
     if(arm==='tackle'&&id!==M.carrier&&car)g.faceYaw=Math.atan2(car[0]-o.p[0],-(car[1]-o.p[1]));
     // sprint lean, sit back on the brakes, roll the hips into a turn
@@ -1059,11 +1095,79 @@ function tcard(p,i,extra){const c=TEAMC[p.fk]||YOU,[fn,ln]=nmSplit(p),A=E.ATTRS[
     <div class="at">${A.map(k=>`<span class="mu">${ALAB[k]}</span><div class="bar"><i data-w="${p[k]}" style="background:${bcol(p[k])}"></i></div><span data-n="${p[k]}">${p[k]}</span>`).join('')}</div>${abChips(p)}</div>
    ${p.hit?`<div class="fx rd">Chemistry −${p.hit}</div>`:''}<div class="sheen"></div></div>${frOver(p)}</button>`}
 const CPOSE={QB:'throw',RB:'carry',WR:'catch',TE:'catch',OL:'stance',DEF:'stance'};
+// card art (12/10, card 20261210-side-gridiron-card-poses): picture-day poses per position, like real football-card photos.
+// [id, label, rig pose, arms, phase, stride amp, throw progress, body turn (yaw; default -.45)]. Each player gets one seeded from his name; Card style can change it.
+const CARDP={QB:[['cock','Cocked to throw','qbCock',null,null,0,0,-1.05],['scan','Reading the field','qbScan',null,null,0,0,-.95],['roll','Throwing on the run','qbRoll',null,null,0,0,-.95],['release','The release','throw',null,0,0,.62]],
+ RB:[['stiff','Stiff arm','carry','stiff',1.0,1,0,-1.25],['cut','The cut','cut',null,null,0,0,-.95],['hurdle','Hurdle','hurdle',null,null,0,0,-1.2],['burst','Breakaway','carry',null,2.4,1,0,-1.3],['spin','Spin move','spin']],
+ WR:[['high','High-point','c_highpoint'],['toe','Toe-tap','c_toetap',null,null,0,0,-.9],['one','One-hander','run','cOne',.9,.7,0,-1.1],['over','Over the shoulder','run','cOver',1.5,1,0,-1.3],['fight','Contested catch','c_contested',null,null,0,0,-.8]],
+ TE:[['rac','After the catch','truck',null,null,0,0,-1.1],['hands','Hands catch','c_high'],['stiff','Stiff arm','carry','stiff',1.0,1,0,-1.25],['seam','Up the seam','run','cOver',2.6,1]],
+ OL:[['drive','Drive block','olDrive',null,null,0,0,-.9],['pass','Pass set','olPass'],['stance','Three-point stance','stance3']],
+ DEF:[['swim','Swim move','defSwim',null,null,0,0,-.85],['break','Breaking on the ball','defBreak',null,null,0,0,-1.1],['tackle','Wrap-up','defTackle',null,null,0,0,-1.0]]};
+// a turned body leans into its direction, so shift it back toward the middle of the art
+const cpX=cp=>cp&&cp[7]!=null?126+(cp[7]+.45)*-22:142;
+// arms-up catches reach above the art at full size, so they draw a little smaller
+const cpS=cp=>cp&&/^c_high|^c_contested/.test(cp[2])?3.65:4.1;
+const strH=t=>{let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return seedMix(h>>>0)};
+function cpFor(p){const L=CARDP[p.pos]||CARDP.OL,c=ccOf(p),o=c&&c.pose&&L.find(e=>e[0]===c.pose);return o||L[strH(p.name+'|'+p.pos)%L.length]}
+// ---------- Signature Moment cards (12/10): the player's real signature play from nflverse play-by-play, unlocked at Legendary mastery ----------
+let HL=null,HLp=null;
+const loadHL=()=>HL?Promise.resolve(HL):HLp||(HLp=fetch('highlights.json?v='+BUILD).then(r=>r.json()).then(j=>HL=j.h).catch(()=>(HLp=null,HL=null)));
+const HLT={P:'TD PASS',p:'PASS',C:'TD CATCH',c:'CATCH',R:'TD RUN',r:'RUN'};
+const hlOf=p=>HL&&p?HL[p.name+'|'+p.season+'|'+p.fk]||null:null;
+// the card pose that tells the play: deep balls over the shoulder, sideline toe-taps, goal-line leaps, breakaways
+function hlPose(p,h){const L=CARDP[p.pos],f=id=>L.find(e=>e[0]===id)||L[0],[t,yd]=h,air=h[7],loc=h[8];
+ if(p.pos==='QB')return f(yd>=40?'release':'cock');
+ if(t==='R'||t==='r')return yd<=2&&t==='R'?f('hurdle')||f('stiff'):yd>=30?f('burst')||f('rac'):f('stiff');
+ if(p.pos==='RB')return f('burst');
+ if(p.pos==='TE')return air>=15?f('seam'):yd-air>=15?f('rac'):f('hands');
+ return air>=25?f('over'):(loc==='L'||loc==='R')&&air>=8?f('toe'):t==='C'&&yd<=12?f('fight'):f('high')}
+function hlArt(cv,p,h){if(!cv||cv.dataset.done)return;cv.dataset.done=1;const x=cv.getContext('2d');x.scale(2,2);
+ const tm=TEAMC[p.fk]||YOU,c0=tm[0],c1=tm[1]||'#ffd23f',W=232,H=352,R=gridRng(strH(p.name+p.season));
+ let g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,shade(c0,-55));g.addColorStop(.55,shade(c0,-95));g.addColorStop(1,'#020308');x.fillStyle=g;x.fillRect(0,0,W,H);
+ // stadium light towers + beams
+ x.save();x.globalCompositeOperation='lighter';
+ for(const [lx,dir] of [[30,1],[202,-1]]){const bg=x.createLinearGradient(lx,18,lx+dir*90,230);bg.addColorStop(0,'#fff7d855');bg.addColorStop(1,'#fff7d800');x.fillStyle=bg;x.beginPath();x.moveTo(lx-6,26);x.lineTo(lx+6,26);x.lineTo(lx+dir*150+40,260);x.lineTo(lx+dir*40-40,260);x.closePath();x.fill();
+  for(let i=0;i<4;i++)for(let j=0;j<2;j++){const rx=lx-6+i*4,ry=24+j*4,rg=x.createRadialGradient(rx,ry,0,rx,ry,5);rg.addColorStop(0,'#ffffff');rg.addColorStop(.35,'#fff3c0aa');rg.addColorStop(1,'#fff3c000');x.fillStyle=rg;x.fillRect(rx-5,ry-5,10,10)}}
+ // crowd bokeh in team colors
+ x.filter='blur(1.6px)';for(let i=0;i<70;i++){const bx=R()*W,by=70+R()*120,br=1.5+R()*4.5;x.fillStyle=(R()<.5?c0:c1)+(R()<.3?'aa':'55');if(R()<.2)x.fillStyle='#ffffff55';x.beginPath();x.arc(bx,by,br,0,7);x.fill()}x.filter='none';
+ // spotlight behind the player
+ const sp=x.createRadialGradient(118,190,0,118,190,150);sp.addColorStop(0,'#ffffff40');sp.addColorStop(.4,c1+'26');sp.addColorStop(1,'#0000');x.fillStyle=sp;x.fillRect(0,0,W,H);x.restore();
+ // giant outlined yardage behind him (Topps highlight style)
+ x.save();x.font='800 168px BC';x.textAlign='center';x.textBaseline='alphabetic';const yt=String(h[1]),yg=x.createLinearGradient(0,70,0,240);yg.addColorStop(0,c1+'55');yg.addColorStop(1,c1+'08');x.fillStyle=yg;x.fillText(yt,118,214);x.lineWidth=2;x.strokeStyle=c1+'aa';x.strokeText(yt,118,214);x.restore();
+ // speed lines trail the direction he faces
+ const cp=hlPose(p,h),yaw=cp[7]!=null?cp[7]:-.45,dir=yaw<0?1:-1;x.save();x.globalCompositeOperation='lighter';
+ for(let i=0;i<16;i++){const ly=110+R()*150,lx=118+dir*(30+R()*40),ll=40+R()*80,lg=x.createLinearGradient(lx,ly,lx+dir*ll,ly);lg.addColorStop(0,'#ffffff44');lg.addColorStop(1,'#fff0');x.strokeStyle=lg;x.lineWidth=.8+R()*1.6;x.beginPath();x.moveTo(lx,ly);x.lineTo(lx+dir*ll,ly-dir*ll*.08);x.stroke()}x.restore();
+ // turf floor with yard lines
+ const tf=x.createLinearGradient(0,236,0,H);tf.addColorStop(0,'#1b5e2a00');tf.addColorStop(.25,'#1d6a2ecc');tf.addColorStop(1,'#0b2a12');x.fillStyle=tf;x.fillRect(0,236,W,H-236);
+ x.strokeStyle='#ffffff30';x.lineWidth=1.2;for(let i=-3;i<=3;i++){x.beginPath();x.moveTo(116+i*30,248);x.lineTo(116+i*95,H);x.stroke()}
+ const fl=x.createRadialGradient(116,262,0,116,262,80);fl.addColorStop(0,'#ffffff2a');fl.addColorStop(1,'#fff0');x.fillStyle=fl;x.fillRect(0,200,W,120);
+ // the player, big
+ const k=kitFor(p.fk),lk=lookOf(p);figOrRig(x,116+(yaw+.45)*-14,266,cp[2]==='c_highpoint'||cp[2]==='c_high'||cp[2]==='c_contested'?4.4:4.9,Object.assign({},k,{tag:'',face:1,arm:CPOSE[p.pos],cp,ball:true,lk,num:lk.num}));
+ // sparks for playoff moments
+ if(h[3]&&!/^Wk/.test(h[3])){x.save();x.globalCompositeOperation='lighter';for(let i=0;i<40;i++){const sx=R()*W,sy=30+R()*200,sr=.6+R()*1.6;x.fillStyle=R()<.5?'#ffe27acc':'#fff';x.beginPath();x.arc(sx,sy,sr,0,7);x.fill()}x.restore()}
+ const vg=x.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,H*.75);vg.addColorStop(0,'#0000');vg.addColorStop(1,'#000b');x.fillStyle=vg;x.fillRect(0,0,W,H)}
+const HLFR=`<svg class="hlFr" viewBox="0 0 232 352"><defs><linearGradient id="hlg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff6c8"/><stop offset=".22" stop-color="#e8b23c"/><stop offset=".45" stop-color="#7a4d0c"/><stop offset=".62" stop-color="#ffe9a0"/><stop offset=".8" stop-color="#b9831c"/><stop offset="1" stop-color="#fff1b0"/></linearGradient></defs>
+ <path fill="url(#hlg)" fill-rule="evenodd" d="M0 0H232V352H0Z M14 6H218L226 14V338L218 346H14L6 338V14Z"/>
+ <path fill="none" stroke="url(#hlg)" stroke-width="1.2" d="M17 11H215L221 17V335L215 341H17L11 335V17Z"/>
+ <path fill="url(#hlg)" d="M98 346L104 338H128L134 346Z"/><circle cx="116" cy="343" r="3.2" fill="#2a1a00" stroke="url(#hlg)" stroke-width="1"/>
+ ${[[6,14],[226,14],[6,338],[226,338]].map(([cx,cy])=>`<circle cx="${cx}" cy="${cy}" r="2.4" fill="#fff6c8" stroke="#7a4d0c" stroke-width=".7"/>`).join('')}</svg>`;
+function hlCard(p,h,lock){const [t,yd,opp,when,yr,cl,wth]=h,nm=p.name.split(' '),fn=nm[0],ln=nm.slice(1).join(' ')||fn;
+ const big=/Super Bowl/.test(when),po=!/^Wk/.test(when),pre=t==='P'||t==='p'?'to ':'from ';
+ return`<div class="hlc ${lock?'lock':''} m6" data-hl="1"><canvas width="464" height="704"></canvas><i class="hlFoil"></i><i class="hlSweep"></i>${HLFR}
+  <div class="hlBan">SIGNATURE MOMENT</div><div class="hlYr"><b>${yy(p.season)}</b><span>${esc(p.fk)}</span></div>
+  <div class="hlBdg">${big?'<i class="sb">SUPER BOWL</i>':po?`<i>${esc(when.toUpperCase())}</i>`:''}${cl?'<i>GAME ON THE LINE</i>':''}</div>
+  <div class="hlSer">1 / 1</div><div class="hlNm"><span class="f">${esc(fn.toUpperCase())}</span><span class="l">${esc(ln.toUpperCase())}</span></div>
+  <div class="hlCap"><b>${yd}-YD ${HLT[t]}</b><span>vs ${esc(opp)} · ${esc(po?when.toUpperCase():when.toUpperCase()+' · '+yr)}</span>${wth?`<span>${pre}${esc(wth)}</span>`:''}</div>
+  ${lock?`<div class="hlLock">🔒 SIGNATURE MOMENT<small>Reach Legendary mastery (${GM.MT[5]} MP) to unlock his 1-of-1 highlight card.</small></div>`:''}</div>`}
+// player page block: the best owned season that has a signature play
+function hlBlock(G,m,id){if(!G||!HL)return'';const cs=[G.best,...G.cards.map(c=>c.p)].filter(q=>q&&hlOf(q));if(!cs.length)return'';const p=cs[0],lock=!(m.mt>=6);
+ return`<div class="k">SIGNATURE MOMENT</div><div class="hlWrap">${hlCard(p,hlOf(p),lock)}<p class="mu sm" style="margin:0;text-align:center">${lock?'His real career highlight, waiting at Legendary.':'His real highlight from the '+p.season+' season, a 1-of-1 for maxing his mastery.'}</p></div>`}
+window.__hl={hlCard,hlArt,loadHL,hlOf,hlPose,mMed};
 function cardArt(cv,p){if(!cv||cv.dataset.done)return;cv.dataset.done=1;const x=cv.getContext('2d');x.scale(2,2);
   const g=x.createRadialGradient(150,70,0,150,70,140);g.addColorStop(0,'#ffffff33');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,226,190);
   for(let i=0;i<9;i++){x.strokeStyle='#ffffff0e';x.lineWidth=10;x.beginPath();x.moveTo(-40+i*36,190);x.lineTo(60+i*36,0);x.stroke()}
   if(p.tier==='legend'&&!p.hid){const r=x.createRadialGradient(150,110,0,150,110,90);r.addColorStop(0,'#ffd23f55');r.addColorStop(1,'#0000');x.fillStyle=r;x.fillRect(0,0,226,190)}
-  const k=kitFor(p.fk),pose=CPOSE[p.pos];const lk=lookOf(p);figOrRig(x,150,178,3,Object.assign({},k,{tag:'',face:1,arm:pose,sp:pose==='carry'?.9:0,ph:1.2,dir:-1,ball:true,lk,num:p.pos==='DEF'?null:lk.num}))}
+  const k=kitFor(p.fk),pose=CPOSE[p.pos],cp=cpFor(p);const lk=lookOf(p);figOrRig(x,cpX(cp),194,cpS(cp),Object.assign({},k,{tag:'',face:1,arm:pose,cp,sp:pose==='carry'?.9:0,ph:1.2,dir:-1,ball:!['OL','DEF'].includes(p.pos),lk,num:p.pos==='DEF'?null:lk.num,cage:p.pos==='OL'}))}
 function cardModal(p){modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">${esc(p.slot||p.pos)}</span><span class="c mu sm">${esc(E.DATA.teams[p.fk].city)} · ${p.season}</span></div>${tcard(p,0,'big')}<p class="mu sm" style="text-align:center">${p.tier==='arch'?esc(p.arch+' archetype (old card).'):p.tier?esc(TIERL[p.tier]+' card: the real season'+(p.abil&&p.abil.length?', plus '+p.abil.map(a=>(E.ABIL_BY[a]||{}).label+' ('+(E.ABIL_BY[a]||{}).desc+')').join(' and '):'')+'.'):'Base card: the real season.'}</p>${movesLine(p)}${SAVE.pl&&SAVE.pl[GM.pid(p)]?'<button class="btn" id="cmPP">PLAYER PAGE</button>':''}<button class="btn ghost" id="cmX">Close</button>`);
   $('#mbox').classList.add('center');cardArt($('#mbox canvas'),p);countUp($('#mbox .tcard'));$('#cmX').onclick=closeModal;const pp=$('#cmPP');if(pp)pp.onclick=()=>{Snd.tap();playerModal(GM.pid(p))}}
 
@@ -1109,7 +1213,19 @@ const GM=window.GridMeta,LGP=()=>SAVE.legacy,PK=()=>SAVE.legacy.perks,PP=()=>SAV
 const scoutCap=()=>5+(PK().scap||0);
 const mOf=p=>p&&SAVE.pl?SAVE.pl[GM.pid(p)]:null;
 const mcls=p=>{const m=mOf(p);return m&&m.mt?'m'+m.mt:''};
-const mbadge=p=>{const m=mOf(p);return m&&m.mt?`<i class="mfx"></i><div class="mbdg">${GM.MTN[m.mt].toUpperCase()}</div>`:''};
+// mastery medallion: a struck metal coin in the tier's colors on the art's corner (Legendary gets a crown + gem)
+const MEDC=[null,['#f0b27a','#a4602c','#5a3014'],['#ffffff','#b8c2cf','#59626e'],['#fff0a0','#e0a92a','#7a5208'],['#e9ffff','#8fe3f0','#2c6f7c'],['#f3e6ff','#b48cff','#4b2a86'],['#fff6c8','#ffc93c','#8a5a00']];
+const ROM=['','I','II','III','IV','V','VI'];
+function mMed(mt){const c=MEDC[mt];if(!c)return'';const g='mg'+mt;
+ const crown=mt===6?`<path d="M13 9.5l3 3 4-5 4 5 3-3-1.2 6H14.2z" fill="url(#${g}a)" stroke="#5a3a00" stroke-width=".6"/>`:mt===5?`<path d="M20 9l3.6 5-3.6 5-3.6-5z" fill="#fff" opacity=".9"/>`:'';
+ const ty=mt>=5?28.5:23.5,fs=mt>=5?8.5:11;
+ return`<div class="mmed" title="${GM.MTN[mt]} mastery"><svg viewBox="0 0 40 40"><defs><linearGradient id="${g}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient><radialGradient id="${g}b" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient></defs>
+ <circle cx="20" cy="20" r="19" fill="url(#${g}a)"/><circle cx="20" cy="20" r="15.2" fill="url(#${g}b)" stroke="${c[2]}" stroke-width="1"/>
+ ${Array.from({length:24},(_,i)=>{const a=i/24*Math.PI*2;return`<line x1="${(20+Math.cos(a)*16.8).toFixed(1)}" y1="${(20+Math.sin(a)*16.8).toFixed(1)}" x2="${(20+Math.cos(a)*18.4).toFixed(1)}" y2="${(20+Math.sin(a)*18.4).toFixed(1)}" stroke="${c[2]}" stroke-width=".7" opacity=".6"/>`}).join('')}
+ <circle cx="20" cy="20" r="13.4" fill="none" stroke="${c[0]}" stroke-width=".6" opacity=".7" stroke-dasharray="1.2 1.6"/>${crown}
+ <text x="20" y="${ty}" text-anchor="middle" font-family="BC" font-weight="800" font-size="${fs}" fill="${c[0]}" stroke="${c[2]}" stroke-width=".5" letter-spacing=".3">${ROM[mt]}</text>
+ <path d="M7 12A15 15 0 0 1 29 6" stroke="#fff" stroke-opacity=".55" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg></div>`}
+const mbadge=p=>{const m=mOf(p);return m&&m.mt?`<i class="mfx"></i>${mMed(m.mt)}`:''};
 const TRK={legend:5,allpro:4,probowl:3,arch:2,base:1};
 const tkey=p=>p.tier||'base';
 const TKL=k=>({base:'Base',probowl:'Pro Bowl',allpro:'All-Pro',legend:'Legend',arch:'Archetype'})[k]||k;
@@ -1247,13 +1363,14 @@ function playerModal(id){const G=colGroups()[id],rec=(SAVE.pl||{})[id];if(!G&&!r
   modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">PLAYER PAGE</span><span class="c mu sm">${esc(id.split('|')[0])}</span></div>
    ${p?tcard(p,0,'big'):''}
    ${mastHtml(m)}
+   ${hlBlock(G,m,id)}
    ${G?`<div class="k">CARDS OWNED</div><div class="nrec">${G.cards.map(c=>Object.keys(c.v).map(t=>`<span class="pill">${yy(c.p.season)} ${esc(c.p.fk)} · ${esc(t==='arch'?c.p.arch||'Archetype':TKL(t))}${c.v[t]>1?' ×'+c.v[t]:''}</span>`).join('')).join('')}</div>`:''}
    <div class="k">ACCOLADES</div><div class="card stat3"><div><div class="d ye">${m.titles||0}</div><div class="k">Titles</div></div><div><div class="d">${m.potg||0}</div><div class="k">Player of the Game</div></div><div><div class="d">${m.runs||0}</div><div class="k">Runs</div></div></div>
    ${Object.keys(aw).length?`<div class="nrec">${Object.keys(aw).map(a=>`<span class="pill">🏅 ${esc(GM.AWN[a])}${aw[a]>1?' ×'+aw[a]:''}</span>`).join('')}</div>`:''}
    ${m.car?`<div class="k">LIFETIME WITH YOU</div>${ltHtml(m,p)}`:''}
    ${(m.seasons||[]).length?`<div class="k">RUNS</div><div class="sched">${m.seasons.map(x=>`<div><span class="mu">${esc(x.date)}</span><span>${yy(x.season)} ${esc(x.fk)} · ${esc(x.rec)}<br><span class="mu sm">${tbl(x.line||{})}</span></span><span class="${x.d>=0?'gr':'rd'}">${x.d>=0?'+':''}${x.d}</span></div>`).join('')}</div>`:''}
    ${G?'<button class="btn" id="pmCS">✨ CARD STYLE</button>':''}${p&&p.pos!=='OL'&&p.pos!=='DEF'?'<button class="btn ghost" id="pmLK">🎨 LOOK</button>':''}<button class="btn ghost" id="pmX">Close</button>`);
-  if(p){cardArt($('#mbox canvas'),p);countUp($('#mbox .tcard'))}$('#pmX').onclick=closeModal;const cs=$('#pmCS');if(cs)cs.onclick=()=>{Snd.tap();cardStyleModal(id)};const lb=$('#pmLK');if(lb)lb.onclick=()=>{Snd.tap();lookModal(p.name,p,()=>playerModal(id))}}
+  if(p){cardArt($('#mbox .tcard canvas'),p);countUp($('#mbox .tcard'))}const hc=$('#mbox .hlc');if(hc){const q=[G.best,...G.cards.map(c=>c.p)].find(q=>q&&hlOf(q));hlArt(hc.querySelector('canvas'),q,hlOf(q))}else if(!HL&&G)loadHL().then(()=>{if(HL&&$('#modal').classList.contains('on')&&$('#pmX'))playerModal(id)});$('#pmX').onclick=closeModal;const cs=$('#pmCS');if(cs)cs.onclick=()=>{Snd.tap();cardStyleModal(id)};const lb=$('#pmLK');if(lb)lb.onclick=()=>{Snd.tap();lookModal(p.name,p,()=>playerModal(id))}}
 // ---------- NFL Stats page ----------
 let stMode='run';
 function statsScr(){show('stats');const r=SAVE.run&&SAVE.run.ps?SAVE.run:null,lp=SAVE.lastPs;
@@ -2451,7 +2568,7 @@ function pstate(id,side,p1,t,a,M,car,dt){
   else if(M.type==='pass'){
     if(id==='QB'){if(t<M.thr-.3)st.arm='carry';else if(t<M.thr+.18){st.arm='throw';st.ball=t<M.thr}}
     if(id===M.tg){const ct=M.ct,w0=ct==='dive'?.32:ct==='highpoint'||ct==='contested'?.42:.35,w1=M.drop?.45:ct==='toetap'?.5:ct==='dive'?.12:.18;
-      if(t>M.arr-w0&&t<M.arr+w1){st.arm='catch';st.ct=ct;const u=(t-M.arr+w0)/(w0+w1);if(ct==='highpoint'||ct==='contested'||ct==='high')st.hop=Math.max(0,Math.sin(u*Math.PI))*(ct==='high'?8:18);if(ct==='dive')st.hop=Math.max(0,Math.sin(Math.min(1,u*1.4)*Math.PI))*10;if(ct==='toetap'){st.sp=Math.min(st.sp,.15);st.lean=(st.lean||0)-.1}}
+      if(t>M.arr-w0&&t<M.arr+w1){st.arm='catch';st.ct=ct;const u=(t-M.arr+w0)/(w0+w1);st.cu=u;st.ca=w0/(w0+w1);st.cok=M.res==='complete'&&!M.drop;if(ct==='highpoint'||ct==='contested'||ct==='high')st.hop=Math.max(0,Math.sin(u*Math.PI))*(ct==='high'?8:18);if(ct==='dive')st.hop=Math.max(0,Math.sin(Math.min(1,u*1.4)*Math.PI))*10;if(ct==='toetap'){st.sp=Math.min(st.sp,.15);st.lean=(st.lean||0)-.1}}
       else if(M.res==='complete'&&t>=M.arr+w1){if(ct==='dive'){st.arm='carry';st.dive=1;st.sp=0}else if(ct==='toetap'){st.arm='carry';st.sp=0}else{st.arm='carry';if(t<M.arr+.5){st.lean=(st.lean||0)*.5+(ct==='hands'||ct==='overshoulder'?.12:.22);st.sp=Math.min(st.sp,ct==='hands'||ct==='overshoulder'?.8:.55)}}}if(M.drop&&t>M.arr&&t<M.arr+.45)st.lean=-.2}
     if(M.bat&&id===M.bat.id&&t>M.bat.t-.25&&t<M.bat.t+.35){st.arm='catch';st.hop=Math.sin((t-M.bat.t+.25)/.6*Math.PI)*14}
     if(id===M.cd&&M.contested&&M.res!=='int'&&t>M.arr-.3&&t<M.arr+.15){st.arm='catch';st.ct='contested'}
@@ -2621,6 +2738,7 @@ function cardStyleModal(id){const G=colGroups()[id];if(!G)return;const h=HK(),c=
    <p class="k csK">EFFECTS · shards are spent on this card only</p>
    <div style="width:100%">${GH.FX.map(f=>{const l=c.lv[f.id]||0,cost=GH.FX_COST[l],sh=h.fx[f.id]||0,mx=l>=3;return`<div class="fxR"><span class="fxSw" style="${tc0}"><i class="cfx fx-${f.id} l3"></i></span><span style="min-width:0"><b>${f.name}</b>${l?` <span class="pill">LV ${l}/3</span>`:''}<span class="ds">${esc(f.desc)}</span>${mx?'<div class="shb"><span class="mu sm">Fully upgraded</span></div>':`<div class="shb"><div class="bar"><i style="width:${Math.min(100,sh/cost*100)}%"></i></div><em>${sh}/${cost} ✨</em></div>`}</span><span class="fxA">${l?`<button class="chip ${c.fx===f.id?'on':''}" data-eq="${f.id}">${c.fx===f.id?'ON':'EQUIP'}</button>`:''}${mx?'<span class="pill ye">MAX</span>':`<button class="chip" data-up="${f.id}" ${sh>=cost?'':'disabled'}>${l?'LV '+(l+1):'UNLOCK'}</button>`}</span></div>`}).join('')}</div>
    <button class="chip fxNone ${c.fx?'':'on'}" data-eq="">No effect</button>
+   <p class="k csK">CARD POSE</p><div class="celG" style="width:100%">${(CARDP[p.pos]||[]).map(e=>{const on=cpFor(p)[0]===e[0];return`<button class="celB ${on?'on':''}" data-cp="${e[0]}"><b>${esc(e[1])}</b><span>${on?'On his card':'Tap to use'}</span></button>`}).join('')}</div>
    <p class="k csK">FRAME</p><div class="frG" style="width:100%"><button class="frT ${c.fr?'':'on'}" data-fr=""><span class="frSw" style="${tc0}"><i></i></span>Tier</button>${GH.FRAMES.map(x=>x.id).map(f=>{const own=h.frames.includes(f);return`<button class="frT ${c.fr===f?'on':''} ${own?'':'lock'}" ${own?`data-fr="${f}"`:'disabled'}><span class="frSw fr-${f}${FR_SVG[f]?' frv':''}" style="${tc0}"><i></i>${frSvg(f)}</span>${own?'':'🔒 '}${frName(f)}</button>`}).join('')}</div><p class="mu sm" style="margin:6px 0 0">Locked frames come from packs.</p>
    ${p.pos==='OL'||p.pos==='DEF'?'':`<p class="k csK">TD CELEBRATION</p><div class="celG" style="width:100%">${Object.entries(CEL).filter(([k,c])=>c.g!=='base'||k===CEL_BASE[p.pos]).map(([k,c])=>{const u=celUnlocked(p,k),on=(c.g==='base'&&!c2(c))||(cc.cel===k);return`<button class="celB ${on?'on':''}" data-cel="${k}" ${u?'':'disabled'}><b>${u?'':'🔒 '}${esc(c.n)}</b><span>${on?'Equipped':u?'Tap to equip':c.g==='sig'?'Unlocks at '+GM.MTN[c.mt]+' mastery':'From packs'}</span></button>`}).join('')}</div><p class="mu sm" style="margin:6px 0 0">Signature moves unlock with his mastery (Gold and up); more come from packs.</p>`}
    <button class="btn ghost" id="csX">Done</button>`);
@@ -2628,6 +2746,7 @@ function cardStyleModal(id){const G=colGroups()[id];if(!G)return;const h=HK(),c=
   $$('#mbox [data-up]').forEach(b=>b.onclick=()=>{const f=b.dataset.up,l=c.lv[f]||0,cost=GH.FX_COST[l];if(l>=3||(h.fx[f]||0)<cost)return;h.fx[f]-=cost;c.lv[f]=l+1;c.fx=f;Snd.fanfare();save();hkAch();cardStyleModal(id)});
   $$('#mbox [data-eq]').forEach(b=>b.onclick=()=>{c.fx=b.dataset.eq||null;Snd.tap();save();cardStyleModal(id)});
   $$('#mbox [data-fr]').forEach(b=>b.onclick=()=>{c.fr=b.dataset.fr||null;Snd.tap();save();cardStyleModal(id)});
+  $$('#mbox [data-cp]').forEach(b=>b.onclick=()=>{c.pose=b.dataset.cp;Snd.tap();save();cardStyleModal(id)});
   $$('#mbox [data-cel]').forEach(b=>b.onclick=()=>{const k=b.dataset.cel;c.cel=CEL[k].g==='base'?null:k;Snd.tap();save();cardStyleModal(id)});
   $('#csX').onclick=()=>{Snd.tap();playerModal(id)}}
 
