@@ -89,7 +89,25 @@ Object.assign(POSES, {
   c_low: () => ({ lean: .85, L: { hf: 1.15, kf: 1.55, ha: .2 }, R: { hf: .5, kf: 1.2, ha: .2, fp: .3 }, aL: { sf: .4, sa: .22, ef: .2, to: 'U' }, aR: { sf: .4, sa: .22, ef: .2, to: 'U' }, ball: 'both', hp: .45 }),
   c_dive: () => ({ lean: 1.3, air: 9, L: { hf: -.3, kf: .35, fp: .8 }, R: { hf: -.1, kf: .7, fp: .7 }, aL: { sf: 2.95, sa: .15, ef: .08, to: 'U' }, aR: { sf: 2.95, sa: .15, ef: .08, to: 'U' }, ball: 'both', hp: -1.1 }),
   c_toetap: () => ({ lean: .1, roll: -.25, tw: .3, L: { hf: .05, kf: .1, fp: .9 }, R: { hf: -.35, kf: .55, fp: .95 }, aL: { sf: 1.45, sa: .1, ef: .3, to: 'B' }, aR: { sf: 1.45, sa: -.2, ef: .3, to: 'B' }, ball: 'both', hp: -.1, hy: -.4 }),
-  spikedn: () => ({ lean: .35, L: { hf: .2, kf: .4 }, R: { hf: .6, kf: .9 }, aR: { sf: .6, sa: .2, ef: .3 }, aL: { sf: .3, sa: .3, ef: .6 } })
+  spikedn: () => ({ lean: .35, L: { hf: .2, kf: .4 }, R: { hf: .6, kf: .9 }, aR: { sf: .6, sa: .2, ef: .3 }, aL: { sf: .3, sa: .3, ef: .6 } }),
+  // card art (12/10, card 20261210-side-gridiron-card-poses): picture-day poses, like real football-card photos
+  qbCock: () => ({ lean: .02, tw: .9, hy: -.85, L: { hf: .85, kf: .95, ha: .05 }, R: { hf: -.25, kf: .5, ha: .1, fp: .35 },
+    aR: { sf: -.35, sa: 1.5, ef: 2.0, to: 'U', et: .3 }, aL: { sf: 1.5, sa: .25, ef: .2 }, ball: 'R' }),
+  // dropback: ball high at the back shoulder in both hands, back foot planted, eyes downfield
+  qbScan: () => ({ lean: .06, tw: .45, hy: -.75, L: { hf: .5, kf: .7, ha: .1 }, R: { hf: -.3, kf: .55, ha: .12, fp: .3 },
+    aL: { sf: 1.3, sa: -.15, ef: 1.85, to: 'In' }, aR: { sf: .75, sa: .55, ef: 2.05, to: 'U' }, ball: 'both', hp: -.2 }),
+  qbRoll: () => Object.assign(runPose(1.1), { lean: .14, tw: .6, hy: -.95, aR: { sf: -.3, sa: 1.45, ef: 1.95, to: 'U', et: .3 }, aL: { sf: 1.3, sa: .35, ef: .45 }, ball: 'R' }),
+  olDrive: () => ({ lean: .78, L: { hf: 1.05, kf: 1.25, ha: .24 }, R: { hf: .2, kf: .45, ha: .2, fp: .5 },
+    aL: { sf: 1.5, sa: .22, ef: .3, et: -.3 }, aR: { sf: 1.5, sa: .22, ef: .3, et: -.3 } }),
+  olPass: () => ({ lean: .32, L: { hf: .8, kf: 1.2, ha: .36 }, R: { hf: .55, kf: 1.0, ha: .42 },
+    aL: { sf: 1.0, sa: .25, ef: 1.3, et: -.5 }, aR: { sf: 1.0, sa: .25, ef: 1.3, et: -.5 }, hp: -.2 }),
+  defSwim: () => ({ lean: .55, tw: .3, L: { hf: 1.05, kf: 1.15, ha: .15 }, R: { hf: -.12, kf: .4, fp: .5 },
+    aR: { sf: 2.75, sa: .5, ef: .5 }, aL: { sf: 1.2, sa: .3, ef: .6 } }),
+  defBreak: () => Object.assign(runPose(2.1), { lean: .45, aL: { sf: 1.45, sa: .2, ef: .3 }, aR: { sf: 1.55, sa: .2, ef: .25 }, hp: -.25 }),
+  // wrap-up: low lunge off the back foot, head up, both arms shooting forward to wrap
+  defTackle: () => ({ lean: 1.05, L: { hf: 1.3, kf: 1.45, ha: .16 }, R: { hf: -.05, kf: .3, fp: .6 },
+    aL: { sf: 1.75, sa: .32, ef: 1.05, to: 'In' }, aR: { sf: 1.6, sa: .38, ef: 1.2, to: 'In' }, hp: -.55 })
+
 });
 const ARMS = {
   hold: { aL: { sf: .75, sa: .15, ef: 1.75, to: 'In' }, aR: { sf: .75, sa: .15, ef: 1.75, to: 'In' }, ball: 'both' },
@@ -142,6 +160,8 @@ function poseOf(g, ph) {
   p = Object.assign({}, p); delete p.fall; delete p.fallS;
   if (g.arms && ARMS[g.arms]) Object.assign(p, ARMS[g.arms]);
   if (g.mir) p = mirrorLegs(p);
+  // g.mix: [[pose name, arms, weight], ...] blended on top in order at the same stride phase (catch fluidity, 12/10)
+  if (g.mix) for (const [n, a, w] of g.mix) if (w > 0) p = lerpP(p, poseOf({ name: n, arms: a, amp: g.amp, back: g.back, prog: g.prog }, ph), Math.min(1, w));
   return p;
 }
 // m: this player's saved motion state; g: the goal for this frame (see wireRig in index.html)
@@ -460,6 +480,6 @@ function rig(x, px, py, s, o) {
 }
 const lumOf = h => { const n = parseInt(h.slice(1, 7), 16); return .299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255); };
 
-G.RIG = { rig, solve, bodyOf, POSES, U, motion, lerpP, BUILD: 'h25' };
+G.RIG = { rig, solve, bodyOf, POSES, U, motion, lerpP, BUILD: 'h26' };
 G.rig = rig;
 })(typeof window !== 'undefined' ? window : globalThis);

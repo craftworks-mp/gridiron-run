@@ -195,6 +195,6 @@
   function checkAch(st, got) { return ACH.filter(a => !got[a.id] && a.test(st)).map(a => a.id); }
 
   const api = { hash, rng, dayKey, weekKey, weekStart, weekFrac, daysBetween, HEAT, HEAT_BY, heatPts, heatMul, has, oppBump, EVENT_ERAS, eventOf, dailySeed, dailyScore, FX, FX_COST, FRAMES, CELS, GEAR, PACKS, openPack, WINS_PER_PACK, RIVAL_AT, rivalAfter, isRival, TIERS, TIER_EXP, leagueGMs, gmPts, runPts, table, leagueRoll, XP, xpNeed, levelOf, ACH, checkAch };
-  api.BUILD = 'h25';
+  api.BUILD = 'h26';
   if (typeof module !== 'undefined') module.exports = api; else root.GridHooks = api;
 })(typeof window !== 'undefined' ? window : this);
