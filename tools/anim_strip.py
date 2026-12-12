@@ -5,7 +5,7 @@ Starts a run, plays the first live game, forces the next passes to each outcome 
 freezes the clock and shoots 6 frames around the throw and the catch point, one strip PNG per outcome.
 Outcomes: overthrow, underthrow, drop, breakup, batted, throwaway, complete, sack, run, redzone (a deep TD from the 9);
 realism pass: strip (strip-sack), bull (bull rush sack), escape (scramble), covscr (everyone covered, takes off), improv (throws on the run),
-recheck (back to a man he passed over), cutback, bounce.
+recheck (back to a man he passed over), cutback, bounce; blitz (6-man blitz picked up: one blitzer fights the back, the other comes free at the release).
 """
 import argparse, functools, http.server, os, socket, subprocess, sys, tempfile, threading, time
 from playwright.sync_api import sync_playwright
@@ -72,6 +72,7 @@ if(!window.__ba0){window.__ba0=buildAnim;buildAnim=function(e){const f=window.__
     else{const o=['WR1','WR2','TE','FLEX'].filter(x=>x!==e.slot);e.result='complete';e.looks=[[e.slot,1.05,.7],[o[0],1.55,.8],[o[1],2.05,.9],[e.slot,2.45,2.6,1]];e.recheck=e.slot;e.tThrow=2.57;e.need=2.57;e.pocket=Math.max(e.pocket||0,3.2);e.depth=9;e.yac=3;e.yards=12;e.sep=2.6;e.pressured=false}}
   else if((f==='cutback'||f==='bounce')&&e.type==='run'&&e.hole){window.__done=1;e.td=false;e.fumble=false;e.broken=0;e.big=false;delete e.moves;delete e.mvFail;
     e.hole=f==='cutback'?Object.assign({},e.hole,{d:'B',cut:'cutback',to:'B',side2:-e.hole.side}):Object.assign({},e.hole,{d:'B',cut:'bounce',to:'D',side2:e.hole.side});e.yards=Math.max(e.yards||0,f==='bounce'?11:7)}
+  else if(f==='blitz'&&e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.blitz=true;e.rush=6;e.result='complete';e.pocket=2.6;e.need=1.9;e.tThrow=1.9;e.pressured=false;e.escape=false;e.covScr=false;e.improv=false;delete e.pz;delete e.how;e.depth=7;e.yac=3;e.yards=10;e.td=false;e.fumble=false;e.broken=0;e.big=false}
   else if(f==='redzone'){if(e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.yl=91;V.los=91;V.camT=V.cam=86;e.result='complete';e.yards=9;e.td=true;e.depth=14;e.fumble=false;e.broken=0;e.big=false;e.call='deep'}}
   else if(e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.yards=f==='complete'?Math.max(9,e.yards||0):0;e.td=false;e.fumble=false;
     if(f==='int'){e.result='int'}else if(f==='sack'){e.result='sack';e.yards=-6}else if(f==='complete'){e.result='complete';e.yac=4;e.broken=0;e.big=false}
