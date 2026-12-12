@@ -5,6 +5,7 @@
 // node tools/upgrade_audit.js run [seasons] [part] [parts] > out.json   (split rows across cores)
 // node tools/upgrade_audit.js report a.json b.json ...                   (ranked table)
 const { Engine, rng } = require('../engine.js'); const D = require('../data.json'); const E = Engine(D); const X = require('../econ.js');
+if (process.env.FAM) E.setFam(...JSON.parse(process.env.FAM)); // FAM='[K,CAP,REP,FREE]' to audit a familiarity setting before it lands
 const [, , MODE = 'run', ...REST] = process.argv, ONLY = process.env.ROWS ? new RegExp(process.env.ROWS) : null;
 const avg = a => a.reduce((x, y) => x + y, 0) / (a.length || 1);
 const MQ = new Set([2, 5, 8, 11, 14, 16]), SEC = [4, 8, 12, 17];
@@ -45,13 +46,13 @@ function apply(cfg, st, ro, gi, tn) {
   if (cfg.boost === 'hype') OFFS.forEach(s => bumpP(my[s], 1));
   add(my, ['RB'], ['power', 'burst'], x.rbP); add(my, ['OL'], ['rb'], x.olR); add(my, ['OL'], ['pb'], x.olP);
   add(my, ['OL'], ['pb'], 1 + x.prac); // Protect practice
-  const ba = (x.plan >= 2 ? 2 : 1) + F.plan; add(my, ['QB'], ['acc'], ba); add(my, ['WR1', 'WR2', 'TE', 'FLEX'], ['route'], ba); add(my, ['RB'], ['burst'], ba); add(my, ['OL'], ['pb', 'rb'], ba);
+  const ba = 1 + Math.floor(x.plan / 2) + F.plan; add(my, ['QB'], ['acc'], ba); add(my, ['WR1', 'WR2', 'TE', 'FLEX'], ['route'], ba); add(my, ['RB'], ['burst'], ba); add(my, ['OL'], ['pb', 'rb'], ba);
   if (cfg.camp) { bumpP(my.QB, 2); bumpP(my.WR1, 2); }
   const rp = E.readyPen(st.ready); OFFS.forEach(s => bumpP(my[s], -rp.off));
   const md = { rush: 70, cov: 70, rund: 70 }; for (const k in md) md[k] += x.def[k] + (cfg.boost === 'film' ? 2 : 0) - rp.def;
   Object.assign(opts, { myDef: md, kickAdj: x.kickAdj + F.kickAdj, puntAdj: x.puntAdj + F.puntAdj, kickPin: x.kickPin, kickRet: x.kickRet, koDeep: F.koDeep, an3: F.an3, momGain: x.momGain, ocCall: F.ocCall, trickPlus: F.trickPlus, dcUp: F.dcUp, staff: F.staff, stRange: F.stRange + x.kickRng,
     caps: cfg.noCap ? [] : F.caps, xf: cfg.xf || [], home: gi % 2 === 0, marquee: MQ.has(gi), playbook: cfg.playbook || 0 });
-  if (cfg.boost === 'speech') opts.momStart = 50;
+  if (cfg.boost === 'speech') { opts.momStart = 50; opts.speech = 1; }
   opts.book = E.autoBook(E.STARTER, cfg.install || 10, tn, 'aud' + gi); return { my, opts, fac };
 }
 function after(cfg, st, fin, gi, fac) {
