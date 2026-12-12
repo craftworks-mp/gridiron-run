@@ -5,7 +5,7 @@ Starts a run, plays the first live game, forces the next passes to each outcome 
 freezes the clock and shoots 6 frames around the throw and the catch point, one strip PNG per outcome.
 Outcomes: overthrow, underthrow, drop, breakup, batted, throwaway, complete, sack, run, redzone (a deep TD from the 9);
 realism pass: strip (strip-sack), bull (bull rush sack), escape (scramble), covscr (everyone covered, takes off), improv (throws on the run),
-recheck (back to a man he passed over), cutback, bounce; blitz (6-man blitz picked up: one blitzer fights the back, the other comes free at the release).
+recheck (back to a man he passed over), cutback, bounce; clock (Update 1): kneel, spike, oob, jog / hustle / sprint (walk-up from 14 yd away at a jog, hurry-up hustle, spike sprint); blitz (6-man blitz picked up: one blitzer fights the back, the other comes free at the release).
 """
 import argparse, functools, http.server, os, socket, subprocess, sys, tempfile, threading, time
 from playwright.sync_api import sync_playwright
@@ -16,6 +16,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--out', default='/tmp/gr-strips')
 ap.add_argument('--big', action='store_true', help='also keep each frame at full size')
 ap.add_argument('--snap', action='store_true', help='no frames: sample every player every 0.02 s, flag steps over 0.35 yd and snap jumps over 1 yd (tools/snap_check.py)')
+ap.add_argument('--clockui', action='store_true', help='also shoot the in-game HURRY / TIMEOUT buttons and timeout pips (inside 2:00 of the 4th)')
 ap.add_argument('--how', default='overthrow,underthrow,drop,breakup,batted,throwaway,complete,int,runmove,stiff')
 A = ap.parse_args()
 os.makedirs(A.out, exist_ok=True)
@@ -74,6 +75,12 @@ if(!window.__ba0){window.__ba0=buildAnim;buildAnim=function(e){const f=window.__
     e.hole=f==='cutback'?Object.assign({},e.hole,{d:'B',cut:'cutback',to:'B',side2:-e.hole.side}):Object.assign({},e.hole,{d:'B',cut:'bounce',to:'D',side2:e.hole.side});e.yards=Math.max(e.yards||0,f==='bounce'?11:7)}
   else if(f==='blitz'&&e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.blitz=true;e.rush=6;e.result='complete';e.pocket=2.6;e.need=1.9;e.tThrow=1.9;e.pressured=false;e.escape=false;e.covScr=false;e.improv=false;delete e.pz;delete e.how;e.depth=7;e.yac=3;e.yards=10;e.td=false;e.fumble=false;e.broken=0;e.big=false}
   else if(f==='redzone'){if(e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.yl=91;V.los=91;V.camT=V.cam=86;e.result='complete';e.yards=9;e.td=true;e.depth=14;e.fumble=false;e.broken=0;e.big=false;e.call='deep'}}
+  else if(['kneel','spike','oob','jog','hustle','sprint'].includes(f)&&(e.type==='pass'||e.type==='run')&&!e.trick&&!e.td){window.__done=1;e.td=false;e.fumble=false;e.broken=0;e.big=false;delete e.moves;delete e.mvFail;
+    if(f==='kneel')Object.assign(e,{call:'kneel',kneel:true,type:'run',result:'run',carrier:V.my.QB.name,yards:-1});
+    else if(f==='spike'||f==='sprint'){Object.assign(e,{call:'spike',spike:true,type:'pass',result:'incomplete',how:'spike',target:null,yards:0});delete e.slot}
+    else if(f==='oob'){e.oob=true;if(e.type==='pass'&&e.slot){e.result='complete';e.yards=Math.max(8,e.yards||0);e.yac=3;delete e.how}else e.yards=Math.max(5,e.yards||0)}
+    if(f==='hustle')e.hurry=true;
+    if(['jog','hustle','sprint'].includes(f)){const P=Object.assign({},V.pose||{});for(const id in P){const q=P[id];if(q)P[id]=[Math.max(2,Math.min(51,q[0]+((id.charCodeAt(id.length-1)%7)-3)*2.2)),q[1]+14]}V.pose=P}}
   else if(e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.yards=f==='complete'?Math.max(9,e.yards||0):0;e.td=false;e.fumble=false;
     if(f==='int'){e.result='int'}else if(f==='sack'){e.result='sack';e.yards=-6}else if(f==='complete'){e.result='complete';e.yac=4;e.broken=0;e.big=false}
     else{e.result='incomplete';e.how=f;if(f==='throwaway'){e.pressured=true}}}}
@@ -101,6 +108,11 @@ with sync_playwright() as p:
     if pg.query_selector('#frHire'): pg.click('#frHire'); pg.click('#hireGo')
     pg.click('#play'); pg.wait_for_timeout(400); pg.click('#cmX')
     ev(pg, FORCE)
+    if A.clockui:
+        wait(pg, "!!(V&&V.live)", 60); time.sleep(1.5)
+        ev(pg, "V.q=4;V.clock=95;V.to=[2,1];V.run=true;V.mine=true;V.hzAuto=true;V.live.hurry=null;V.live.to=false;clkBtns()"); pg.screenshot(path=os.path.join(A.out, 'clockui.png'))
+        ev(pg, "V.live.to=true;V.live.hurry=false;clkBtns()"); pg.screenshot(path=os.path.join(A.out, 'clockui2.png'))
+        ev(pg, "V.live.to=false;V.live.hurry=null;V.q=1;V.clock=900;clkBtns()"); print('clockui shots')
     for how in A.how.split(','):
         ev(pg, f"window.__force='{how}';window.__done=0;window.__fid=(window.__fid||0)+1")
         t0 = time.time(); got = False
@@ -116,7 +128,9 @@ with sync_playwright() as p:
             ev(pg, "V.anim.tw=V.anim.dur"); continue
         ev(pg, "SAVE.speed=0.0001")
         M = ex(pg, "({thr:V.anim.meta.thr,arr:V.anim.meta.arr,dur:V.anim.dur,pre:V.anim.meta.pre})")
-        if M['thr'] is not None:
+        if how in ('jog', 'hustle', 'sprint'):
+            ts = [M['pre'] * k for k in (0, .2, .4, .6, .8, .99)]
+        elif M['thr'] is not None:
             ts = [.6, M['thr'] - .35, M['thr'] + .1, (M['thr'] + M['arr']) / 2, M['arr'] - .05, M['arr'] + .3, min(M['dur'] - .05, M['arr'] + .9)]
         else:
             d, s0 = M['dur'], M['pre']; ts = [s0 + (d - s0) * k for k in (.05, .25, .45, .65, .85, .98)]

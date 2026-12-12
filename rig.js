@@ -72,6 +72,8 @@ Object.assign(POSES, {
   spin: () => ({ lean: .32, hy: .15, L: { hf: .55, kf: 1.25, ha: .25 }, R: { hf: .2, kf: .9, ha: .3, fp: .3 }, aL: { sf: .55, sa: 1.35, ef: .35 }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck', hp: -.45 }),
   // truck = shoulder dropped, head down, off forearm up into the tackler, driving legs
   truck: () => ({ lean: .72, roll: .2, L: { hf: 1.0, kf: 1.35, ha: .12 }, R: { hf: -.2, kf: .7, ha: .1, fp: .5 }, aL: { sf: 1.15, sa: .55, ef: 1.75, to: 'In' }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck', hp: -.15 }),
+  // Update 1: victory formation, left knee down, right foot planted, ball held in both hands
+  kneel: () => ({ lean: .12, L: { hf: -.05, kf: 1.6, fp: .6 }, R: { hf: 1.5, kf: 1.55 }, aL: { sf: .75, sa: .15, ef: 1.75, to: 'In' }, aR: { sf: .75, sa: .15, ef: 1.75, to: 'In' }, ball: 'both', hp: -.9 }),
   down: () => ({ lean: .15, L: { hf: .35, kf: .5 }, R: { hf: .05, kf: .35 }, aL: { sf: 1.65, sa: .4, ef: .35 }, aR: { sf: 1.65, sa: .4, ef: .35 }, hp: -.7 }),
   downC: () => ({ lean: .3, L: { hf: .4, kf: 1.35 }, R: { hf: -.25, kf: .55 }, aL: { sf: 1.95, sa: .35, ef: .35 }, aR: { sf: .3, sa: .1, ef: 1.9, to: 'In' }, ball: 'tuck', hp: -1.0 }),
   point: () => Object.assign(SETL(), { lean: -.1, aR: { sf: 2.95, sa: .25, ef: .1 }, aL: { sf: .4, sa: .25, ef: .9 }, hp: -.55 }),
@@ -480,6 +482,6 @@ function rig(x, px, py, s, o) {
 }
 const lumOf = h => { const n = parseInt(h.slice(1, 7), 16); return .299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255); };
 
-G.RIG = { rig, solve, bodyOf, POSES, U, motion, lerpP, BUILD: 'h28' };
+G.RIG = { rig, solve, bodyOf, POSES, U, motion, lerpP, BUILD: 'h29' };
 G.rig = rig;
 })(typeof window !== 'undefined' ? window : globalThis);
