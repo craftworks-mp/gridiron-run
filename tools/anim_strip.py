@@ -3,7 +3,9 @@
 python3 tools/anim_strip.py [--out DIR] [--how overthrow,drop,...]
 Starts a run, plays the first live game, forces the next passes to each outcome in --how,
 freezes the clock and shoots 6 frames around the throw and the catch point, one strip PNG per outcome.
-Outcomes: overthrow, underthrow, drop, breakup, batted, throwaway, complete, sack, run, redzone (a deep TD from the 9).
+Outcomes: overthrow, underthrow, drop, breakup, batted, throwaway, complete, sack, run, redzone (a deep TD from the 9);
+realism pass: strip (strip-sack), bull (bull rush sack), escape (scramble), covscr (everyone covered, takes off), improv (throws on the run),
+recheck (back to a man he passed over), cutback, bounce.
 """
 import argparse, functools, http.server, os, socket, subprocess, sys, tempfile, threading, time
 from playwright.sync_api import sync_playwright
@@ -59,6 +61,15 @@ if(!window.__ba0){window.__ba0=buildAnim;buildAnim=function(e){const f=window.__
     e.place={hands:'stride',basket:'stride',overshoulder:'stride',highpoint:'high',contested:'high',diving:'long',onehand:'behind',toetap:'stride',low:'low',behind:'behind',high:'high'}[ct];
     e.throwT=ct==='overshoulder'||ct==='highpoint'||ct==='diving'?'lob':ct==='hands'||ct==='low'?'bullet':'touch';e.contested=ct==='contested'||ct==='highpoint';if(e.contested)e.sep=0.8;
     e.yac=ct==='diving'||ct==='toetap'?0:5;e.yards=e.depth+e.yac}
+  else if(['strip','bull','escape','covscr','improv','recheck'].includes(f)&&e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.td=false;e.fumble=false;e.broken=0;e.big=false;delete e.mvFail;delete e.how;
+    const pz0=e.pz&&!e.pz.free?e.pz:{by:'A Rusher',vs:'A Tackle',move:'speed'};e.pz=Object.assign({},pz0,f==='bull'?{spot:'LG',side:0,move:'bull',free:0}:{spot:'LT',side:-1,move:f==='strip'?'speed':pz0.move==='bull'?'rip':pz0.move,free:0});
+    if(f==='strip'||f==='bull'){e.result='sack';e.yards=-7;e.pocket=2.3;e.strip=f==='strip'}
+    else if(f==='escape'){e.result='scramble';e.escape=true;e.covScr=false;e.yards=9;e.pocket=2.4}
+    else if(f==='covscr'){e.result='scramble';e.covScr=true;e.escape=false;e.yards=8;e.pocket=Math.max(e.pocket||0,3.4);if(!e.looks||e.looks.length<2)e.looks=[['WR1',1.0,.6],['WR2',1.6,.8],['TE',2.2,.9]]}
+    else if(f==='improv'){e.result='complete';e.improv=true;e.escape=true;e.pressured=true;e.pocket=2.3;e.tThrow=3.45;e.need=3.45;e.depth=10;e.yac=4;e.yards=14}
+    else{const o=['WR1','WR2','TE','FLEX'].filter(x=>x!==e.slot);e.result='complete';e.looks=[[e.slot,1.05,.7],[o[0],1.55,.8],[o[1],2.05,.9],[e.slot,2.45,2.6,1]];e.recheck=e.slot;e.tThrow=2.57;e.need=2.57;e.pocket=Math.max(e.pocket||0,3.2);e.depth=9;e.yac=3;e.yards=12;e.sep=2.6;e.pressured=false}}
+  else if((f==='cutback'||f==='bounce')&&e.type==='run'&&e.hole){window.__done=1;e.td=false;e.fumble=false;e.broken=0;e.big=false;delete e.moves;delete e.mvFail;
+    e.hole=f==='cutback'?Object.assign({},e.hole,{d:'B',cut:'cutback',to:'B',side2:-e.hole.side}):Object.assign({},e.hole,{d:'B',cut:'bounce',to:'D',side2:e.hole.side});e.yards=Math.max(e.yards||0,f==='bounce'?11:7)}
   else if(f==='redzone'){if(e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.yl=91;V.los=91;V.camT=V.cam=86;e.result='complete';e.yards=9;e.td=true;e.depth=14;e.fumble=false;e.broken=0;e.big=false;e.call='deep'}}
   else if(e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.yards=f==='complete'?Math.max(9,e.yards||0):0;e.td=false;e.fumble=false;
     if(f==='int'){e.result='int'}else if(f==='sack'){e.result='sack';e.yards=-6}else if(f==='complete'){e.result='complete';e.yac=4;e.broken=0;e.big=false}
