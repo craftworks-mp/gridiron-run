@@ -238,7 +238,55 @@
         return Math.max(0.001, x);
       });
       const p = wpick(R, pool, w); if (side && side.recent) { side.recent.push(p.id); if (side.recent.length > 8) side.recent.shift(); }
-      return p;
+      return side && side.mod && side.mod[p.id] ? side.mod[p.id] : p;
+    }
+    // ---------- playbook v1 (12/11): owned plays, gameday set, route swaps + primary read, familiarity ----------
+    // 30 core plays everyone owns (every family and call type); the rest come from packs and achievements
+    const STARTER = ['slant_flat', 'stick', 'quick_out', 'mesh', 'curl_flat', 'spacing', 'dbl_slant', 'bubble', 'rb_screen',
+      'pa_flood', 'pa_dig', 'naked', 'rpo_glance', 'pa_cross', 'four_verts', 'dagger', 'smash', 'post_wheel', 'mills',
+      'iz', 'power', 'counter', 'draw', 'dive', 'iso', 'oz', 'toss', 'stretch', 'pin_pull', 'jumbo_toss'];
+    const CALLS = ['run_in', 'run_out', 'short', 'pa', 'deep'];
+    const BOOK_SIZES = [10, 12, 14];
+    // a balanced gameday set: share per call type for each size (runs ~40%, like the league)
+    const BOOK_MIX = { 10: { run_in: 2, run_out: 2, short: 3, pa: 2, deep: 1 }, 12: { run_in: 3, run_out: 2, short: 3, pa: 2, deep: 2 }, 14: { run_in: 3, run_out: 3, short: 4, pa: 2, deep: 2 } };
+    const bookCheck = (book, size) => { const missing = CALLS.filter(c => !book.some(id => PLAY[id] && PLAY[id].c === c)); return { ok: book.length === size && !missing.length, missing, n: book.length }; };
+    // fills a gameday set from owned plays: best fits for the team-season's tendencies, one call type at a time
+    function autoBook(owned, size, tn, tag) {
+      const mix = BOOK_MIX[size] || BOOK_MIX[10], out = [];
+      for (const c of CALLS) {
+        const st = { togo: 10, yl: 50 }, R0 = rng(hashS((tag || 'auto') + c) * 1e9 | 0), side = { tn, tag: tag || 'auto', recent: [] };
+        const pool = owned.filter(id => PLAY[id] && PLAY[id].c === c);
+        for (let i = 0; i < mix[c] && pool.length; i++) { const p = pickPlay(R0, c, st, Object.assign({}, side, { book: pool.filter(id => !out.includes(id)) })); if (out.includes(p.id)) break; out.push(p.id); }
+      }
+      for (const id of owned) { if (out.length >= size) break; if (!out.includes(id)) out.push(id); }
+      return out.slice(0, size);
+    }
+    // route swaps: 2-3 routes of the same kind (depth band) for that spot; screens and blocks stay fixed
+    const RBAND = { quick: ['slant', 'hitch', 'stick', 'out', 'flat', 'drag'], mid: ['curl', 'dig', 'sit', 'whip', 'angle', 'comeback', 'cross'], deep: ['go', 'post', 'corner', 'seam', 'fade', 'wheel'], back: ['flat', 'swing', 'angle', 'wheel', 'sit'] };
+    function routeAlts(id, slot) {
+      const p = PLAY[id]; if (!p || !p.r) return [];
+      const cur = p.r[slot]; if (!cur || cur === 'block' || cur === 'screen' || cur === 'bubble') return [];
+      const band = slot === 'RB' ? RBAND.back : Object.values(RBAND).slice(0, 3).find(b => b.includes(cur)) || RBAND.mid;
+      const d0 = RT[cur] ? RT[cur][0] : 8;
+      return band.filter(r => r !== cur && RT[r]).sort((a, b) => Math.abs(RT[a][0] - d0) - Math.abs(RT[b][0] - d0)).slice(0, 3);
+    }
+    // your edits on one play: rt {slot: route}, pr = primary read slot; only legal swaps are kept
+    function modPlay(id, ed) {
+      const p = PLAY[id]; if (!p || !ed || !p.r) return null;
+      const r = Object.assign({}, p.r); let ch = false;
+      for (const s in ed.rt || {}) if (routeAlts(id, s).includes(ed.rt[s])) { r[s] = ed.rt[s]; ch = true; }
+      let pr = p.p.slice(); const first = ed.pr;
+      if (first && r[first] && r[first] !== 'block') { pr = [first, ...pr.filter(x => x !== first)]; ch = true; }
+      return ch ? Object.assign({}, p, { r, p: pr, ed: true }) : null;
+    }
+    // familiarity: the defense starts sitting on a play you keep calling (1st and 2nd call free, then it adds up)
+    // a gameday play is also repped all week (FAM_REP edge on every call), so a 12-play set lands about level with the old engine
+    const FAM_K = 1.5, FAM_CAP = 7, FAM_REP = 3.0; // book_sim 12/11 (2 seeds x 50): sizes within noise of each other; Chat C audit retunes
+    function famAdj(def, side, id, ev) {
+      if (!side || !side.book || !side.used) return def;
+      const n = side.used[id] = (side.used[id] || 0) + 1, pen = Math.min(FAM_CAP, Math.max(0, n - 2) * FAM_K) - FAM_REP;
+      if (pen >= 1) ev.fam = +pen.toFixed(1);
+      return Object.assign({}, def, { cov: def.cov + pen, rund: def.rund + pen, rush: def.rush + pen * 0.5 });
     }
     // the five-on-four (or more) up front: who blocks whom, ratings centred on the unit grades the engine already uses
     function lineUp(ol, front, pbU, rushU, rbU, runU) {
@@ -437,7 +485,7 @@
         let lane = 1.0 + (ol.rb - dRun) * K.lane + (ctx.hot ? 0.3 : 0) + gauss(R) * 0.45; // yards of daylight at the line
         if (hasA(ol, 'grader')) lane += 0.3 * fire(ol, 'grader'); if (shortSit && hasA(ol, 'goalline')) lane += 0.6 * fire(ol, 'goalline');
         lane = clamp(lane, 0.1, 2.9);
-        { const play = pickPlay(R, call, st, ctx.side); ev.play = play.id; ev.form = play.f;
+        { const play = pickPlay(R, call, st, ctx.side); ev.play = play.id; ev.form = play.f; if (play.ed) ev.rt = { r: play.r, p: play.p }; def = famAdj(def, ctx.side, play.id, ev);
           const LU = lineUp(ol, ctx.front, ol.pb, dRush, ol.rb, dRun), sd = R() < 0.5 ? -1 : 1;
           ev.line = LU.m.map(x => [LU.O[x.o].spot, LU.O[x.o].name, LU.D[x.d].name, LU.D[x.d].pos, Math.round(x.rb - LU.D[x.d].run), x.c || 0]);
           const df = LU.m.map(x => x.rb - LU.D[x.d].run), avg = df.reduce((a2, b2) => a2 + b2, 0) / 4;
@@ -471,7 +519,7 @@
       const pocket = clamp(LEAGUE.pocket + (ol.pb - dRush) * K.pocket + (ctx.hot ? 0.3 : 0) + (call === 'pa' ? 0.25 : 0) + (hasA(ol, 'wall') ? 0.25 * aM(ol) : 0) + gauss(R) * 0.45, 1.2, 5);
       ev.pocket = +pocket.toFixed(2);
       // realism pass: the called play, the five-on-four up front and who wins it
-      const play = pickPlay(R, call, st, ctx.side); ev.play = play.id; ev.form = play.f;
+      const play = pickPlay(R, call, st, ctx.side); ev.play = play.id; ev.form = play.f; if (play.ed) ev.rt = { r: play.r, p: play.p }; def = famAdj(def, ctx.side, play.id, ev);
       const LU = lineUp(ol, ctx.front, ol.pb, dRush, ol.rb, dRun);
       ev.line = LU.m.map(x => [LU.O[x.o].spot, LU.O[x.o].name, LU.D[x.d].name, LU.D[x.d].pos, Math.round(x.pb - LU.D[x.d].rush), x.c || 0]);
       const stay = ['TE', 'RB', 'FLEX'].filter(k => play.r[k] === 'block').length;
@@ -621,7 +669,7 @@
     function* game(R, myRoster, opp, opts) {
       opts = Object.assign({}, opts || {}); const auto = !!opts.auto; const diff = opts.diff || 'pro'; const myDef = Object.assign({ rush: DIFF[diff].d, cov: DIFF[diff].d, rund: DIFF[diff].d }, opts.myDef || {});
       const SF = opts.staff || {}, SL = k => SF[k] || 0; myDef.rush += SL('rush'); myDef.cov += SL('cov'); myDef.rund += SL('rund'); // staff trees v2: DC branches every snap
-      const sideMe = { tn: opts.myTn || (myRoster.OL ? TN(myRoster.OL.fk, myRoster.OL.season) : null), tag: 'me' + (myRoster.OL ? myRoster.OL.fk + myRoster.OL.season : ''), recent: [], book: opts.book || null };
+      const sideMe = { tn: opts.myTn || (myRoster.OL ? TN(myRoster.OL.fk, myRoster.OL.season) : null), tag: 'me' + (myRoster.OL ? myRoster.OL.fk + myRoster.OL.season : ''), recent: [], book: opts.book || null, used: opts.book ? {} : null, mod: opts.book && opts.bookEd ? Object.fromEntries(opts.book.map(id => [id, modPlay(id, opts.bookEd[id])]).filter(x => x[1])) : null };
       const sideOpp = { tn: opp.ts ? TN(opp.ts.fk, opp.ts.season) : null, tag: opp.ts ? opp.ts.fk + opp.ts.season : 'opp', recent: [], book: null };
       const frontOpp = (opp.def && opp.def.front) || (opp.ts ? DL4(opp.ts.fk, opp.ts.season) : null), frontMe = opts.myFront || null;
       const CAPS = new Set(opts.caps || []); // capstones (econ.js CAP): caller / hawk / hidden
@@ -1017,7 +1065,7 @@
     const aM = p => p && p.tier === 'legend' ? 1.5 : 1;
     const SIG_MUL = 2.5;
 
-    return { OL5, DL4, TN, PLAYS, PLAY, pickPlay, lineUp, RT, SCH, scoutOff, MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
+    return { OL5, DL4, TN, PLAYS, PLAY, pickPlay, STARTER, CALLS, BOOK_SIZES, BOOK_MIX, bookCheck, autoBook, routeAlts, modPlay, FAM_K, FAM_CAP, FAM_REP, lineUp, RT, SCH, scoutOff, MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
   root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h27';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
