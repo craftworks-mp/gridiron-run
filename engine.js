@@ -288,6 +288,26 @@
       if (pen >= 1) ev.fam = +pen.toFixed(1);
       return Object.assign({}, def, { cov: def.cov + pen, rund: def.rund + pen, rush: def.rush + pen * 0.5 });
     }
+    // ---------- earning plays (12/11): rarity, pack rolls, achievement plays ----------
+    // achievement plays are the more complex concepts (multi-level reads, exotic sets); they never drop from packs
+    const ACH_PLAYS = ['y_cross', 'sluggo', 'divide', 'scissors', 'counter_gt', 'power_read', 'seattle', 'jet_sweep', 'zone_read', 'duo_pop', 'jet_post',
+      'keeper', 'fake_toss', 'max_shot', 'jailbreak', 'hi_lo', 'bang8', 'deep_flood', 'back_shoulder', 'split_verts', 'rpo_seam'];
+    const RAR_HI = /rpo|jet|divide|bang8|back_shoulder|max_shot|sluggo|scissors|seattle|jailbreak|fake_toss|keeper|zone_read|power_read|duo_pop|burner|wheel|swirl|juke/;
+    const GHOST_I = PLAYS.findIndex(p => p.id === 'ghost'); // plays after this were the 12/11 scheme-family batch
+    // core = starter; common = base concepts; rare = scheme specials; epic = exotic sets (pistol, bunch, split, empty) and signature concepts
+    function playRar(id) {
+      if (STARTER.includes(id)) return 'core'; if (ACH_PLAYS.includes(id)) return 'ach';
+      const p = PLAY[id]; if (!p) return null; const i = PLAYS.indexOf(p), hi = ['pistol', 'bunch', 'split', 'empty'].includes(p.f) || RAR_HI.test(id);
+      return i >= GHOST_I ? (hi ? 'epic' : 'rare') : (hi ? 'rare' : 'common');
+    }
+    const RAR_W = { std: { common: 60, rare: 30, epic: 10 }, gold: { common: 35, rare: 45, epic: 20 } };
+    // one play from a pack: never one you own; a tier with nothing left passes its odds to the others; null = every pack play owned
+    function rollPlay(R, owned, kind) {
+      const W = RAR_W[kind] || RAR_W.std, left = r => PLAYS.filter(p => playRar(p.id) === r && !owned.includes(p.id));
+      const tiers = Object.keys(W).filter(r => left(r).length); if (!tiers.length) return null;
+      let x = R() * tiers.reduce((a, r) => a + W[r], 0), t = tiers[0]; for (const r of tiers) { x -= W[r]; if (x < 0) { t = r; break; } }
+      const L = left(t); return { id: L[Math.floor(R() * L.length)].id, rar: t };
+    }
     // the five-on-four (or more) up front: who blocks whom, ratings centred on the unit grades the engine already uses
     function lineUp(ol, front, pbU, rushU, rbU, runU) {
       const five = (ol.five && ol.five.length === 5 ? ol.five : OL5(ol.fk, ol.season)) || OLS.map(s => ({ name: '', spot: s, pb: ol.pb, rb: ol.rb }));
@@ -1065,8 +1085,8 @@
     const aM = p => p && p.tier === 'legend' ? 1.5 : 1;
     const SIG_MUL = 2.5;
 
-    return { OL5, DL4, TN, PLAYS, PLAY, pickPlay, STARTER, CALLS, BOOK_SIZES, BOOK_MIX, bookCheck, autoBook, routeAlts, modPlay, FAM_K, FAM_CAP, FAM_REP, lineUp, RT, SCH, scoutOff, MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
+    return { OL5, DL4, TN, PLAYS, PLAY, pickPlay, STARTER, CALLS, BOOK_SIZES, BOOK_MIX, bookCheck, autoBook, routeAlts, modPlay, ACH_PLAYS, playRar, rollPlay, RAR_W, RBAND, FAM_K, FAM_CAP, FAM_REP, lineUp, RT, SCH, scoutOff, MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
-  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h27';
+  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h28';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
 })(typeof window !== 'undefined' ? window : globalThis);

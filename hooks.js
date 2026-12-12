@@ -180,6 +180,12 @@
     A('fxAll', 'Special Effects', 'Use all 6 effects across your cards.', 300, s => s.fxOwned >= 6),
     A('dc1', 'New Wrinkle', 'Unlock a Defense Card variant.', 60, s => s.dcOwned >= 1),
     A('dcAll', 'Full Playbook', 'Unlock all 5 Defense Card variants.', 300, s => s.dcOwned >= 5),
+    A('pbOwn40', 'Expanded Install', 'Own 40 plays.', 80, s => (s.playsOwned || 0) >= 40),
+    A('pbOwn80', 'Thick Binder', 'Own 80 plays.', 200, s => (s.playsOwned || 0) >= 80),
+    A('pb14', 'Full Install', 'Win a game with a 14-play gameday set.', 100, s => (s.bk14w || 0) >= 1),
+    A('pbEd', 'Drew It Up', 'Score 10 TDs on plays you edited.', 150, s => (s.edTD || 0) >= 10),
+    A('pbEpic', 'Rare Find', 'Pull an Epic play from a pack.', 80, s => (s.epicPull || 0) >= 1),
+    A('pbCust', 'My Own Scheme', 'Win 10 games with a gameday set you picked yourself.', 150, s => (s.bkCustW || 0) >= 10),
     A('c50', 'Card Binder', 'Collect 50 player-seasons.', 80, s => s.cards >= 50),
     A('c250', 'Card Vault', 'Collect 250 player-seasons.', 250, s => s.cards >= 250),
     A('leg1', 'Legend Pull', 'Draft a Legend card.', 120, s => s.legends >= 1),
@@ -195,6 +201,6 @@
   function checkAch(st, got) { return ACH.filter(a => !got[a.id] && a.test(st)).map(a => a.id); }
 
   const api = { hash, rng, dayKey, weekKey, weekStart, weekFrac, daysBetween, HEAT, HEAT_BY, heatPts, heatMul, has, oppBump, EVENT_ERAS, eventOf, dailySeed, dailyScore, FX, FX_COST, FRAMES, CELS, GEAR, PACKS, openPack, WINS_PER_PACK, RIVAL_AT, rivalAfter, isRival, TIERS, TIER_EXP, leagueGMs, gmPts, runPts, table, leagueRoll, XP, xpNeed, levelOf, ACH, checkAch };
-  api.BUILD = 'h27';
+  api.BUILD = 'h28';
   if (typeof module !== 'undefined') module.exports = api; else root.GridHooks = api;
 })(typeof window !== 'undefined' ? window : this);

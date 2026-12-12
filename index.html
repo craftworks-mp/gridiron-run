@@ -159,6 +159,7 @@ p{margin:0}
 .csw{display:grid;gap:6px;width:100%}.csr{display:grid;gap:3px}.csl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
 .cs{display:flex;flex-wrap:wrap;gap:4px}.csb{flex:0 0 auto;min-height:32px;padding:0 10px;font-size:12.5px;border-radius:16px;border:1px solid #ffffff2a;background:#ffffff0d;color:inherit}
 .csb.on{border-color:var(--cy);background:#3fe0e82a;font-weight:700}.csb:disabled{opacity:.45}.csn{font-size:11.5px;opacity:.7}
+.pbG{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.pbC{position:relative;display:grid;gap:3px;justify-items:center;padding:6px 4px 8px;color:#fff;font:inherit;text-align:center;cursor:pointer}.pbC b{font:800 13px BC;letter-spacing:.3px;line-height:1.1}.pbC span{font:700 11px BC;letter-spacing:.4px;text-transform:uppercase}.pbC.on{border-color:var(--gr);box-shadow:0 0 0 1px var(--gr) inset}.pbC i{position:absolute;top:4px;right:6px;font-style:normal;color:var(--gr);font-weight:900}.pbC.lock{opacity:.45}.pbSvg{width:100%;height:auto;border-radius:8px;display:block}.pbSvg.big{max-width:340px;justify-self:center}.pbSet{display:flex;flex-wrap:wrap;gap:6px}.pbS{cursor:pointer;background:#5cf28a26;color:#dfffe9}.pbS.auto{opacity:.55;background:#ffffff14}.pbTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.pbTabs .opt{padding:6px 4px;min-height:0;text-align:center}.pbTabs .opt b{font-size:11px;line-height:1.1}.pbTabs .opt span{font-size:11px;opacity:.7}.pbTabs .opt.on{border-color:var(--cy)}.pbRow{display:grid;gap:4px}.pbAlt{display:flex;flex-wrap:wrap;gap:6px}.pbAlt .pill{cursor:pointer;border:0;font:700 12px BC}.pbAlt .pill.on{background:var(--cy);color:#04141a}.pbAlt .pill.pri.on{background:var(--ye);color:#1a1400}
 </style></head><body><div id="app">
 
 <style>
@@ -582,11 +583,11 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 <canvas id="fx" aria-hidden="true"></canvas>
 
 
-<script src="engine.js?v=h27"></script>
-<script src="meta.js?v=h27"></script>
-<script src="hooks.js?v=h27"></script>
-<script src="econ.js?v=h27"></script>
-<script src="rig.js?v=h27"></script>
+<script src="engine.js?v=h28"></script>
+<script src="meta.js?v=h28"></script>
+<script src="hooks.js?v=h28"></script>
+<script src="econ.js?v=h28"></script>
+<script src="rig.js?v=h28"></script>
 <script>
 {
 'use strict';
@@ -681,7 +682,7 @@ const primeOf=(po,o)=>po||o.offRating>=90||o.ts.w>=13;
 
 
 // ---------- loading ----------
-const BUILD='h27';
+const BUILD='h28';
 function buildMismatch(){return [window.GR_BUILD_ENGINE,window.GridMeta&&window.GridMeta.BUILD,window.GridHooks&&window.GridHooks.BUILD,window.GridEcon&&window.GridEcon.BUILD,window.RIG&&window.RIG.BUILD].some(b=>b!==BUILD)}
 async function freshReload(){let n=0;try{n=+sessionStorage.getItem('grFix')||0}catch(e){}if(n>=2)return false;try{sessionStorage.setItem('grFix',n+1)}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.reload();return true}
@@ -1199,14 +1200,14 @@ function home(){
        <div class="wl">${Array.from({length:n},(_,i)=>{const x=r.res[i];return`<i style="${x?'background:'+(x.won?'var(--gr)':x.tie?'var(--ye)':'var(--rd)'):''}"></i>`}).join('')}</div></div>`}}
   h+=live?`<button class="btn pri" id="cont">CONTINUE RUN</button>`:`<button class="btn pri" id="start">START A RUN</button>`;
   h+=`<div class="tiles"><button class="glass tile" id="newRun"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#3fe0e8" stroke-width="2"><path d="M4 12a8 8 0 1 0 8-8"/><path d="M12 4v4M4 4l5 5"/></svg><div class="d">NEW RUN</div><span>17 games</span></button>
-    <button class="glass tile" disabled><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#8fa0c2" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><div class="d">QUICK</div><span>8 games · shop</span></button>
+    <button class="glass tile" id="toPb"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#5cf28a" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="9" cy="9" r="1.6"/><path d="M14 8l3 3M17 8l-3 3M9 12v4l6 2"/></svg><div class="d">PLAYBOOK</div><span>${PB().owned.length} plays · set of ${pbSize()}</span></button>
     <button class="glass tile" id="toLeg"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#ffd23f" stroke-width="2"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M12 13v4M8 20h8M7 6H4a3 3 0 0 0 3 3M17 6h3a3 3 0 0 1-3 3"/></svg><div class="d">LEGACY</div><span class="ye">${SAVE.legacy.points} pts banked</span></button></div>`;
   const best=H.slice().sort((a,b)=>b.w-a.w||(b.champ?1:0)-(a.champ?1:0))[0],titles=H.filter(x=>x.champ).length;
   h+=`<div class="glass" style="padding:12px 16px;display:flex;justify-content:space-between;align-items:center"><div><div class="k">BEST RUN</div><div class="d" style="font-size:22px">${best?best.w+'-'+best.l+' · '+esc(best.result):'No runs yet'}</div></div><div style="text-align:right"><div class="k">TITLES</div><div class="d ye" style="font-size:22px">${titles}</div></div></div>`;
   h+=hkHomeHTML();
   $('#homeBody').innerHTML=h;
   const nr=()=>{Snd.tap();if(live)modal(`<p class="h" style="font-size:24px">Abandon the current run?</p><p class="mu">It will not bank Legacy Points.</p><div class="two"><button class="btn ghost" id="no">Keep it</button><button class="btn pri" id="yes">New run</button></div>`),$('#no').onclick=closeModal,$('#yes').onclick=newRunModal;else newRunModal()};
-  if($('#cont'))$('#cont').onclick=()=>{Snd.tap();resume()};if($('#start'))$('#start').onclick=nr;$('#newRun').onclick=nr;$('#toLeg').onclick=()=>{Snd.tap();legacy()};hkHomeWire();
+  if($('#cont'))$('#cont').onclick=()=>{Snd.tap();resume()};if($('#start'))$('#start').onclick=nr;$('#newRun').onclick=nr;$('#toLeg').onclick=()=>{Snd.tap();legacy()};$('#toPb').onclick=()=>{Snd.tap();syncAchPlays(1);playbookModal()};hkHomeWire();
 }
 const recStr=r=>{const w=r.res.filter(x=>x.won).length,l=r.res.filter(x=>!x.won&&!x.tie).length,t=r.res.filter(x=>x.tie).length;return w+'-'+l+(t?'-'+t:'')};
 function resume(){const r=SAVE.run;if(!r)return home();if(r.phase==='draft')return draft();if(r.phase==='done')return runEnd();hub()}
@@ -1251,6 +1252,7 @@ const SHOP=[{id:'respin',cat:'DRAFT',name:'Extra re-spin',desc:()=>'+1 re-spin e
  {id:'camp',cat:'TRAINING CAMP',name:'Training Camp',desc:l=>['After the draft, give one player +1 to every rating for the run.','Level 2: +2 to one player.','Level 3: +2 to two players.','Maxed: +2 to two players each run.'][l],max:3,cost:[80,180,320],reset:1},
  {id:'quick',cat:'MODES',name:'Quick Season',desc:()=>'8 games + playoffs (5+ wins gets in, 7+ earns a bye). Goals and pay scale to the shorter season.',max:1,cost:[50]},
  {id:'playbook',cat:'PLAYBOOK',name:'Playbook',desc:l=>['Trick plays: wider windows, a bigger in-window edge, cost 40 momentum (from 50).','Level 2: windows widen again.','Level 3: cost 30 and a 2nd trick each half.','Maxed. A Schemer OC past ★ adds tiers too (cap 3).'][l],max:3,cost:[70,160,300],reset:1},
+ {id:'install',cat:'PLAYBOOK',name:'Gameday Install',desc:l=>['Gameday set grows from 10 plays to 12.','Level 2: 14 plays.','Maxed: 14-play gameday set.'][l],max:2,cost:[90,200],reset:1},
  {id:'hof',cat:'MODES',name:'Hall of Fame difficulty',desc:()=>'Your D plays at 56, opponents +9 (Legend is +6). Legacy Points ×3.',max:1,cost:[150]}];
 const CAMP=[null,{n:1,b:1},{n:1,b:2},{n:2,b:2}];
 function shop(){show('shop');const L=LGP(),K=PK();$('#shPts').textContent=L.points;
@@ -1608,6 +1610,7 @@ function recordGame(fin,opp,po,seed,my){
   const r=SAVE.run;
   if(po&&fin.tie){fin.won=gridRng(seed+3)()<0.5;fin.tie=false;fin.ot2=true;if(fin.won)fin.me++;else fin.them++}
   const res={me:fin.me,them:fin.them,won:fin.won,tie:fin.tie,opp:opp.name};fin.fr=frAfter(r,fin,po,!po&&marqOf(r)[r.res.length]!=null);
+  if(fin.won){if(pbSize()===14)hkInc('bk14w');if(PB().custom&&PB().book.length)hkInc('bkCustW')}if(V&&V.track&&V.track.edTD)hkInc('edTD',V.track.edTD);
   const cg=commitGame(r,my,fin,opp.name,po?ROUND[r.po.round]:'Week '+(r.res.length+1));hkGame(r,fin,po,po?r.po.opp:r.sched[r.res.length]);
   const tk=V.track;r.clout=Math.max(0,Math.min(100,r.clout+(fin.won?6+(fin.me-fin.them>=17?3:0):fin.tie?0:-4)+Math.min(3,tk.stops||0)));
   if(po){r.po.log=r.po.log||[];r.po.log.push({rd:ROUND[r.po.round],opp:opp.name,me:fin.me,them:fin.them,won:fin.won})}else r.res.push(res);
@@ -2064,7 +2067,7 @@ async function showEv(ev){
 }
 const hlScore=ev=>(ev.td?50:0)+(ev.big?20:0)+Math.abs(ev.yards||0)+(ev.result==='int'||ev.fumble?25:0)+(ev.result==='sack'?8:0)+(ev.mine?6:0);
 function plTrack(ev){const t=V.track;GM.trackEv(t.pl||(t.pl={}),ev,V.my)}
-function track(ev){const t=V.track;if(ev.mine&&!V.drill)plTrack(ev);if(ev.mine){if(ev.type==='run'){t.rn++;t.ln+=ev.lane;t.ra++;t.ryd+=ev.yards}else{if(ev.pocket){t.db++;t.pk+=ev.pocket}if(ev.sep!=null){t.tg++;t.sp+=ev.sep}if(ev.result==='sack')t.sacks++;if(ev.result==='scramble'){t.ra++;t.ryd+=ev.yards}else if(ev.result!=='sack'){t.att++;if(ev.result==='complete'){t.cmp++;t.pyd+=ev.yards}}}if(ev.big)t.big++;if(ev.turnover||ev.fumble)t.to++}
+function track(ev){const t=V.track;if(ev.mine&&ev.td&&ev.rt)t.edTD=(t.edTD||0)+1;if(ev.mine&&!V.drill)plTrack(ev);if(ev.mine){if(ev.type==='run'){t.rn++;t.ln+=ev.lane;t.ra++;t.ryd+=ev.yards}else{if(ev.pocket){t.db++;t.pk+=ev.pocket}if(ev.sep!=null){t.tg++;t.sp+=ev.sep}if(ev.result==='sack')t.sacks++;if(ev.result==='scramble'){t.ra++;t.ryd+=ev.yards}else if(ev.result!=='sack'){t.att++;if(ev.result==='complete'){t.cmp++;t.pyd+=ev.yards}}}if(ev.big)t.big++;if(ev.turnover||ev.fumble)t.to++}
   else{t.oy+=ev.yards||0;if(ev.ctx&&ev.ctx.card){t.cards=(t.cards||0)+1;if(ev.cardStop)t.stops=(t.stops||0)+1}}}
 function kickAnim(L,toAy,ok,fg){const F=form(L),st=[C,L-(fg?7:13)],en=[ok||!fg?C:C+3.5,toAy],dur=fg?1.6:1.9;
   return{dur,meta:{type:'kick'},pos:(id,t)=>F[id],ball:t=>{const u=Math.min(1,t/(dur-.2));return{fx:st[0]+(en[0]-st[0])*u,ay:st[1]+(en[1]-st[1])*u,h:.5+Math.sin(Math.PI*u)*(fg?9:14)}},ov:[],hud:()=>null,metric:()=>null,final:()=>F}}
@@ -2253,7 +2256,7 @@ function frApply(r,my,o){const f=frOf(r),plan=planFor(r,o),fit=planFit(r,o)[plan
   opts.kickAdj=(opts.kickAdj||0)+X.kickAdj+FO.kickAdj;Object.assign(opts,{ocCall:FO.ocCall,trickPlus:FO.trickPlus,dcUp:FO.dcUp,staff:FO.staff,stRange:FO.stRange,caps:FO.caps});if(BO==='speech')opts.momStart=50;if(BO==='film')for(const k in md)md[k]+=2;{const S0=f.staff;opts.dcStars=S0&&S0.dc?S0.dc.stars:0;opts.stStars=S0&&S0.st?S0.st.stars:0;opts.stLeg=!!(S0&&S0.st&&S0.st.trait==='bigleg');opts.dcOwn=(SAVE.hk&&SAVE.hk.dc)||[]}opts.puntAdj=(opts.puntAdj||0)+X.puntAdj;opts.momGain=(opts.momGain||1)*X.momGain;
   const gi=r.res.length,po=r.phase==='po';opts.xf=(f.xf||[]).filter(k=>GE.unlocked(f.fac).includes(k));opts.home=isHome(r,gi);opts.marquee=po||marqOf(r)[gi]!=null;
   {const sc=schemeOf(f);if(sc.k!=='none')opts.scheme={k:sc.k,slot:sc.slot,str:f.prac==='defense'?1.35:1};else if(f.prac==='defense'){if(o.passRate>=.56)md.cov+=2+pb;else md.rund+=2+pb}}
-  for(const k in md)md[k]-=rp.def;opts.myDef=md;if(r.def&&r.def.fk&&E.DL4){const fr=r.def.front||E.DL4(r.def.fk,r.def.season);if(fr)opts.myFront=fr}opts.sheet=sheetOf(f);if(GH.has(r.heat,'locked'))opts.noHalf=1;hkOpts(r,opts);return{my,opts,plan,fit:pb2}}
+  for(const k in md)md[k]-=rp.def;opts.myDef=md;if(r.def&&r.def.fk&&E.DL4){const fr=r.def.front||E.DL4(r.def.fk,r.def.season);if(fr)opts.myFront=fr}opts.sheet=sheetOf(f);if(GH.has(r.heat,'locked'))opts.noHalf=1;opts.book=bookNow(my);opts.bookEd=bookEdNow(opts.book);hkOpts(r,opts);return{my,opts,plan,fit:pb2}}
 // after every game: budget, chemistry, hype
 function frAfter(r,fin,po,marq){const f=frOf(r),w=fin.won,t=fin.tie,X=GE.fx(f.fac),gi=r.res.length;if(f.fo)f.fo.boost=null;
   const gc=GE.gameCash({won:w,tie:t,po,marq,hype:f.hype,fac:f.fac});let inc=gc.total,sp=null;
@@ -2687,11 +2690,87 @@ function hkToastNext(){if(!hkTQ.length){hkTon=false;return}hkTon=true;let h;
 // XP + profile level: every level is a pack, every 5th a gold pack too
 function hkXP(n){if(!n)return;const h=HK(),a=GH.levelOf(h.xp).lv;h.xp+=Math.round(n);const b=GH.levelOf(h.xp).lv;
   for(let l=a+1;l<=b;l++){h.packs.std++;if(l%5===0)h.packs.gold++;hkToast(`<b>LEVEL ${l}</b><span>+1 pack${l%5===0?' and a gold pack':''}</span>`)}}
+// ---------- playbook v1 (12/11): owned plays, gameday set, route editor, plays from packs + achievements ----------
+const PB_FAM=[['short','Quick game'],['pa','Play-action & RPO'],['deep','Shots'],['run_in','Inside runs'],['run_out','Outside runs']];
+const PB_CALL={short:'quick',pa:'play-action',deep:'shot',run_in:'inside run',run_out:'outside run'};
+const PB_RAR={core:['Core','#8fa0c2'],common:['Common','#cfd8ea'],rare:['Rare','#3fe0e8'],epic:['Epic','#c77dff'],ach:['Award','#ffd23f']};
+const ACH_PLAY={po1:'y_cross',t1:'sluggo',t5:'divide',perf1:'scissors',heat3:'counter_gt',hw3:'power_read',dT2:'seattle',e1:'jet_sweep',lg1:'zone_read',lgP:'duo_pop',pk25:'jet_post',fx1:'keeper',c50:'fake_toss',leg1:'max_shot',rv1:'jailbreak',pbOwn40:'hi_lo',pbOwn80:'bang8',pb14:'deep_flood',pbEd:'back_shoulder',pbEpic:'split_verts',pbCust:'rpo_seam'};
+const PLAY_ACH=Object.fromEntries(Object.entries(ACH_PLAY).map(([a,p])=>[p,a]));
+function PB(){const P=SAVE.plays||(SAVE.plays={owned:[],book:[],ed:{},custom:false});P.owned=P.owned||[];P.book=P.book||[];P.ed=P.ed||{};E.STARTER.forEach(id=>{if(!P.owned.includes(id))P.owned.push(id)});return P}
+const pbSize=()=>10+2*Math.min(2,PK().install||0);
+const pbTn=my=>my&&my.OL&&my.OL.fk&&E.TN?E.TN(my.OL.fk,my.OL.season):null;
+function pbCurMy(){const r=SAVE.run;try{return r&&r.roster?myRoster():null}catch(e){return null}}
+// the set a game uses: your picks first, empty slots filled by auto-fill, and every call type covered (owned plays only)
+function bookNow(my){const P=PB(),size=pbSize(),tag='me'+(my&&my.OL?my.OL.fk+my.OL.season:'');let b=P.book.filter(id=>P.owned.includes(id)&&E.PLAY[id]).slice(0,size);
+  const auto=E.autoBook(P.owned,size,pbTn(my),tag);for(const id of auto){if(b.length>=size)break;if(!b.includes(id))b.push(id)}
+  for(const c of E.CALLS){if(b.some(id=>E.PLAY[id].c===c))continue;const add=P.owned.find(id=>E.PLAY[id]&&E.PLAY[id].c===c&&!b.includes(id));if(!add)continue;
+    const cnt=k=>b.filter(id=>E.PLAY[id].c===k).length;let j=-1;for(let i=b.length-1;i>=0;i--){if(cnt(E.PLAY[b[i]].c)>1&&!P.book.includes(b[i])){j=i;break}}
+    if(j<0)for(let i=b.length-1;i>=0;i--){if(cnt(E.PLAY[b[i]].c)>1){j=i;break}}if(j>=0)b[j]=add;else if(b.length<size)b.push(add)}
+  return b}
+function bookEdNow(book){const P=PB(),o={};book.forEach(id=>{if(P.ed[id])o[id]=P.ed[id]});return o}
+function grantPlay(id,why){const P=PB();if(!E.PLAY[id]||P.owned.includes(id))return false;P.owned.push(id);if(why)hkToast(`<b>📋 NEW PLAY</b><span>${esc(E.PLAY[id].n)} · ${esc(why)}</span>`);return true}
+function syncAchPlays(toast){const h=HK();let n=0;Object.keys(h.ach||{}).forEach(a=>{const id=ACH_PLAY[a];if(id&&grantPlay(id,toast?'award play':''))n++});if(n)save();return n}
+// route shapes in yards: [x toward the outside, y downfield]
+const PB_RT={go:[[0,27]],fade:[[1.5,26]],seam:[[-.5,24]],post:[[0,12],[-7,22]],corner:[[0,12],[7,20]],slant:[[0,2],[-6,6]],hitch:[[0,6],[-.6,5]],stick:[[0,6],[-1.6,5.4]],curl:[[0,12],[-1.6,10.4]],comeback:[[0,15],[2.2,13]],sit:[[0,8],[-.3,7.6]],out:[[0,6],[6,6]],dig:[[0,13],[-9,13]],cross:[[0,6],[-16,14]],drag:[[0,2],[-14,3]],whip:[[-3,4],[3,4.6]],angle:[[2,2],[-3,6]],flat:[[6,2]],swing:[[4,-1],[8,1]],wheel:[[6,1],[7,16]],screen:[[3,-2]],bubble:[[3,-1]],block:[[0,.9]]};
+const PB_X={WR1:9,FLEX:30,TE:88,WR2:111,RB:60},PB_HOLE={A:63,B:70,C:77,D:84,E:92};
+function pbSVG(id,big){const P=PB(),base=E.PLAY[id];if(!base)return'';const p=E.modPlay(id,P.ed[id])||base,LOS=70,k=2.25,pts=(x,y)=>`${x.toFixed(1)},${(LOS-y*k).toFixed(1)}`;
+  let g=`<rect x="0" y="0" width="120" height="96" rx="8" fill="#0d2a1c"/><line x1="4" x2="116" y1="${LOS}" y2="${LOS}" stroke="#ffffff44" stroke-width=".8" stroke-dasharray="2 2"/>`;
+  for(let i=-2;i<=2;i++)g+=`<rect x="${57+i*7}" y="${LOS+1}" width="6" height="5" rx="1" fill="#8fa0c2"/>`;
+  g+=`<circle cx="60" cy="${LOS+11}" r="2.8" fill="#fff"/>`;
+  if(!p.r){const hx=PB_HOLE[p.hole]||66,y0=LOS+19;g+=`<circle cx="60" cy="${y0}" r="3.2" fill="#ffd23f"/><path d="M60,${y0} L${hx},${LOS+2} L${hx},${LOS-20}" fill="none" stroke="#ffd23f" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#pbA${big?'b':''})"/>`;
+    ['WR1','WR2','TE','FLEX'].forEach(s=>{const x=PB_X[s];g+=`<circle cx="${x}" cy="${LOS+3}" r="2.6" fill="#cfd8ea"/><path d="M${x},${LOS+3} l0,-4" stroke="#8fa0c2" stroke-width="1.6"/>`})}
+  else{const reads=p.p||[];['WR1','FLEX','TE','WR2','RB'].forEach(s=>{const rt=p.r[s];if(!rt)return;const x0=PB_X[s],y0=s==='RB'?-5:-1.2,side=s==='RB'?1:x0<60?-1:1,shape=PB_RT[rt]||[[0,8]];
+    const ri=reads.indexOf(s),col=rt==='block'?'#8fa0c2':ri===0?'#ffd23f':ri>0?'#fff':'#9fb3d6',edit=P.ed[id]&&P.ed[id].rt&&P.ed[id].rt[s];
+    const d='M'+pts(x0,y0)+' '+shape.map(([dx,dy])=>'L'+pts(Math.max(2,Math.min(118,x0+dx*side*1.6)),Math.min(30,dy))).join(' ');
+    g+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${ri===0?2.4:1.6}" stroke-linejoin="round" ${rt==='block'?'':`marker-end="url(#pbA${ri===0?'g':''}${big?'b':''})"`} ${edit?'stroke-dasharray="4 2"':''}/>`;
+    g+=`<circle cx="${x0}" cy="${LOS-y0*k}" r="3" fill="${ri===0?'#ffd23f':'#e8eefb'}"/>`;
+    if(ri>=0&&rt!=='block')g+=`<text x="${x0}" y="${LOS-y0*k+(s==='RB'?9:8.5)}" font-size="6.5" font-weight="800" fill="${ri===0?'#ffd23f':'#fff'}" text-anchor="middle">${ri+1}</text>`})}
+  const mk=(n,c)=>`<marker id="${n}" viewBox="0 0 6 6" refX="4" refY="3" markerWidth="4" markerHeight="4" orient="auto"><path d="M0,0 L6,3 L0,6z" fill="${c}"/></marker>`;
+  return`<svg class="pbSvg${big?' big':''}" viewBox="0 0 120 96"><defs>${mk('pbA'+(big?'b':''),'#9fb3d6')}${mk('pbAg'+(big?'b':''),'#ffd23f')}</defs>${g}</svg>`}
+function pbCard(id,inSet,own){const p=E.PLAY[id],rar=E.playRar(id),[rl,rc]=PB_RAR[rar]||['',''];const lock=!own;
+  return`<button class="glass pbC${inSet?' on':''}${lock?' lock':''}" data-pb="${id}">${pbSVG(id)}<b>${esc(p.n)}</b><span style="color:${rc}">${rl}${PB().ed[id]?' · edited':''}${lock?(rar==='ach'?' · award':' · packs'):''}</span>${inSet?'<i>✓</i>':''}</button>`}
+let PB_TAB='short';
+function playbookModal(){const P=PB(),size=pbSize(),my=pbCurMy(),book=bookNow(my),mine=P.book.filter(id=>P.owned.includes(id)),chk=E.bookCheck(book,size),own=P.owned.length;
+  const lvTxt=size<14?`${size} slots · more with Gameday Install (Legacy)`:'14 slots · max';
+  const setChips=book.map(id=>`<span class="pill pbS${mine.includes(id)?'':' auto'}" data-pb="${id}">${esc(E.PLAY[id].n)}${mine.includes(id)?' ✕':''}</span>`).join('');
+  const fam=E.PLAYS.filter(p=>p.c===PB_TAB),ownL=fam.filter(p=>P.owned.includes(p.id)),lockL=fam.filter(p=>!P.owned.includes(p.id));
+  modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:24px">📋 PLAYBOOK</span><span class="c mu sm">${own}/${E.PLAYS.length} plays owned</span></div>
+    <div class="glass" style="padding:10px 12px;display:grid;gap:8px"><div style="display:flex;justify-content:space-between;align-items:baseline"><b class="d" style="font-size:18px">GAMEDAY SET ${book.length}/${size}</b><span class="mu sm">${lvTxt}</span></div>
+      <div class="pbSet">${setChips}</div>
+      <p class="sm" style="margin:0;color:${chk.ok?'var(--gr)':'var(--ye)'}">${chk.ok?'✓ Every call type covered':'Missing: '+chk.missing.map(c=>PB_CALL[c]).join(', ')}${!mine.length?' · auto-filled from your best fits; tap a play to pick your own':mine.length<size?` · ${size-mine.length} open slot${size-mine.length>1?'s':''} auto-fill at kickoff (dim)`:''}</p>
+      <p class="mu sm" style="margin:0">Your set is repped all week, so it plays a little sharper. Call the same play too often and the defense starts sitting on it.</p>
+      <div style="display:flex;gap:8px"><button class="btn" id="pbAuto" style="min-height:40px;font-size:15px">AUTO-FILL</button><button class="btn" id="pbClr" style="min-height:40px;font-size:15px">CLEAR MY PICKS</button></div></div>
+    <div class="pbTabs">${PB_FAM.map(([c,l])=>`<button class="opt${c===PB_TAB?' on':''}" data-tab="${c}"><b>${l}</b><span>${E.PLAYS.filter(p=>p.c===c&&P.owned.includes(p.id)).length}/${E.PLAYS.filter(p=>p.c===c).length}</span></button>`).join('')}</div>
+    <div class="pbG">${ownL.map(p=>pbCard(p.id,book.includes(p.id),1)).join('')}</div>
+    ${lockL.length?`<p class="k" style="margin:4px 0 0">LOCKED · ${lockL.length}</p><div class="pbG">${lockL.map(p=>pbCard(p.id,0,0)).join('')}</div>`:''}
+    <button class="btn" id="cmX">Close</button>`);
+  $('#cmX').onclick=closeModal;
+  $('#pbAuto').onclick=()=>{Snd.tap();P.book=E.autoBook(P.owned,size,pbTn(my),'me'+(my&&my.OL?my.OL.fk+my.OL.season:''));P.custom=false;save();playbookModal()};
+  $('#pbClr').onclick=()=>{Snd.tap();P.book=[];P.custom=false;save();playbookModal()};
+  document.querySelectorAll('#mbox [data-tab]').forEach(b=>b.onclick=()=>{Snd.tap();PB_TAB=b.dataset.tab;playbookModal()});
+  document.querySelectorAll('#mbox .pbS').forEach(b=>b.onclick=()=>{const id=b.dataset.pb;if(!mine.includes(id))return playModal(id);Snd.tap();P.book=P.book.filter(x=>x!==id);P.custom=true;save();playbookModal()});
+  document.querySelectorAll('#mbox .pbC').forEach(b=>b.onclick=()=>{Snd.tap();playModal(b.dataset.pb)})}
+function pbToggle(id){const P=PB(),size=pbSize();if(P.book.includes(id))P.book=P.book.filter(x=>x!==id);else{if(P.book.length>=size)return hkToast(`<b>SET IS FULL</b><span>Take a play out first (${size} slots)</span>`);P.book.push(id)}P.custom=true;save()}
+function playModal(id){const P=PB(),p=E.PLAY[id],own=P.owned.includes(id),rar=E.playRar(id),[rl,rc]=PB_RAR[rar],mine=P.book.includes(id),ed=P.ed[id]||{},cur=E.modPlay(id,ed)||p;
+  const how=own?'':rar==='ach'?`Unlocks with the <b>${esc((GH.ACH.find(a=>a.id===PLAY_ACH[id])||{}).name||'award')}</b> award: ${esc((GH.ACH.find(a=>a.id===PLAY_ACH[id])||{}).desc||'')}`:`Drops from packs (${rl}). Gold packs find Rare and Epic plays more often.`;
+  let rows='';if(p.r&&own){['WR1','WR2','TE','FLEX','RB'].forEach(s=>{const now=cur.r[s];if(!now)return;const alts=E.routeAlts(id,s),orig=p.r[s],pri=cur.p[0]===s,canRead=now!=='block';
+    rows+=`<div class="pbRow"><div><b>${s}</b> <span class="mu sm">${esc(now)}${now!==orig?' (was '+esc(orig)+')':''}</span></div><div class="pbAlt">${alts.length?[orig,...alts].map(r=>`<button class="pill${r===now?' on':''}" data-s="${s}" data-r="${r}">${esc(r)}</button>`).join(''):'<span class="mu sm">'+(now==='block'?'stays in to block':'fixed for this play')+'</span>'}${canRead?`<button class="pill pri${pri?' on':''}" data-pr="${s}">${pri?'★ 1st read':'☆ make 1st read'}</button>`:''}</div></div>`})}
+  modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">${esc(p.n)}</span><span class="c sm" style="color:${rc}">${rl} · ${esc(PB_CALL[p.c])} · ${esc(p.f)}</span></div>
+    ${pbSVG(id,1)}
+    ${own?(p.r?`<p class="mu sm" style="margin:0">Numbers are the QB's read order; gold is the 1st read. Dashed routes are your edits.</p>`:`<p class="mu sm" style="margin:0">Run to the ${esc(p.hole||'')} gap. Runs have no routes to edit.</p>`):`<p class="sm" style="margin:0">🔒 ${how}</p>`}
+    ${rows?`<div class="glass" style="padding:8px 10px;display:grid;gap:8px">${rows}</div>`:''}
+    ${own?`<button class="btn${mine?'':' pri'}" id="pbTog">${mine?'TAKE OUT OF GAMEDAY SET':'ADD TO GAMEDAY SET'}</button>${P.ed[id]?'<button class="btn" id="pbReset" style="min-height:40px;font-size:15px">RESET ROUTES</button>':''}`:''}
+    <button class="btn" id="cmX">Back</button>`);
+  $('#cmX').onclick=()=>{Snd.tap();playbookModal()};
+  if($('#pbTog'))$('#pbTog').onclick=()=>{Snd.tap();pbToggle(id);playModal(id)};
+  if($('#pbReset'))$('#pbReset').onclick=()=>{Snd.tap();delete P.ed[id];save();playModal(id)};
+  document.querySelectorAll('#mbox [data-r]').forEach(b=>b.onclick=()=>{Snd.tap();const e=P.ed[id]||(P.ed[id]={});e.rt=e.rt||{};const s=b.dataset.s,r=b.dataset.r;if(r===p.r[s])delete e.rt[s];else e.rt[s]=r;if(!Object.keys(e.rt).length)delete e.rt;if(!e.rt&&!e.pr)delete P.ed[id];save();playModal(id)});
+  document.querySelectorAll('#mbox [data-pr]').forEach(b=>b.onclick=()=>{Snd.tap();const e=P.ed[id]||(P.ed[id]={}),s=b.dataset.pr;if(e.pr===s||(!e.pr&&p.p[0]===s))delete e.pr;else e.pr=s;if(!e.rt&&!e.pr)delete P.ed[id];save();playModal(id)})}
 function hkStats(){const c=CNT(),h=HK(),col=SAVE.col||{},pl=Object.values(SAVE.pl||{}),cc=Object.values(h.cc);let legends=0;Object.values(col).forEach(x=>{if(x.v&&x.v.legend)legends++});
   const fxU=new Set();let fxMax=0;cc.forEach(c=>Object.entries(c.lv||{}).forEach(([k,l])=>{if(l>0)fxU.add(k);fxMax=Math.max(fxMax,l)}));
-  return Object.assign({},c,{wins:(SAVE.career||{}).wins||0,cards:Object.keys(col).length,legends,mastTop:pl.reduce((m,p)=>Math.max(m,p.mt||0),0),fxOwned:fxU.size,fxMax,dcOwned:h.dc.length,
+  return Object.assign({},c,{wins:(SAVE.career||{}).wins||0,cards:Object.keys(col).length,legends,mastTop:pl.reduce((m,p)=>Math.max(m,p.mt||0),0),fxOwned:fxU.size,fxMax,dcOwned:h.dc.length,playsOwned:PB().owned.length,
     lgBest:h.lg.best||0,prestige:LGP().prestige||0,mvp:(SAVE.awLog||[]).filter(x=>x.a==='mvp').length})}
-function hkAch(){const h=HK(),got=GH.checkAch(hkStats(),h.ach);got.forEach(id=>{const a=GH.ACH.find(x=>x.id===id);h.ach[id]=Date.now();hkToast(`<b>🏆 ${esc(a.name)}</b><span>${esc(a.desc)} · +${a.xp} XP</span>`);hkXP(a.xp)});if(got.length)save();return got}
+function hkAch(){const h=HK(),got=GH.checkAch(hkStats(),h.ach);got.forEach(id=>{const a=GH.ACH.find(x=>x.id===id);h.ach[id]=Date.now();hkToast(`<b>🏆 ${esc(a.name)}</b><span>${esc(a.desc)} · +${a.xp} XP</span>`);hkXP(a.xp);if(ACH_PLAY[id])grantPlay(ACH_PLAY[id],'award: '+a.name)});if(got.length)save();return got}
 function hkEvt(){const ev=GH.eventOf(new Date()),h=HK();if(h.evt.wk!==ev.wk)h.evt={wk:ev.wk,runs:0,best:null,poClaim:0,tClaim:0};return ev}
 function hkRoll(){const h=HK(),L=h.lg,res=GH.leagueRoll(L,new Date());if(!res)return;
   LGP().points+=res.lp;h.packs.std+=res.packs.std||0;h.packs.gold+=res.packs.gold||0;hkInc('lgWeeks');if(res.move>0)hkInc('lgPromos');if(res.first)hkInc('lgFirsts');L.news=res;save();hkAch()}
@@ -2760,12 +2839,13 @@ function leagueModal(){hkRoll();const L=HK().lg,T=GH.table(L,new Date()),ev=GH.e
    <div class="tierL">${GH.TIERS.map((t,i)=>`<span class="${i===L.tier?'on':''}">${t}</span>`).join('')}</div>
    <p class="mu sm" style="margin:0">Finish 1st-3rd: a gold pack · 4th-6th: a pack · LP for every place, more in higher tiers.</p><button class="btn ghost" id="lgX">Close</button>`);
   $('#lgX').onclick=()=>{L.news=null;save();closeModal();if($('#home').classList.contains('on'))home()}}
-function packItem(it){if(it.t==='gear')return['🪖',gearName(it.id),'premium helmet gear · team kit + Look'];if(it.t==='lp')return['💰',`+${it.v} LP`,it.dupe?'duplicate converted':'Legacy Points'];if(it.t==='scout')return['🔍','Scout token',it.cap?'bank full: +5 LP':'for the draft'];
+function packItem(it){if(it.t==='play'){const[rl]=PB_RAR[it.rar]||['Play'];return['📋',E.PLAY[it.id].n,rl+' play · in your Playbook']}if(it.t==='gear')return['🪖',gearName(it.id),'premium helmet gear · team kit + Look'];if(it.t==='lp')return['💰',`+${it.v} LP`,it.dupe?'duplicate converted':'Legacy Points'];if(it.t==='scout')return['🔍','Scout token',it.cap?'bank full: +5 LP':'for the draft'];
   if(it.t==='shard')return['✨',`${fxName(it.id)} shard${it.v>1?' ×'+it.v:''}`,'card effect'];if(it.t==='frame')return['🖼️',`${frName(it.id)} frame`,'card frame'];
   if(it.t==='cel')return['🎉',CEL[it.id].n,'TD celebration · equip in Card style'];if(it.t==='dc')return['🛡️',E.CARDS[it.id].label,'new play skin (collectible)'];return['⚡','Momentum boost','next run: momentum builds 15% faster']}
 function openPackNow(kind){const h=HK();if(!(h.packs[kind]>0))return;h.packs[kind]--;const R=gridRng((Date.now()^Math.floor(Math.random()*1e9))>>>0),items=GH.openPack(R,kind,{frames:h.frames,dc:h.dc,cels:h.cels||(h.cels=[]),gear:h.gear||(h.gear=[])},E.CARD_VAR);
   items.forEach(it=>{if(it.t==='lp')LGP().points+=it.v;else if(it.t==='scout'){if((LGP().scout||0)>=scoutCap()){it.cap=1;LGP().points+=5}else LGP().scout=(LGP().scout||0)+1}
     else if(it.t==='shard')h.fx[it.id]=(h.fx[it.id]||0)+it.v;else if(it.t==='frame')h.frames.push(it.id);else if(it.t==='cel')h.cels.push(it.id);else if(it.t==='dc')h.dc.push(it.id);else if(it.t==='gear')(h.gear||(h.gear=[])).push(it.id);else if(it.t==='xcard')h.xcard++});
+  for(let i=0;i<(kind==='gold'?2:1);i++){const x=E.rollPlay(R,PB().owned,kind);if(x){PB().owned.push(x.id);items.push({t:'play',id:x.id,rar:x.rar});if(x.rar==='epic')hkInc('epicPull')}else{LGP().points+=8;items.push({t:'lp',v:8,dupe:'play'})}}
   hkInc('packs');save();Snd.fanfare();packsModal(items,kind);hkAch()}
 function packsModal(items,kind){const h=HK(),own=GH.FX.map(f=>`<span class="pill">✨ ${f.name} ${h.fx[f.id]||0}</span>`).join('');
   modal(`<p class="h" style="font-size:28px">🎁 PACKS</p>${items?`<p class="k">${kind==='gold'?'GOLD PACK':'STANDARD PACK'}</p><div class="pkG">${items.map((it,i)=>{const[ic,t,s]=packItem(it);return`<div class="glass pkI ${kind}" style="animation-delay:${i*220}ms"><span class="hkIc">${ic}</span><b>${esc(t)}</b><span class="mu sm">${esc(s)}</span></div>`}).join('')}</div>`:''}
