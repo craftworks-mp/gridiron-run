@@ -1723,7 +1723,7 @@ const PZM={speed:'SPEED RUSH',rip:'RIP MOVE',swim:'SWIM MOVE',bull:'BULL RUSH'};
 const PICK_R={short:['slant','out','curl','drag'],pa:['dig','post','corner'],deep:['go','post','corner','seam']};
 // man coverage on every route runner (motion realism part 1): the cushion is the engine's separation for him, so covered looks covered and open looks open
 const MAN={WR1:['CB0'],WR2:['CB1'],TE:['LB2','LB1','S0','LB0'],FLEX:['S0','LB2','S1','LB0'],RB:['LB0','LB1','LB2']};
-function trailCB(tr,F,sp,blk){Object.keys(MAN).forEach(w=>{if(!tr[w]||(blk&&blk.includes(w)))return;const wx=tr[w](1.5)[0],c=MAN[w].filter(d=>F[d]&&!tr[d]).sort((a,b)=>Math.abs(F[a][0]-wx)-Math.abs(F[b][0]-wx))[0];if(!c)return;const s0=F[c],q=Math.max(.7,Math.min(5,(sp&&sp[w]!=null?sp[w]:1.1))),deep=c[0]!=='L',re=tr[w](3)[1]+q*.8;tr[c]=t=>{const p=tr[w](t+.12),u=ease(Math.min(1,t/.6)),tx=p[0]+(p[0]<C?1:-1)*q*.6,ty=Math.max(p[1]+q*.8,Math.min(re,s0[1]+Math.min(deep?3:1.2,t*(deep?2.5:1.2))));return[s0[0]+(tx-s0[0])*u,Math.min(109.2,ty)]}})}
+function trailCB(tr,F,sp,blk){Object.keys(MAN).forEach(w=>{if(!tr[w]||(blk&&blk.includes(w)))return;const wx=tr[w](1.5)[0],c=MAN[w].filter(d=>F[d]&&!tr[d]).sort((a,b)=>Math.abs(F[a][0]-wx)-Math.abs(F[b][0]-wx))[0];if(!c)return;const s0=F[c],q=Math.max(.7,Math.min(5,(sp&&sp[w]!=null?sp[w]:1.1))),deep=c[0]!=='L',re=tr[w](3)[1]+q*.8;tr[c]=t=>{const p=tr[w](t+.12),u=ease(Math.min(1,t/.6)),tx=p[0]+(p[0]<C?1:-1)*q*.6,ty=Math.max(p[1]+q*.8,Math.min(re,s0[1]+Math.min(deep?3:1.2,t*(deep?2.5:1.2))));return[s0[0]+(tx-s0[0])*u,Math.min(109.2,s0[1]+(ty-s0[1])*u)]}})}
 // route concepts (Drill v2 follow-up): every receiver runs his part of one real play call, no two on a side run the same route
 const CONC={short:[['MESH',{WR1:'slant',WR2:'curl',TE:'drag',FLEX:'dig'}],['STICK',{WR1:'go',WR2:'out',TE:'curl',FLEX:'flat'}],['CURL-FLAT',{WR1:'curl',WR2:'curl',TE:'seam',FLEX:'flat'}],['SLANT-FLAT',{WR1:'slant',WR2:'slant',TE:'out',FLEX:'flat'}]],
   deep:[['FOUR VERTS',{WR1:'go',WR2:'go',TE:'seam',FLEX:'seam'}],['FLOOD',{WR1:'go',WR2:'corner',TE:'out',FLEX:'flat'}],['POST-DIG',{WR1:'post',WR2:'dig',TE:'curl',FLEX:'wheel'}]],
@@ -1779,7 +1779,7 @@ function buildAnim(ev){
     const rbQ=[[0,...F.RB],...runPts(rbP,vOf('RB',off,D),4.5,true)];rbT=Math.min(14,rbQ[rbQ.length-1][0]);dur=rbT+.35;
     olIds.forEach(id=>{const[x,y]=F[id];const push=(x<gx?-1:1)*(Math.abs(x-gx)<2.2?lane/2:.2);tr[id]=path([[0,x,y],[.6,x+push,y+1.4],[dur,x+push,y+1.8]])});
     // D-line engaged with their blocker, then sheds late toward the ball
-    dlIds.forEach((id,i)=>{const o=tr[pair[id]];const eng=t=>{const p=o(t),u=Math.min(1,t/.3);return[p[0]+Math.sin(t*8.3+i*1.7)*.16*u,p[1]+.85+Math.sin(t*6.1+i*2.9)*.09*u]};const shed=.95+i*.12+(lane<.6?-.3:.25)+(hN(ev,20+i)-.5)*.5;tr[id]=t=>{if(t<=shed)return eng(t);const b=eng(shed),c=tr.RB(t),u=Math.min(1,(t-shed)/Math.max(.35,rbT-shed+.2))*.85;return[b[0]+(c[0]-b[0])*u,b[1]+(c[1]+1-b[1])*u]}});
+    dlIds.forEach((id,i)=>{const o=tr[pair[id]];const s0=F[id],eng=t=>{const p=o(t),u=Math.min(1,t/.3),e=ease(Math.min(1,t/.35)),q=[p[0]+Math.sin(t*8.3+i*1.7)*.16*u,p[1]+.85+Math.sin(t*6.1+i*2.9)*.09*u];return[s0[0]+(q[0]-s0[0])*e,s0[1]+(q[1]-s0[1])*e]};const shed=.95+i*.12+(lane<.6?-.3:.25)+(hN(ev,20+i)-.5)*.5;tr[id]=t=>{if(t<=shed)return eng(t);const b=eng(shed),c=tr.RB(t),u=Math.min(1,(t-shed)/Math.max(.35,rbT-shed+.2))*.85;return[b[0]+(c[0]-b[0])*u,b[1]+(c[1]+1-b[1])*u]}});
     if(lane>1.2)dlIds.forEach((id,i)=>{if(hN(ev,25+i)<.32){const f0=tr[id],ft=.55+hN(ev,27+i)*.35;tr[id]=t=>f0(Math.min(t,ft));M.falls[id]=ft}});
     tr.QB=path(uc?[[0,...F.QB],[.3,C-side*.4,L-2.6],[.8,C-side*1.6,L-4.2]]:[[0,...F.QB],[.35,C+side*.7,L-4.2],[.8,C-side*1.5,L-5.5]]);
     tr.RB=path(rbQ);
@@ -1809,7 +1809,7 @@ function buildAnim(ev){
     // kick-slide sets: tackles kick out and back, guards and the center sit down; once the pocket's time is up the whole front is driven back into the QB
     const SET={OL0:[-1.5,-2.1],OL1:[-.4,-1.5],OL2:[0,-1.3],OL3:[.4,-1.5],OL4:[1.5,-2.1]},ks=id=>t=>{const[x,y]=F[id],u=ease(Math.min(1,t/.62)),s0=SET[id],sq=Math.min(1.6,Math.max(0,t-pk)*(press?.55:.25));return[x+s0[0]*u,y+s0[1]*u-sq]};
     // engaged pairs: hands on, push-pull hand fighting
-    const fight=(id,i)=>t=>{const b=ks(pair[id])(t),u=Math.min(1,t/.35);return[b[0]+Math.sin(t*8.3+i*1.7)*.18*u,b[1]+(.95+Math.sin(t*6.1+i*2.9)*.1)*u]},tB=Math.max(.45,pk-.75),qbE=[C,drop+.9];
+    const fight=(id,i)=>t=>{const b=ks(pair[id])(t),u=Math.min(1,t/.35),e=ease(u),s0=F[id],q=[b[0]+Math.sin(t*8.3+i*1.7)*.18*u,b[1]+.95+Math.sin(t*6.1+i*2.9)*.1*u];return[s0[0]+(q[0]-s0[0])*e,s0[1]+(q[1]-s0[1])*e]},tB=Math.max(.45,pk-.75),qbE=[C,drop+.9];
     dlIds.forEach((id,i)=>{const f0=fight(id,i);if(id!==win){tr[id]=f0;return}
       const ob=ks(winO)(tB),sd=Math.sign(F[id][0]-C)||1,a=f0(tB);
       tr[id]=t=>{if(t<=tB)return f0(t);const u=Math.min(1,(t-tB)/Math.max(.3,pk-tB)),e=u*u*(3-2*u);
@@ -1829,7 +1829,7 @@ function buildAnim(ev){
       // escape: step up, slide away from the rush and run; everyone covered: he climbs the pocket and takes off up the middle
       const sx=fxc(C+es*(cov?2.5:9)),climb=[C+es*(cov?.6:1.6),drop+(cov?2.2:1.6)],qS=run?runPts([[tGo,C,drop],[tGo+.3,...climb],[tGo+.8,fxc(climb[0]+es*(cov?.8:3)),Math.min(end,L+.8)],[tGo+1.1,sx,end]],vOf('QB',off,D),0,true):null,tEnd=run?Math.min(tGo+12,qS[qS.length-1][0]):pk+.45;dur=tEnd+.45;pktT=run?tGo+.3:pk+.2;
       const dT=Math.min(uc?1.1:.6,Math.max(.3,pk-.1)),stepUp=pz&&pz.side?[C,drop+.9]:[C,drop];tr.QB=path(run?[[0,...F.QB],[dT,C,drop],...qS]:[[0,...F.QB],[dT,C,drop],[Math.max(dT+.05,pk-.35),...stepUp],[pk,...stepUp],[tEnd,C,end]]);
-      const sacker=win||blitzers[0]||'DL2';M.sk=run?null:sacker;if(!run){const f0=tr[sacker]||(()=>F[sacker]);tr[sacker]=t=>{if(t<pk)return f0(t);const q=tr.QB(t);return[q[0]-es*.4,q[1]+.7]}}
+      const sacker=win||blitzers[0]||'DL2';M.sk=run?null:sacker;if(!run){const f0=tr[sacker]||(()=>F[sacker]),a0=f0(pk),q0=tr.QB(pk),o0=[a0[0]-q0[0],a0[1]-q0[1]];tr[sacker]=t=>{if(t<pk)return f0(t);const q=tr.QB(t);return[q[0]+o0[0],q[1]+o0[1]]}}
       if(run&&win){const f0=tr[win];tr[win]=t=>{if(t<pk-.05)return f0(t);const a=f0(pk-.05),u=Math.min(1,(t-pk+.05)/.5);return[a[0]+(C-es*.6-a[0])*u*.6,a[1]+(drop+.4-a[1])*u*.6]};M.falls[win]=pk+.35;ov.push(t=>t>pk-.1&&t<pk+.8?{k:'tag',p:tr.QB(t),t:'SLIPS THE SACK',c:'#ffd23f'}:null)}
       converge(tr,F,['LB0','LB1','LB2','CB0','CB1','S0','S1'],run?tGo:pk,tEnd,t=>tr.QB(t),.9);
       // the called play's routes; on a scramble they break into the scramble drill
@@ -1981,15 +1981,15 @@ function buildAnim(ev){
     // the tackler: whoever the governor left closest to the carrier closes the last gap with a lunge over the final half second
     const cid=M.tackle&&M.res!=='int'?(M.type==='run'?M.carrier:M.res==='complete'?M.tg:M.res==='scramble'?'QB':null):null;
     if(cid&&tr[cid]){const te=dur-.35,cp0=tr[cid](te);let best=null,bd=1e9;DEF.forEach(id=>{if(!tr[id]||keep.has(id)||M.falls[id]!=null)return;const q=tr[id](te),d=Math.hypot(q[0]-cp0[0],q[1]-cp0[1]);if(d<bd){bd=d;best=id}});
-      if(best&&bd>.9&&bd<5){const g=tr[best],t0=te-Math.max(.5,bd/2);tr[best]=t=>{const q=g(t);if(t<=t0)return q;const u=Math.min(1,(t-t0)/(te-t0)),k=u*u*(3-2*u),c=tr[cid](Math.min(t,te)),dx=q[0]-c[0],dy=q[1]-c[1],dd=Math.hypot(dx,dy)||1;return[q[0]+(c[0]+dx/dd*.8-q[0])*k,q[1]+(c[1]+dy/dd*.8-q[1])*k]};M.tkl=best}}}
+      if(best&&bd>.9&&bd<5){const g=tr[best],t0=Math.max(.25,te-Math.max(.5,bd/2));tr[best]=t=>{const q=g(t);if(t<=t0)return q;const u=Math.min(1,(t-t0)/(te-t0)),k=u*u*(3-2*u),c=tr[cid](Math.min(t,te)),dx=q[0]-c[0],dy=q[1]-c[1],dd=Math.hypot(dx,dy)||1;return[q[0]+(c[0]+dx/dd*.8-q[0])*k,q[1]+(c[1]+dy/dd*.8-q[1])*k]};M.tkl=best}}}
   rxL.forEach(x=>{if(tr[x.id]&&tr[x.c])tr[x.id]=rxPath(tr[x.id],tr[x.c],x.t,x.k,x.sd,.6)});
   if(!metric)metric=()=>null;
   // pre-snap: players shift from the huddle spot into the formation, then the ball is snapped
   const idle=V.pose||form(L),inner=id=>tr[id]||(()=>F[id]);
-  const rm=M.rm||{},rid=id=>rm[id]||id,FS=id=>F[rid(id)],preEnd={};
+  const rm=M.rm||{},rid=id=>rm[id]||id,FS=id=>F[rid(id)],preEnd={},snap0=M.snap0={};
   const pos0=(id,t)=>{const r=rid(id);if(t<PRE){const a=idle[id]||FS(id),b=FS(id),u=ease(t/PRE);return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]}
     if(t<PRE+TP){const f=pre&&pre[id];if(f)return f(t-PRE);const s0=FS(id),m=inner(r)(0);return[s0[0]+(m[0]-s0[0])*.0,s0[1]+(id[0]==='O'||id[0]==='D'?Math.min(.5,(t-PRE)*.6)*(id[0]==='O'?1:-1):0)]}
-    const m=inner(r)(t-PRE-TP);if(!TP)return m;const e0=preEnd[id]||(preEnd[id]=pos0(id,PRE+TP-.001)),u=Math.min(1,(t-PRE-TP)/.35);return[e0[0]+(m[0]-e0[0])*ease(u),e0[1]+(m[1]-e0[1])*ease(u)]};
+    const m=inner(r)(t-PRE-TP);if(!TP){const u=(t-PRE)/.3;if(u<1){const f=FS(id),z=snap0[id]||(snap0[id]=inner(r)(0)),k=1-ease(Math.max(0,u));return[m[0]+(f[0]-z[0])*k,m[1]+(f[1]-z[1])*k]}return m}const e0=preEnd[id]||(preEnd[id]=pos0(id,PRE+TP-.001)),u=Math.min(1,(t-PRE-TP)/.35);return[e0[0]+(m[0]-e0[0])*ease(u),e0[1]+(m[1]-e0[1])*ease(u)]};
   const pos=pos0,S0=PRE+TP,sh2=f=>t=>t<S0?null:f(t-S0);
   M.dur=dur+S0;for(const k in M.falls)M.falls[k]+=S0;M.mv=mvL.map(m=>Object.assign({},m,{t0:m.t0+S0,t1:m.t1+S0}));M.rx=rxL.map(x=>({id:x.id,t:x.t+S0}));if(M.thr!=null){M.thr+=S0;M.arr+=S0}if(M.lat!=null)M.lat+=S0;if(M.loose!=null)M.loose+=S0;if(M.eyes)M.eyes=M.eyes.map(e=>[e[0]+S0,e[1]+S0,e[2]]);if(M.bat)M.bat.t+=S0;M.pre=S0;M.tp=TP;M.trick=tk;M.glow=glow;
   // Build E1 X-Factor call-outs: Snake Pit false start, Tells hot read
