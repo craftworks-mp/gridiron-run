@@ -33,15 +33,159 @@
     const P = DATA.players.map((p, i) => { const o = { name: p[0], pos: p[1], season: p[2], fk: p[3], ovr: cmp(p[4]) }; const ph = PH[i]; if (ph) { o.num = ph[0]; o.ht = ph[1]; o.wt = ph[2]; } DATA.attrs[p[1]].forEach((k, i) => o[k] = cmp(p[5 + i])); return o; });
     const byTeamSeason = {}; P.forEach(p => (byTeamSeason[p.fk + p.season] = byTeamSeason[p.fk + p.season] || []).push(p));
     const allTS = []; Object.keys(DATA.teams).forEach(fk => Object.keys(DATA.teams[fk].seasons).forEach(s => allTS.push(teamSeason(fk, s))));
+    // ---------- realism pass (12/11): real lines, play library, snap timeline ----------
+    // lines.json (tools/build_lines.py): five real starting OL + four front DL per franchise-season, plus offensive tendencies
+    let LINES = DATA.lines || null;
+    if (!LINES && typeof require === 'function') { try { LINES = require('./lines.json').t; } catch (e) { LINES = null; } }
+    const lineOf = (fk, s) => (LINES && fk && LINES[fk] && LINES[fk][s]) || null;
+    const OL5 = (fk, s) => { const l = lineOf(fk, s); return l ? l.ol.map(o => ({ name: o[0], spot: o[1], num: o[2], ht: o[3], wt: o[4], pb: cmp(o[5]), rb: cmp(o[6]), starts: o[7] })) : null; };
+    const DL4 = (fk, s) => { const l = lineOf(fk, s); return l ? l.dl.map(d => ({ name: d[0], pos: d[1], num: d[2], ht: d[3], wt: d[4], rush: cmp(d[5]), run: cmp(d[6]), sacks: d[7] })) : null; };
+    const TN = (fk, s) => { const l = lineOf(fk, s); return l && l.tn && l.tn.length ? l.tn : null; };
+    const OLS = ['LT', 'LG', 'C', 'RG', 'RT'];
+    // routes: depth (yd) and break time (s from the snap); 'block' stays in to protect
+    const RT = { flat: [2, 1.2], swing: [1, 1.1], screen: [-1, 1.2], bubble: [0, 0.8], slant: [5, 1.3], hitch: [5, 1.4], stick: [6, 1.6], drag: [4, 1.6], whip: [6, 2.0], angle: [6, 1.9], out: [7, 1.9], sit: [8, 1.9], curl: [11, 2.2], dig: [13, 2.5], comeback: [14, 2.7], cross: [16, 2.8], seam: [22, 2.9], post: [20, 3.0], corner: [20, 3.1], wheel: [18, 3.1], fade: [25, 3.2], go: [30, 3.3], block: [0, 0] };
+    const LATE = { cross: 1, drag: 1, dig: 1, whip: 1, angle: 1, sit: 1 }; // routes that can uncover late (QB re-checks them)
+    // play library: f formation, r routes by slot [WR1, WR2, TE, FLEX, RB], p designed progression, t tags (scheme weights)
+    // pass tags: q quick game, m middle of the field, v vertical, s spread/shotgun, u under center, x screen
+    const PP = (id, n, c, f, r, p, t) => ({ id, n, c, f, r: { WR1: r[0], WR2: r[1], TE: r[2], FLEX: r[3], RB: r[4] }, p, t });
+    // run tags: i inside, o outside, e edge, g gap (pull), z zone, s shotgun, u under center, h short yardage
+    const RP = (id, n, c, f, hole, t) => ({ id, n, c, f, hole, t });
+    const PLAYS = [
+      // quick game / West Coast (short)
+      PP('slant_flat', 'Slant-Flat', 'short', 'gun', ['slant', 'slant', 'flat', 'flat', 'block'], ['WR1', 'TE', 'FLEX'], 'qs'),
+      PP('stick', 'Stick', 'short', 'trips', ['go', 'stick', 'flat', 'stick', 'swing'], ['FLEX', 'TE', 'RB'], 'qs'),
+      PP('quick_out', 'Quick Out', 'short', 'gun', ['out', 'out', 'sit', 'out', 'block'], ['WR2', 'WR1', 'TE'], 'qs'),
+      PP('hitch_seam', 'Hitch-Seam', 'short', 'gun', ['hitch', 'hitch', 'seam', 'hitch', 'flat'], ['WR1', 'WR2', 'RB'], 'qs'),
+      PP('mesh', 'Mesh', 'short', 'gun', ['corner', 'drag', 'drag', 'sit', 'flat'], ['WR2', 'TE', 'FLEX', 'RB'], 'qms'),
+      PP('shallow', 'Shallow Cross', 'short', 'single', ['dig', 'drag', 'sit', 'go', 'flat'], ['WR2', 'WR1', 'TE'], 'qmu'),
+      PP('drive', 'Drive', 'short', 'gun', ['dig', 'drag', 'flat', 'go', 'block'], ['WR2', 'WR1', 'TE'], 'qms'),
+      PP('snag', 'Snag', 'short', 'trips', ['go', 'sit', 'corner', 'flat', 'block'], ['WR2', 'FLEX', 'TE'], 'qs'),
+      PP('spacing', 'Spacing', 'short', 'empty', ['hitch', 'sit', 'hitch', 'flat', 'out'], ['WR2', 'TE', 'RB'], 'qs'),
+      PP('curl_flat', 'Curl-Flat', 'short', 'single', ['curl', 'curl', 'flat', 'flat', 'block'], ['WR1', 'TE', 'WR2'], 'qu'),
+      PP('dbl_slant', 'Double Slants', 'short', 'gun', ['slant', 'slant', 'block', 'slant', 'flat'], ['WR1', 'FLEX', 'WR2'], 'qms'),
+      PP('y_option', 'Y-Option', 'short', 'gun', ['go', 'go', 'sit', 'out', 'flat'], ['TE', 'FLEX', 'RB'], 'qms'),
+      PP('texas', 'Texas', 'short', 'single', ['go', 'curl', 'seam', 'out', 'angle'], ['RB', 'WR2', 'TE'], 'qmu'),
+      PP('hank', 'Hank', 'short', 'gun', ['curl', 'curl', 'curl', 'curl', 'flat'], ['WR1', 'WR2', 'FLEX'], 'qs'),
+      PP('levels_q', 'Levels', 'short', 'trips', ['go', 'dig', 'drag', 'sit', 'block'], ['TE', 'WR2', 'FLEX'], 'qms'),
+      PP('flat_wheel', 'Flat-Wheel', 'short', 'gun', ['go', 'slant', 'flat', 'out', 'wheel'], ['FLEX', 'WR2', 'TE'], 'qs'),
+      PP('bubble', 'Bubble Screen', 'short', 'trips', ['go', 'block', 'block', 'bubble', 'block'], ['FLEX'], 'qxs'),
+      PP('rb_screen', 'RB Screen', 'short', 'gun', ['go', 'go', 'drag', 'go', 'screen'], ['RB'], 'xs'),
+      PP('tunnel', 'Tunnel Screen', 'short', 'trips', ['screen', 'go', 'block', 'block', 'block'], ['WR1'], 'xs'),
+      PP('te_screen', 'TE Screen', 'short', 'single', ['go', 'go', 'screen', 'go', 'block'], ['TE'], 'xu'),
+      PP('swing_curl', 'Swing-Curl', 'short', 'iform', ['curl', 'out', 'flat', 'curl', 'swing'], ['WR1', 'RB', 'TE'], 'qu'),
+      PP('choice', 'Choice', 'short', 'empty', ['go', 'slant', 'sit', 'whip', 'out'], ['FLEX', 'TE', 'WR2'], 'qms'),
+      PP('rail', 'Rail', 'short', 'gun', ['curl', 'dig', 'drag', 'go', 'wheel'], ['WR2', 'TE', 'RB'], 'qs'),
+      PP('stick_nod', 'Stick-Draw', 'short', 'single', ['hitch', 'hitch', 'stick', 'flat', 'block'], ['TE', 'WR1', 'FLEX'], 'qu'),
+      // play-action / boot (pa)
+      PP('pa_flood', 'Boot Flood', 'pa', 'single', ['go', 'cross', 'out', 'corner', 'flat'], ['TE', 'WR2', 'RB'], 'pmu'),
+      PP('pa_dig', 'PA Dig', 'pa', 'iform', ['dig', 'post', 'drag', 'go', 'block'], ['WR1', 'TE', 'WR2'], 'pmu'),
+      PP('pa_yankee', 'Yankee', 'pa', 'iform', ['post', 'cross', 'block', 'go', 'block'], ['WR2', 'WR1'], 'pvu'),
+      PP('pa_cross', 'PA Crossers', 'pa', 'single', ['cross', 'cross', 'flat', 'go', 'block'], ['WR1', 'WR2', 'TE'], 'pmu'),
+      PP('pa_leak', 'TE Leak', 'pa', 'single', ['post', 'dig', 'cross', 'go', 'flat'], ['TE', 'WR2', 'RB'], 'pu'),
+      PP('pa_sail', 'PA Sail', 'pa', 'single', ['go', 'out', 'corner', 'curl', 'flat'], ['TE', 'WR2', 'RB'], 'pu'),
+      PP('pa_shot', 'PA Shot Post', 'pa', 'iform', ['post', 'go', 'block', 'dig', 'block'], ['WR1', 'FLEX'], 'pvu'),
+      PP('boot_drag', 'Bootleg Drag', 'pa', 'single', ['comeback', 'drag', 'corner', 'go', 'flat'], ['WR2', 'TE', 'RB'], 'pmu'),
+      PP('naked', 'Naked Boot', 'pa', 'iform', ['go', 'cross', 'flat', 'dig', 'block'], ['TE', 'WR2', 'FLEX'], 'pu'),
+      PP('pa_seam', 'PA Seam', 'pa', 'single', ['curl', 'curl', 'seam', 'seam', 'flat'], ['TE', 'FLEX', 'WR1'], 'pvu'),
+      PP('pa_comeback', 'PA Comeback', 'pa', 'iform', ['comeback', 'comeback', 'drag', 'go', 'block'], ['WR1', 'WR2', 'TE'], 'pu'),
+      PP('pa_over', 'Deep Over', 'pa', 'single', ['go', 'cross', 'dig', 'curl', 'block'], ['WR2', 'TE', 'FLEX'], 'pmu'),
+      PP('pa_corner', 'PA Corner', 'pa', 'single', ['corner', 'post', 'flat', 'dig', 'block'], ['WR1', 'FLEX', 'TE'], 'pu'),
+      PP('pa_wheel', 'PA Wheel', 'pa', 'iform', ['post', 'dig', 'drag', 'go', 'wheel'], ['RB', 'WR2', 'WR1'], 'pu'),
+      PP('rpo_glance', 'RPO Glance', 'pa', 'gun', ['post', 'bubble', 'block', 'slant', 'block'], ['WR1', 'FLEX'], 'pms'),
+      PP('rpo_stick', 'RPO Stick', 'pa', 'trips', ['hitch', 'stick', 'block', 'bubble', 'block'], ['WR2', 'FLEX', 'WR1'], 'ps'),
+      PP('pa_gun_dig', 'Gun PA Dig', 'pa', 'gun', ['dig', 'go', 'seam', 'drag', 'block'], ['WR1', 'TE', 'FLEX'], 'pms'),
+      // vertical / Air Coryell / spread shots (deep)
+      PP('four_verts', 'Four Verticals', 'deep', 'gun', ['go', 'go', 'seam', 'seam', 'flat'], ['TE', 'FLEX', 'WR1', 'RB'], 'vs'),
+      PP('dagger', 'Dagger', 'deep', 'trips', ['dig', 'go', 'seam', 'go', 'block'], ['TE', 'WR1', 'WR2'], 'vms'),
+      PP('mills', 'Mills', 'deep', 'single', ['post', 'dig', 'curl', 'go', 'block'], ['WR1', 'WR2', 'TE'], 'vmu'),
+      PP('smash', 'Smash', 'deep', 'gun', ['hitch', 'corner', 'corner', 'hitch', 'flat'], ['WR2', 'TE', 'WR1'], 'vs'),
+      PP('sail', 'Sail', 'deep', 'single', ['go', 'out', 'corner', 'curl', 'flat'], ['TE', 'WR2', 'WR1'], 'vu'),
+      PP('y_cross', 'Y-Cross', 'deep', 'gun', ['go', 'curl', 'cross', 'post', 'flat'], ['TE', 'FLEX', 'RB'], 'vms'),
+      PP('post_wheel', 'Post-Wheel', 'deep', 'trips', ['go', 'post', 'drag', 'wheel', 'block'], ['WR2', 'FLEX', 'TE'], 'vs'),
+      PP('go_go', 'Go-Go', 'deep', 'single', ['go', 'go', 'block', 'curl', 'block'], ['WR1', 'WR2', 'FLEX'], 'vu'),
+      PP('sluggo', 'Sluggo', 'deep', 'gun', ['go', 'slant', 'seam', 'out', 'block'], ['WR1', 'TE', 'WR2'], 'vs'),
+      PP('scissors', 'Scissors', 'deep', 'single', ['post', 'corner', 'flat', 'dig', 'block'], ['WR1', 'WR2', 'FLEX'], 'vu'),
+      PP('hi_lo', 'Hi-Lo Cross', 'deep', 'gun', ['cross', 'drag', 'seam', 'go', 'flat'], ['WR1', 'WR2', 'TE'], 'vms'),
+      PP('seattle', 'Seattle', 'deep', 'empty', ['go', 'go', 'seam', 'out', 'seam'], ['FLEX', 'TE', 'WR1'], 'vs'),
+      PP('dig_post', 'Dig-Post', 'deep', 'gun', ['dig', 'post', 'drag', 'go', 'flat'], ['WR2', 'WR1', 'TE'], 'vms'),
+      PP('comeback_go', 'Comeback-Go', 'deep', 'single', ['comeback', 'go', 'seam', 'curl', 'block'], ['WR2', 'TE', 'WR1'], 'vu'),
+      PP('fade_seam', 'Fade-Seam', 'deep', 'trips', ['fade', 'seam', 'out', 'go', 'block'], ['TE', 'WR1', 'FLEX'], 'vs'),
+      PP('levels_d', 'Deep Levels', 'deep', 'gun', ['dig', 'cross', 'drag', 'go', 'flat'], ['WR2', 'WR1', 'TE'], 'vms'),
+      // runs: inside (run_in)
+      RP('iz', 'Inside Zone', 'run_in', 'single', 'B', 'iz'),
+      RP('iz_gun', 'Gun Inside Zone', 'run_in', 'gun', 'B', 'izs'),
+      RP('split_zone', 'Split Zone', 'run_in', 'single', 'A', 'izu'),
+      RP('duo', 'Duo', 'run_in', 'iform', 'A', 'iu'),
+      RP('power', 'Power', 'run_in', 'iform', 'B', 'igu'),
+      RP('counter', 'Counter', 'run_in', 'single', 'B', 'ig'),
+      RP('counter_gt', 'Counter GT', 'run_in', 'gun', 'C', 'igs'),
+      RP('trap', 'Trap', 'run_in', 'single', 'A', 'igu'),
+      RP('iso', 'Iso', 'run_in', 'iform', 'A', 'iu'),
+      RP('draw', 'Draw', 'run_in', 'gun', 'A', 'is'),
+      RP('delay', 'Delay', 'run_in', 'empty', 'A', 'is'),
+      RP('dive', 'Dive', 'run_in', 'jumbo', 'A', 'ihu'),
+      RP('gl_lead', 'Goal-Line Lead', 'run_in', 'jumbo', 'B', 'ihgu'),
+      RP('wham', 'Wham', 'run_in', 'single', 'A', 'igu'),
+      RP('power_read', 'Power Read', 'run_in', 'gun', 'B', 'igs'),
+      // runs: outside (run_out)
+      RP('oz', 'Outside Zone', 'run_out', 'single', 'C', 'ozu'),
+      RP('wide_zone', 'Wide Zone', 'run_out', 'gun', 'D', 'ozs'),
+      RP('stretch', 'Stretch', 'run_out', 'iform', 'D', 'ozu'),
+      RP('toss', 'Toss', 'run_out', 'iform', 'E', 'oeu'),
+      RP('pin_pull', 'Pin-Pull Sweep', 'run_out', 'single', 'E', 'oegu'),
+      RP('crack_toss', 'Crack Toss', 'run_out', 'trips', 'E', 'oes'),
+      RP('lead_sweep', 'Lead Sweep', 'run_out', 'iform', 'D', 'oegu'),
+      RP('buck_sweep', 'Buck Sweep', 'run_out', 'single', 'D', 'ogu'),
+      RP('oz_gun', 'Gun Outside Zone', 'run_out', 'gun', 'C', 'ozs'),
+      RP('pitch', 'Quick Pitch', 'run_out', 'gun', 'E', 'oes'),
+      RP('jumbo_toss', 'Heavy Toss', 'run_out', 'jumbo', 'D', 'ohu'),
+    ];
+    const PLAY = {}; PLAYS.forEach(p => PLAY[p.id] = p);
+    const hashS = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; };
+    // a team-season's playbook: weights from its real tendencies (play-by-play) + a seeded taste per team-season, never the last few calls again
+    function pickPlay(R, call, st, side) {
+      const tn = side && side.tn, tag = side && side.tag || '', recent = side && side.recent || [], book = side && side.book;
+      const g = tn ? tn[0] : 0.45, inside = tn ? tn[2] : 0.5, edge = tn ? tn[3] : 0.2, shortP = tn ? tn[4] : 0.42, deepP = tn ? tn[5] : 0.11, mid = tn ? tn[6] : 0.22;
+      let pool = PLAYS.filter(p => p.c === call && (!book || book.includes(p.id)));
+      if (!pool.length) pool = PLAYS.filter(p => p.c === call);
+      const shortY = st.togo <= 2 || st.yl >= 95, rz = st.yl >= 85;
+      const w = pool.map(p => {
+        const t = p.t; let x = 1;
+        x *= t.includes('s') ? 0.4 + 1.3 * g : t.includes('u') ? 0.4 + 1.3 * (1 - g) : 1;
+        if (p.c === 'run_in' || p.c === 'run_out') { x *= t.includes('i') ? 0.5 + inside : 0.5 + (1 - inside); if (t.includes('e')) x *= 0.5 + 2.5 * edge; if (t.includes('h')) x *= shortY ? 4 : 0.25; if (shortY && t.includes('g')) x *= 1.5; }
+        else { if (t.includes('q')) x *= 0.5 + 1.4 * shortP; if (t.includes('m')) x *= 0.5 + 2.4 * mid; if (t.includes('v')) x *= 0.5 + 4 * deepP; if (t.includes('x')) x *= rz ? 0.3 : 1; if (rz && Object.values(p.r).some(r => r === 'go' || r === 'fade' || r === 'post')) x *= 0.6; }
+        x *= 0.55 + 0.9 * hashS(tag + p.id); // this team-season's taste
+        const k = recent.indexOf(p.id); if (k >= 0) x *= k >= recent.length - 3 ? 0.05 : 0.35;
+        return Math.max(0.001, x);
+      });
+      const p = wpick(R, pool, w); if (side && side.recent) { side.recent.push(p.id); if (side.recent.length > 8) side.recent.shift(); }
+      return p;
+    }
+    // the five-on-four (or more) up front: who blocks whom, ratings centred on the unit grades the engine already uses
+    function lineUp(ol, front, pbU, rushU, rbU, runU) {
+      const five = (ol.five && ol.five.length === 5 ? ol.five : OL5(ol.fk, ol.season)) || OLS.map(s => ({ name: '', spot: s, pb: ol.pb, rb: ol.rb }));
+      const fr0 = front && front.length ? front.slice(0, 4) : [{ pos: 'DE' }, { pos: 'DT' }, { pos: 'DT' }, { pos: 'DE' }].map(f => Object.assign({ name: '', rush: rushU, run: runU }, f));
+      const edge = fr0.filter(f => f.pos === 'DE' || f.pos === 'OLB'), inner = fr0.filter(f => !(f.pos === 'DE' || f.pos === 'OLB'));
+      while (edge.length < 2 && inner.length) edge.push(inner.pop()); while (edge.length > 2) inner.push(edge.pop());
+      const order = [edge[0], inner[0] || edge[1], inner[1] || inner[0], edge[1] || inner[0]]; // left edge, two inside, right edge (offense's view)
+      const mPb = five.reduce((a, o) => a + o.pb, 0) / 5, mRb = five.reduce((a, o) => a + o.rb, 0) / 5;
+      const mR = fr0.reduce((a, f) => a + (f.rush || rushU), 0) / fr0.length, mV = fr0.reduce((a, f) => a + (f.run || runU), 0) / fr0.length;
+      const O = five.map(o => ({ name: o.name, spot: o.spot, num: o.num, wt: o.wt, pb: pbU + (o.pb - mPb), rb: rbU + (o.rb - mRb) }));
+      const D = order.map(f => ({ name: f.name, pos: f.pos, num: f.num, wt: f.wt, rush: rushU + ((f.rush || rushU) - mR), run: runU + ((f.run || runU) - mV) }));
+      // LT v left edge, LG v inside 1, RG v inside 2, RT v right edge, C helps the guard with the tougher man
+      const m = [[0, 0], [1, 1], [3, 2], [4, 3]].map(([o, d]) => ({ o, d, pb: O[o].pb, rb: O[o].rb }));
+      const help = D[1].rush >= D[2].rush ? 1 : 2; m[help].pb += 4; m[help].rb += 4; m[help].c = 1;
+      return { O, D, m };
+    }
     const cityOf = (fk, s) => DATA.teams[fk].city + (s ? '' : '');
     const eraOf = s => ERAS.find(e => s >= e.from && s <= e.to).id;
     // a spin's "era" is a single season now ('2007'); decade ids ('2000s') still work for era events and daily runs
     const Y0 = 1999, Y1 = 2025;
     const eraRng = era => ERAS.find(x => x.id === era) || { id: String(era), from: +era, to: +era };
     const teamsInEra = era => { const e = eraRng(era); return Object.keys(DATA.teams).filter(fk => Object.keys(DATA.teams[fk].seasons).some(s => s >= e.from && s <= e.to)); };
-    const olUnit = ts => ({ name: ts.city + ' O-Line', pos: 'OL', season: ts.season, fk: ts.fk, ovr: cmp(ts.ol), pb: cmp(ts.pb), rb: cmp(ts.rb) });
+    const olUnit = ts => ({ name: ts.city + ' O-Line', pos: 'OL', season: ts.season, fk: ts.fk, ovr: cmp(ts.ol), pb: cmp(ts.pb), rb: cmp(ts.rb), five: OL5(ts.fk, ts.season) });
     // team defense card (Build G): the real season's defense; sets your defense for the whole run
-    const defUnit = ts => ({ name: ts.city + ' Defense', pos: 'DEF', season: ts.season, fk: ts.fk, ovr: cmp(ts.dfn), rush: cmp(ts.rush), cov: cmp(ts.cov), rund: cmp(ts.rund) });
+    const defUnit = ts => ({ name: ts.city + ' Defense', pos: 'DEF', season: ts.season, fk: ts.fk, ovr: cmp(ts.dfn), rush: cmp(ts.rush), cov: cmp(ts.cov), rund: cmp(ts.rund), front: DL4(ts.fk, ts.season) });
 
     // ---------- draft ----------
     const SLOTS = ['QB', 'RB', 'WR1', 'WR2', 'TE', 'FLEX', 'OL'];
@@ -92,7 +236,7 @@
 
     // ---------- play resolution ----------
     // off = roster {QB,RB,WR1,WR2,TE,FLEX,OL}; def = {rush,cov,rund}; call = run_in|run_out|short|deep|pa
-    const LEAGUE = { pocket: 2.85, sep: 1.72 };
+    const LEAGUE = { pocket: 2.85, sep: 1.62 }; // realism pass: timed reads find the open man more often, so base separation came down 0.1 (calib vs main)
     // Motion realism part 2 (12/09): moves are real. Every carrier has Juke + Stiff Arm, scaled by his ratings;
     // Spin, Truck and Hurdle come only from tier abilities (Spin Cycle / Ankle Breaker, Bulldozer, Hurdler).
     // MV_OFF takes the average move gain back off every snap, so league yards per play hold level (tools/move_sim.js).
@@ -214,6 +358,18 @@
         let lane = 1.0 + (ol.rb - dRun) * K.lane + (ctx.hot ? 0.3 : 0) + gauss(R) * 0.45; // yards of daylight at the line
         if (hasA(ol, 'grader')) lane += 0.3 * fire(ol, 'grader'); if (shortSit && hasA(ol, 'goalline')) lane += 0.6 * fire(ol, 'goalline');
         lane = clamp(lane, 0.1, 2.9);
+        { const play = pickPlay(R, call, st, ctx.side); ev.play = play.id; ev.form = play.f;
+          const LU = lineUp(ol, ctx.front, ol.pb, dRush, ol.rb, dRun), sd = R() < 0.5 ? -1 : 1;
+          ev.line = LU.m.map(x => [LU.O[x.o].spot, LU.O[x.o].name, LU.D[x.d].name, LU.D[x.d].pos, Math.round(x.rb - LU.D[x.d].run), x.c || 0]);
+          const df = LU.m.map(x => x.rb - LU.D[x.d].run), avg = df.reduce((a2, b2) => a2 + b2, 0) / 4;
+          const at = (h, s2) => { const i = s2 < 0 ? (h === 'A' ? [1] : h === 'B' ? [0, 1] : [0]) : (h === 'A' ? [2] : h === 'B' ? [2, 3] : [3]); return i.reduce((a2, k) => a2 + df[k], 0) / i.length; };
+          const holeL = (h, s2) => clamp(lane + (at(h, s2) - avg) * 0.03 + (h === 'E' || h === 'D' ? gauss(R) * 0.45 : gauss(R) * 0.3), 0.1, 2.9);
+          const d0 = play.hole, l0 = holeL(d0, sd), ins = d0 === 'A' || d0 === 'B';
+          const alts = ins ? [[d0 === 'A' ? 'B' : 'A', sd], ['C', sd], ['B', -sd]] : [['B', sd], ['A', -sd]];
+          const al = alts.map(([h, s2]) => [h, s2, holeL(h, s2)]).sort((x, y) => y[2] - x[2])[0];
+          ev.hole = { d: d0, to: d0, side: sd, def: LU.D[sd < 0 ? (ins ? 1 : 0) : (ins ? 2 : 3)].name };
+          if (l0 < 1.0 && al[2] > l0 + 0.3 && R() < clamp(0.55 + (rb.burst - 64) * 0.012, 0.3, 0.8)) { lane = al[2] * 0.85; ev.hole.to = al[0]; ev.hole.side2 = al[1]; ev.hole.cut = al[1] !== sd ? 'cutback' : 'bounce'; }
+          else lane = l0; }
         ev.lane = +lane.toFixed(2);
         const shortYd = st.togo <= 2 && call === 'run_in';
         let base = (call === 'run_in' ? 2.6 : 2.1) + lane * 1.0 + (rb.power - 64) * (shortYd ? 0.04 : 0.015) + (rb.burst - 64) * 0.02;
@@ -234,31 +390,57 @@
       ev.type = 'pass';
       const need = { short: 2.1, deep: 3.1, pa: 3.3 }[call];
       const pocket = clamp(LEAGUE.pocket + (ol.pb - dRush) * K.pocket + (ctx.hot ? 0.3 : 0) + (call === 'pa' ? 0.25 : 0) + (hasA(ol, 'wall') ? 0.25 * aM(ol) : 0) + gauss(R) * 0.45, 1.2, 5);
-      ev.pocket = +pocket.toFixed(2); ev.need = need;
+      ev.pocket = +pocket.toFixed(2);
+      // realism pass: the called play, the five-on-four up front and who wins it
+      const play = pickPlay(R, call, st, ctx.side); ev.play = play.id; ev.form = play.f;
+      const LU = lineUp(ol, ctx.front, ol.pb, dRush, ol.rb, dRun);
+      ev.line = LU.m.map(x => [LU.O[x.o].spot, LU.O[x.o].name, LU.D[x.d].name, LU.D[x.d].pos, Math.round(x.pb - LU.D[x.d].rush), x.c || 0]);
+      const stay = ['TE', 'RB', 'FLEX'].filter(k => play.r[k] === 'block').length;
+      let pz; { const mi = wpick(R, [0, 1, 2, 3], LU.m.map(x => Math.exp((LU.D[x.d].rush - x.pb) * 0.07)));
+        if (ev.rush > 4 && R() < clamp((ev.rush - 4 - stay) * 0.35 + 0.1, 0.05, 0.7)) pz = { by: '', pos: 'LB', side: R() < 0.5 ? -1 : 1, free: 1, move: 'free' };
+        else { const x = LU.m[mi], dd = LU.D[x.d], oo = LU.O[x.o], edgeR = x.o === 0 || x.o === 4; pz = { by: dd.name, pos: dd.pos, num: dd.num, vs: oo.name, spot: oo.spot, side: x.o === 0 ? -1 : x.o === 4 ? 1 : 0, move: edgeR ? (R() < 0.55 ? 'speed' : 'rip') : (dd.wt || 300) >= 310 && R() < 0.6 ? 'bull' : 'swim' }; }
+        pz.t = ev.pocket; ev.pz = pz; }
+      let improv = false;
       // pressure: QB had less time than the route needs
       if (pocket < need) {
         const short = need - pocket; let sackP = clamp(0.15 + short * 0.32 - (qb.mob - 64) * 0.006 - (qb.iq - 64) * 0.004, 0.05, 0.75);
         if (!cf('spy') && hasA(qb, 'escape') && R() < 0.5 * aM(qb)) { sackP = 0; fire(qb, 'escape'); }
         if (ctx.tells && blitz) { sackP *= 0.55; ev.hotRead = true; }
         const sk = R() < sackP;
-        if (sk && R() < clamp(0.3 + (qb.iq - 64) * 0.012 + (ctx.hot ? 0.1 : 0), 0.12, 0.55)) { ev.result = 'incomplete'; ev.how = 'throwaway'; ev.target = null; ev.yards = 0; ev.clock = 7; ev.pressured = true; ev.why.push(`Pocket held ${ev.pocket}s, ${qb.name} threw it away`); return ev; }
-        if (sk) { ev.result = 'sack'; ev.yards = -Math.round(4 + R() * 6); ev.fumble = R() < 0.06; ev.clock = 35; ev.why.push(`Pocket held ${ev.pocket}s, route needed ${need}s`); return ev; }
-        if (R() < (cf('spy') ? 0.04 : 0.18 + (qb.mob - 64) * 0.008)) { ev.result = 'scramble'; ev.carrier = qb.name; ev.yards = Math.round(clamp(2 + (qb.mob - 60) * 0.12 + gauss(R) * 3, -2, 25)); ev.clock = 35; ev.why.push(`${qb.name} escaped pressure`); return ev; }
+        if (sk && R() < clamp(0.3 + (qb.iq - 64) * 0.012 + (ctx.hot ? 0.1 : 0), 0.12, 0.55)) { ev.result = 'incomplete'; ev.how = 'throwaway'; ev.target = null; ev.yards = 0; ev.clock = 7; ev.pressured = true; ev.need = need; ev.why.push(`Pocket held ${ev.pocket}s, ${qb.name} threw it away`); return ev; }
+        if (sk) { ev.result = 'sack'; ev.yards = -Math.round(4 + R() * 6); ev.fumble = R() < (pz.side === -1 || pz.free ? 0.09 : 0.035); ev.strip = ev.fumble; ev.need = need; ev.clock = 35; ev.why.push(`Pocket held ${ev.pocket}s, ${pz.by || 'a blitzer'} got home`); return ev; }
+        if (R() < (cf('spy') ? 0.04 : 0.18 + (qb.mob - 64) * 0.008)) {
+          if (R() < clamp(0.22 + (qb.acc - 64) * 0.008 + (qb.iq - 64) * 0.004, 0.08, 0.4)) { improv = true; ev.escape = true; }   // escapes and throws on the run (scramble drill)
+          else { ev.result = 'scramble'; ev.escape = true; ev.carrier = qb.name; ev.yards = Math.round(clamp(2 + (qb.mob - 60) * 0.12 + gauss(R) * 3, -2, 25)); ev.need = need; ev.clock = 35; ev.why.push(`${qb.name} escaped pressure`); return ev; } }
         ev.pressured = true;
       }
-      // target: routes that suit the call, weighted by route + ovr
-      const cands = call === 'short' ? ['WR1', 'WR2', 'TE', 'FLEX', 'RB'] : ['WR1', 'WR2', 'TE', 'FLEX'];
+      // target: every route runner on the play, weighted by route + ovr and the play's design
+      const cands = ['WR1', 'WR2', 'TE', 'FLEX', 'RB'].filter(k => off[k] && play.r[k] && play.r[k] !== 'block' && (k !== 'RB' || call === 'short' || play.p.includes('RB')));
+      if (!cands.length) cands.push('WR1');
       const rz = st.yl >= 80;
-      const w = cands.map(s => { const p = off[s]; const boost = (rz && hasA(p, 'redzone') ? 2 : 1) * (ev.pressured && call === 'short' && hasA(p, 'valve') ? 2 : 1); const r = (p.route || p.hands || 64); const d = call === 'short' ? 0 : (p.speed || 60) - 64; return Math.exp((r - 64) * 0.04 + d * 0.03 + (p.ovr - 70) * 0.02) * (s === 'RB' ? 0.45 : s === 'TE' && call !== 'short' ? 0.6 : 1) * boost * (s === dbl ? SCH.dblLook : 1); });
+      const w = cands.map(s => { const p = off[s]; const boost = (rz && hasA(p, 'redzone') ? 2 : 1) * (ev.pressured && call === 'short' && hasA(p, 'valve') ? 2 : 1); const r = (p.route || p.hands || 64); const d = call === 'short' ? 0 : (p.speed || 60) - 64; return Math.exp((r - 64) * 0.04 + d * 0.03 + (p.ovr - 70) * 0.02) * (s === 'RB' ? 0.45 : s === 'TE' && call !== 'short' ? 0.6 : 1) * boost * (s === dbl ? SCH.dblLook : 1) * (play.p[0] === s ? 1.8 : play.p.includes(s) ? 1.25 : 0.8); });
       const topS = cands.slice().sort((a, b) => ((off[b].route || 60) + (off[b].speed || 60)) - ((off[a].route || 60) + (off[a].speed || 60)))[0];
       const sepOf = s0 => { const p = off[s0]; return clamp(LEAGUE.sep - (s0 === topS && !dbl ? K.shade : 0) - (s0 === dbl ? SCH.dblSep * scS : 0) + (dbl && s0 !== dbl ? SCH.dblOthers : 0) + (ctx.hot ? 0.4 : 0) + ((p.route || 62) - dCov) * 0.05 + (call !== 'short' ? ((p.speed || 60) - dCov) * 0.03 : 0) + (call === 'pa' ? 0.5 : 0) + gauss(R) * 0.9, 0, 6); };
-      const first = wpick(R, cands, w), order = [first, ...cands.filter(c => c !== first).sort((a, b) => w[cands.indexOf(b)] - w[cands.indexOf(a)])];
-      const nReads = Math.max(1, 1 + (qb.iq >= 66 ? 1 : 0) + (qb.iq >= 76 ? 1 : 0) - (ev.pressured ? 1 : 0));
-      // every receiver gets real separation on every snap (what the animation draws is what the engine knows)
       const seps = {}; cands.forEach(c => seps[c] = sepOf(c)); if (dbl && cands.includes(dbl)) ev.dbl = dbl;
-      let slot = first, sep = seps[first]; ev.reads = 1;
-      for (let i = 1; i < nReads && sep < 1.5; i++) { const s2 = seps[order[i]]; ev.reads++; if (s2 > sep + 0.3) { slot = order[i]; sep = s2; } }
-      ev.readOrder = order.slice(0, ev.reads); // who the QB looked at, in order (the animation shows the progression)
+      // timed reads (realism pass): each route opens at its break and closes as the defender recovers; crossers can uncover late
+      const brk = {}, late = {}; cands.forEach(c => { const rr = RT[play.r[c]] || [8, 1.6]; brk[c] = rr[1] + (call === 'pa' ? 0.15 : 0); late[c] = LATE[play.r[c]] && R() < 0.35 ? 0.9 : 0; });
+      const sepAt = (c, t) => { const s0 = seps[c], b0 = brk[c]; if (t < b0 - 0.25) return s0 * 0.45; const win = 0.85 + (s0 > 2 ? 0.3 : 0); if (t <= b0 + win) return s0; return Math.max(0.2, s0 - 0.9 * (t - b0 - win) + late[c] * Math.min(1, t - b0 - win)); };
+      const T0 = (play.f === 'gun' || play.f === 'trips' || play.f === 'empty' ? 0.75 : 1.05) + (call === 'pa' ? 0.35 : 0), rdT = clamp(0.55 - (qb.iq - 64) * 0.006, 0.32, 0.75);
+      const pi = c => play.p.indexOf(c) < 0 ? 9 : play.p.indexOf(c);
+      const first = wpick(R, cands, w), order = [first, ...cands.filter(c => c !== first).sort((a, b) => pi(a) - pi(b) || w[cands.indexOf(b)] - w[cands.indexOf(a)])];
+      const limit = ev.pressured ? Math.max(T0 + 0.3, pocket) : Math.max(pocket, need + 0.5);
+      let slot = null, sep = 0, tSel = 0, tq = T0; const looks = [];
+      for (let ps = 0; ps < 2 && !slot; ps++) for (const c of order) { const tl = Math.max(tq, brk[c] - 0.2); if (tl > limit) break; const th = 1.35 - 0.2 * Math.max(0, tl - 2.4) - (ps ? 0.2 : 0);
+        // re-check: a man he already passed over who has come open since (crossers uncovering, late breaks) gets the ball
+        const back = [...new Set(looks.map(l => l[0]))].filter(x => x !== c).find(x => sepAt(x, tl) >= th + 0.25 && sepAt(x, tl) > looks.filter(l => l[0] === x).pop()[2] + 0.4);
+        if (back) { const s2 = sepAt(back, tl); looks.push([back, +tl.toFixed(2), +s2.toFixed(2), 1]); slot = back; sep = s2; tSel = tl; ev.recheck = back; break; }
+        const s1 = sepAt(c, tl); looks.push([c, +tl.toFixed(2), +s1.toFixed(2)]); tq = tl + rdT; if (s1 >= th) { slot = c; sep = s1; tSel = tl; break; } }
+      if (!slot) {
+        // nobody came open in time: a mobile QB takes off when everyone's covered, otherwise he throws to the best look he has
+        if (!ev.pressured && !improv && !cf('spy') && R() < clamp((qb.mob - 58) * 0.012, 0, 0.3)) { ev.result = 'scramble'; ev.covScr = true; ev.carrier = qb.name; ev.looks = looks; ev.yards = Math.round(clamp(2.5 + (qb.mob - 60) * 0.12 + gauss(R) * 3, -1, 25)); ev.need = limit; ev.clock = 35; ev.why.push(`Everyone covered, ${qb.name} took off`); return ev; }
+        slot = cands.slice().sort((a, b) => sepAt(b, limit) - sepAt(a, limit))[0]; sep = sepAt(slot, limit); tSel = limit; ev.held = true; }
+      if (improv) { slot = cands.slice().sort((a, b) => seps[b] - seps[a])[0]; sep = seps[slot] + 0.6; tSel = pocket + 1.0; ev.improv = true; ev.pressured = true; }
+      ev.reads = looks.length; ev.looks = looks; ev.readOrder = [...new Set(looks.map(l => l[0]))]; if (!ev.readOrder.includes(slot)) ev.readOrder.push(slot);
       // off-script: a man WIDE OPEN (3+ yds, 1+ more than the read he's on) outside the progression gets spotted by IQ (~50% at 60, ~90% at 80+), less under pressure
       { const wide = cands.filter(c => !ev.readOrder.includes(c) && seps[c] >= 3 && seps[c] > sep + 1).sort((a, b) => seps[b] - seps[a]);
         if (wide.length && R() < clamp(0.5 + (qb.iq - 60) * 0.02 - (ev.pressured ? 0.15 : 0), 0.2, 0.92)) { slot = wide[0]; sep = seps[slot]; ev.spotted = true; ev.readOrder.push(slot); } }
@@ -268,8 +450,10 @@
       // everyone covered: a smart QB checks it down to the back instead of forcing it
       let chk = false;
       if (sep < 0.8 && off.RB && slot !== 'RB' && R() < clamp(0.3 + (qb.iq - 64) * 0.025, 0.15, 0.8)) { slot = 'RB'; sep = 1.6 + R() * 1.4; chk = true; ev.checkdown = true; }
+      ev.tThrow = +(tSel + 0.12).toFixed(2); ev.need = ev.tThrow; ev.route = play.r[slot];
       const tg = off[slot]; ev.target = tg.name; ev.slot = slot;
-      const depth = chk ? 1 + R() * 3 : call === 'short' ? 3 + R() * 5 : call === 'deep' ? 15 + R() * 20 : 9 + R() * 13; ev.depth = Math.round(depth);
+      const rd0 = RT[play.r[slot]] ? RT[play.r[slot]][0] : 8, scr = rd0 <= 0, rng0 = call === 'short' ? [1, 9] : call === 'deep' ? [14, 38] : [8, 24];
+      const depth = chk ? 1 + R() * 3 : improv ? 5 + R() * 12 : scr ? Math.max(0, rd0 + R() * 1.5) : clamp(rd0 + gauss(R) * 2.2, rng0[0], rng0[1]); ev.depth = Math.round(depth);
       let sepB = 0, lg = 0;
       if (call !== 'short' && hasA(tg, 'deepthreat')) sepB += 0.5 * fire(tg, 'deepthreat');
       if (call !== 'short' && hasA(tg, 'seam')) sepB += 0.5 * fire(tg, 'seam');
@@ -284,7 +468,7 @@
       const armPen = call === 'short' ? 0 : (70 - qb.arm) * 0.03;
       const pC = sig(0.55 + sep2 * 0.45 + (qb.acc - 64) * 0.04 + ((tg.hands || 64) - 64) * K.hands - depth * 0.055 - armPen - (ev.pressured ? 0.6 : 0) + lg);
       ev.pComp = +pC.toFixed(2);
-      const pInt = clamp((0.003 + Math.max(0, 1.9 - sep2) * (0.06 - (qb.iq - 64) * 0.0013) + (sep2 < 1.9 && ev.pressured ? 0.02 : 0) + (sep2 < 1.9 && call === 'deep' ? 0.012 : 0)) * (call === 'short' && cf('intX') ? cf('intX') : 1) * (ctx && ctx.hawk ? 1.3 : 1), 0.004, 0.14);
+      const pInt = clamp((0.003 + Math.max(0, 1.9 - sep2) * (0.06 - (qb.iq - 64) * 0.0013) + (sep2 < 1.9 && ev.pressured ? 0.02 : 0) + (sep2 < 1.9 && call === 'deep' ? 0.012 : 0)) * (call === 'short' && cf('intX') ? cf('intX') : 1) * (ctx && ctx.hawk ? 1.3 : 1) * 1.3, 0.004, 0.14); // x1.3: realism pass (timed reads) kept INT% level with main
       const throwType = () => (ev.throwT = chk ? 'touch' : call === 'deep' ? (sep2 >= 1.8 || R() < 0.5 ? 'lob' : 'bullet') : call === 'short' ? (sep2 >= 2 && R() < 0.3 ? 'touch' : 'bullet') : (R() < (depth >= 15 || sep2 >= 2.2 ? 0.7 : 0.35) ? 'touch' : 'bullet'));
       const placeW = tt => ({ stride: Math.max(0.4, 1.6 + (qb.acc - 64) * 0.06 + sep2 * 0.3 - (ev.pressured ? 0.6 : 0)), high: 0.35 + (tt === 'bullet' ? 0.2 : 0) + (sep2 < 1.1 ? 0.3 : 0), low: 0.3 + (tt === 'bullet' ? 0.15 : 0) + (ev.pressured ? 0.2 : 0), behind: 0.3 + (call === 'short' ? 0.15 : 0) + (ev.pressured ? 0.2 : 0), long: tt === 'lob' ? 0.45 : 0.12 });
       const wideR = slot === 'WR1' || slot === 'WR2';
@@ -358,6 +542,9 @@
     function* game(R, myRoster, opp, opts) {
       opts = Object.assign({}, opts || {}); const auto = !!opts.auto; const diff = opts.diff || 'pro'; const myDef = Object.assign({ rush: DIFF[diff].d, cov: DIFF[diff].d, rund: DIFF[diff].d }, opts.myDef || {});
       const SF = opts.staff || {}, SL = k => SF[k] || 0; myDef.rush += SL('rush'); myDef.cov += SL('cov'); myDef.rund += SL('rund'); // staff trees v2: DC branches every snap
+      const sideMe = { tn: opts.myTn || (myRoster.OL ? TN(myRoster.OL.fk, myRoster.OL.season) : null), tag: 'me' + (myRoster.OL ? myRoster.OL.fk + myRoster.OL.season : ''), recent: [], book: opts.book || null };
+      const sideOpp = { tn: opp.ts ? TN(opp.ts.fk, opp.ts.season) : null, tag: opp.ts ? opp.ts.fk + opp.ts.season : 'opp', recent: [], book: null };
+      const frontOpp = (opp.def && opp.def.front) || (opp.ts ? DL4(opp.ts.fk, opp.ts.season) : null), frontMe = opts.myFront || null;
       const CAPS = new Set(opts.caps || []); // capstones (econ.js CAP): caller / hawk / hidden
       const dcUpK = k => !!(opts.dcUp && opts.dcUp.includes(k)); // DC branch level 3: that unit's calls play as ★ with wider windows
       const HR = rng(Math.floor(R() * 4294967295) || 7); const hand = [];
@@ -474,7 +661,7 @@
           // last chance: an armed trick never goes unused. Inside the last 4:00 of Q4 (or OT) it fires on the next snap before 4th down, at plain odds
           else if (mine && g.armed && !trickNext && st.down < 4 && (g.q > 4 || (g.q === 4 && g.clock <= 240)) && TRICKS[g.armed].when !== 'fourth') { trickNext = g.armed; trickAdj = 0; g.armed = null; trickLast = true; }
           let call = forced || (mine ? autoCall(R, st, off, hurry ? 0.8 : opts.myPass, opts.myDeep) : autoCall(R, st, off, hurry ? Math.max(0.8, opp.passRate) : opp.passRate, opp.deep));
-          const ctx = { sig: mine ? sigUsed : null, hurry, hot: momUse === 'hot', tells: mine && XF.has('tells'), rty: mine && XF.has('rty'), scheme: mine ? null : opts.scheme || null };
+          const ctx = { sig: mine ? sigUsed : null, hurry, hot: momUse === 'hot', tells: mine && XF.has('tells'), rty: mine && XF.has('rty'), scheme: mine ? null : opts.scheme || null, front: mine ? frontOpp : frontMe, side: mine ? sideMe : sideOpp };
           let offS = forced && mine && opts.ocCall ? offC : off, defS = def;
           // OC branches (staff trees v2): Run game on runs, Pass game on passes, Situational on 3rd down and in the red zone
           let cTag = null; if (mine && !trickNext) { const run = call.indexOf('run') === 0, lb = run ? SL('run') : SL('pass'), sit = st.down === 3 || st.yl >= 80 ? SL('sit') : 0;
@@ -751,7 +938,7 @@
     const aM = p => p && p.tier === 'legend' ? 1.5 : 1;
     const SIG_MUL = 2.5;
 
-    return { SCH, scoutOff, MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
+    return { OL5, DL4, TN, PLAYS, PLAY, pickPlay, lineUp, RT, SCH, scoutOff, MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
   root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h26';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };

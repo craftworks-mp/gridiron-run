@@ -693,7 +693,8 @@ async function boot(){
     if(res.body&&res.body.getReader){const rd=res.body.getReader(),ch=[];let got=0;
       for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('#lbar').style.width=Math.min(100,got/DATA_BYTES*100)+'%';$('#ltxt').textContent='Loading player data… '+Math.round(got/1024)+' KB'}
       txt=await new Blob(ch).text()}else txt=await res.text();
-    E=GridironEngine(JSON.parse(txt));try{const cr=await fetch('coaches.json');if(cr.ok){const cj=await cr.json();DCX=dcIndex(cj);OCX=coordIndex(cj,'oc');STX=coordIndex(cj,'st');try{POSX=posIndex(cj)}catch(e){}}}catch(e){}SAVE=loadSave();applyCos();home();try{sessionStorage.removeItem('grFix')}catch(e){}
+    {const DJ=JSON.parse(txt);try{const lr=await fetch('lines.json');if(lr.ok)DJ.lines=(await lr.json()).t}catch(e){}E=GridironEngine(DJ)} // lines.json: real OL/DL starters + team tendencies (realism pass)
+    try{const cr=await fetch('coaches.json');if(cr.ok){const cj=await cr.json();DCX=dcIndex(cj);OCX=coordIndex(cj,'oc');STX=coordIndex(cj,'st');try{POSX=posIndex(cj)}catch(e){}}}catch(e){}SAVE=loadSave();applyCos();home();try{sessionStorage.removeItem('grFix')}catch(e){}
   }catch(e){$('#ltxt').textContent='Could not load player data ('+e.message+'). Reload to try again.'}
 }
 
@@ -2203,7 +2204,7 @@ function frApply(r,my,o){const f=frOf(r),plan=planFor(r,o),fit=planFit(r,o)[plan
   opts.kickAdj=(opts.kickAdj||0)+X.kickAdj+FO.kickAdj;Object.assign(opts,{ocCall:FO.ocCall,trickPlus:FO.trickPlus,dcUp:FO.dcUp,staff:FO.staff,stRange:FO.stRange,caps:FO.caps});if(BO==='speech')opts.momStart=50;if(BO==='film')for(const k in md)md[k]+=2;{const S0=f.staff;opts.dcStars=S0&&S0.dc?S0.dc.stars:0;opts.stStars=S0&&S0.st?S0.st.stars:0;opts.stLeg=!!(S0&&S0.st&&S0.st.trait==='bigleg');opts.dcOwn=(SAVE.hk&&SAVE.hk.dc)||[]}opts.puntAdj=(opts.puntAdj||0)+X.puntAdj;opts.momGain=(opts.momGain||1)*X.momGain;
   const gi=r.res.length,po=r.phase==='po';opts.xf=(f.xf||[]).filter(k=>GE.unlocked(f.fac).includes(k));opts.home=isHome(r,gi);opts.marquee=po||marqOf(r)[gi]!=null;
   {const sc=schemeOf(f);if(sc.k!=='none')opts.scheme={k:sc.k,slot:sc.slot,str:f.prac==='defense'?1.35:1};else if(f.prac==='defense'){if(o.passRate>=.56)md.cov+=2+pb;else md.rund+=2+pb}}
-  for(const k in md)md[k]-=rp.def;opts.myDef=md;opts.sheet=sheetOf(f);if(GH.has(r.heat,'locked'))opts.noHalf=1;hkOpts(r,opts);return{my,opts,plan,fit:pb2}}
+  for(const k in md)md[k]-=rp.def;opts.myDef=md;if(r.def&&r.def.fk&&E.DL4){const fr=r.def.front||E.DL4(r.def.fk,r.def.season);if(fr)opts.myFront=fr}opts.sheet=sheetOf(f);if(GH.has(r.heat,'locked'))opts.noHalf=1;hkOpts(r,opts);return{my,opts,plan,fit:pb2}}
 // after every game: budget, chemistry, hype
 function frAfter(r,fin,po,marq){const f=frOf(r),w=fin.won,t=fin.tie,X=GE.fx(f.fac),gi=r.res.length;if(f.fo)f.fo.boost=null;
   const gc=GE.gameCash({won:w,tie:t,po,marq,hype:f.hype,fac:f.fac});let inc=gc.total,sp=null;
