@@ -15,6 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser()
 ap.add_argument('--out', default='/tmp/gr-strips')
 ap.add_argument('--big', action='store_true', help='also keep each frame at full size')
+ap.add_argument('--snap', action='store_true', help='no frames: sample every player every 0.02 s, flag steps over 0.35 yd and snap jumps over 1 yd (tools/snap_check.py)')
 ap.add_argument('--how', default='overthrow,underthrow,drop,breakup,batted,throwaway,complete,int,runmove,stiff')
 A = ap.parse_args()
 os.makedirs(A.out, exist_ok=True)
@@ -30,6 +31,7 @@ s = socket.socket(); s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]; s.clos
 srv = http.server.ThreadingHTTPServer(('127.0.0.1', port), functools.partial(Quiet, directory=SITE))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 errors = []
+SNAP = []
 
 
 def ev(pg, code):
@@ -51,7 +53,7 @@ def wait(pg, expr, t=20):
 
 # forces the next play of yours into one outcome; the engine's own numbers stay, only the result changes
 FORCE = r"""
-if(!window.__ba0){window.__ba0=buildAnim;buildAnim=function(e){const f=window.__force;if(f&&e.mine&&!window.__done){
+if(!window.__ba0){window.__ba0=buildAnim;buildAnim=function(e){const f=window.__force,was=window.__done;if(f&&e.mine&&!window.__done){
   if(f==='run'){if(e.type==='run')window.__done=1}
   else if(f==='runmove'||['stiff','juke','spin','truck','hurdle'].includes(f)){if(e.type==='run'){window.__done=1;e.broken=f==='runmove'?2:1;e.moves=f==='runmove'?['spin','hurdle']:[f];e.yards=Math.max(e.yards||0,24);e.big=true;e.td=false;e.fumble=false;delete e.mvFail}}
   else if(f==='mvfail'){if(e.type==='run'){window.__done=1;e.broken=0;delete e.moves;e.mvFail='juke';e.yards=Math.max(e.yards||0,9);e.big=false;e.td=false;e.fumble=false}}
@@ -74,7 +76,7 @@ if(!window.__ba0){window.__ba0=buildAnim;buildAnim=function(e){const f=window.__
   else if(e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.yards=f==='complete'?Math.max(9,e.yards||0):0;e.td=false;e.fumble=false;
     if(f==='int'){e.result='int'}else if(f==='sack'){e.result='sack';e.yards=-6}else if(f==='complete'){e.result='complete';e.yac=4;e.broken=0;e.big=false}
     else{e.result='incomplete';e.how=f;if(f==='throwaway'){e.pressured=true}}}}
-  return window.__ba0(e)}}
+  const a=window.__ba0(e);if(f&&!was&&window.__done&&a&&a.meta)a.meta.fid=window.__fid;return a}}
 """
 
 with sync_playwright() as p:
@@ -99,14 +101,18 @@ with sync_playwright() as p:
     pg.click('#play'); pg.wait_for_timeout(400); pg.click('#cmX')
     ev(pg, FORCE)
     for how in A.how.split(','):
-        ev(pg, f"window.__force='{how}';window.__done=0")
+        ev(pg, f"window.__force='{how}';window.__done=0;window.__fid=(window.__fid||0)+1")
         t0 = time.time(); got = False
         while time.time() - t0 < 120:
             if ex(pg, "$('#fin').classList.contains('on')"): break
             if ex(pg, "$('#prompt').classList.contains('on')"): ev(pg, "const b=[...$$('#prompt button')].find(x=>!x.disabled);b&&b.click()")
-            if ex(pg, "!!(window.__done&&V&&V.anim&&V.anim.meta&&V.anim.meta.type!=='kick')"): got = True; break
+            if ex(pg, "!!(window.__done&&V&&V.anim&&V.anim.meta&&V.anim.meta.fid===window.__fid&&V.anim.meta.type!=='kick')"): got = True; break
             time.sleep(.05)
         if not got: print(how, 'not reached'); continue
+        if A.snap:
+            r = ev(pg, "const a=V.anim,M=a.meta,bad=[],S=M.pre||0;let mx=0;for(const id of [...OFF,...DEF]){let p0=a.pos(id,0);if(!p0)continue;for(let t=.02;t<=a.dur+1e-6;t+=.02){const p=a.pos(id,t);if(!p)continue;const d=Math.hypot(p[0]-p0[0],p[1]-p0[1]);const fell=M.falls&&M.falls[id]!=null&&t>=M.falls[id];if(!fell){mx=Math.max(mx,d);if(d>.35)bad.push(id+(t<S?' pre-snap':' live')+' step '+d.toFixed(2)+'yd @'+t.toFixed(2)+'s')}p0=p}if(S>0){const b=a.pos(id,S-.005),c=a.pos(id,S+.005);if(b&&c){const d=Math.hypot(c[0]-b[0],c[1]-b[1]);if(d>1)bad.push(id+' snap jump '+d.toFixed(2)+'yd')}}}const live=bad.filter(x=>!x.includes(' pre-snap '));return{bad:live.slice(0,6).concat(bad.filter(x=>x.includes(' pre-snap ')).slice(0,2)),n:bad.length,live:live.length,mx:+mx.toFixed(3)}")
+            SNAP.append((how, r['n'])); print('snap', how, 'max step', r['mx'], 'yd,', r['n'], 'flags (', r['live'], 'live/snap)'); [print('   ', x) for x in r['bad']]
+            ev(pg, "V.anim.tw=V.anim.dur"); continue
         ev(pg, "SAVE.speed=0.0001")
         M = ex(pg, "({thr:V.anim.meta.thr,arr:V.anim.meta.arr,dur:V.anim.dur,pre:V.anim.meta.pre})")
         if M['thr'] is not None:
@@ -124,3 +130,7 @@ with sync_playwright() as p:
     b.close()
 srv.shutdown()
 print('errors:', len(errors)); [print(' ', e[:300]) for e in errors[:5]]
+if A.snap:
+    flagged = sum(n for _, n in SNAP)
+    print('snap flags:', flagged, 'over', len(SNAP), 'plays')
+    sys.exit(1 if flagged or errors else 0)

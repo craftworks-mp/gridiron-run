@@ -86,12 +86,12 @@ def clip(cam):
         ev(pg, FORCE); paused = False
         pg.evaluate("""()=>{const d=document.createElement('div');d.id='clipLab';d.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99;font:800 13px system-ui;color:#fff;background:#000a;padding:4px 8px;border-radius:6px;pointer-events:none';document.body.appendChild(d)}""")
         for how in A.how.split(','):
-            ev(pg, f"window.__force='{how}';window.__done=0")
+            ev(pg, f"window.__force='{how}';window.__done=0;window.__fid=(window.__fid||0)+1")
             t0 = time.time(); got = False
             while time.time() - t0 < 240:
                 if ex(pg, "$('#fin').classList.contains('on')"): break
                 if ex(pg, "$('#prompt').classList.contains('on')"): ev(pg, "const b=[...$$('#prompt button')].find(x=>!x.disabled);b&&b.click()")
-                if ex(pg, "!!(window.__done&&V&&V.anim&&V.anim.meta&&V.anim.meta.type!=='kick')"): got = True; break
+                if ex(pg, "!!(window.__done&&V&&V.anim&&V.anim.meta&&V.anim.meta.fid===window.__fid&&V.anim.meta.type!=='kick')"): got = True; break
                 if paused: pg.clock.run_for(50)
                 else: time.sleep(.03)
             if not got: print(cam, how, 'not reached'); continue
