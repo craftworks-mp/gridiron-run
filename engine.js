@@ -139,6 +139,85 @@
       RP('oz_gun', 'Gun Outside Zone', 'run_out', 'gun', 'C', 'ozs'),
       RP('pitch', 'Quick Pitch', 'run_out', 'gun', 'E', 'oes'),
       RP('jumbo_toss', 'Heavy Toss', 'run_out', 'jumbo', 'D', 'ohu'),
+      // ---- playbook v1 (12/11): more families and formations (pistol, bunch, ace 2-TE, split backs) ----
+      // quick game: Erhardt-Perkins, Air Raid, West Coast, screens
+      PP('ghost', 'Ghost', 'short', 'trips', ['slant', 'go', 'flat', 'out', 'block'], ['FLEX', 'TE', 'WR1'], 'qs'),
+      PP('spot', 'Spot', 'short', 'bunch', ['slant', 'corner', 'flat', 'sit', 'swing'], ['FLEX', 'TE', 'WR2'], 'qs'),
+      PP('dragon', 'Dragon', 'short', 'ace', ['slant', 'slant', 'flat', 'flat', 'block'], ['WR2', 'TE', 'FLEX'], 'qu'),
+      PP('y_stick', 'Y-Stick', 'short', 'gun', ['go', 'go', 'stick', 'flat', 'flat'], ['TE', 'FLEX', 'RB'], 'qs'),
+      PP('rb_option', 'RB Option', 'short', 'gun', ['go', 'dig', 'seam', 'go', 'sit'], ['RB', 'WR2', 'TE'], 'qms'),
+      PP('ole', 'Ole', 'short', 'trips', ['go', 'go', 'whip', 'sit', 'flat'], ['TE', 'FLEX', 'RB'], 'qs'),
+      PP('swirl', 'H-Swirl', 'short', 'single', ['out', 'out', 'sit', 'whip', 'flat'], ['FLEX', 'TE', 'WR1'], 'qu'),
+      PP('juke', 'Juke', 'short', 'trips', ['curl', 'go', 'flat', 'whip', 'block'], ['FLEX', 'TE', 'WR1'], 'qms'),
+      PP('now_screen', 'Now Screen', 'short', 'gun', ['bubble', 'go', 'block', 'go', 'block'], ['WR1'], 'qxs'),
+      PP('jailbreak', 'Jailbreak Screen', 'short', 'gun', ['block', 'go', 'block', 'screen', 'block'], ['FLEX'], 'xs'),
+      PP('slip_screen', 'Slip Screen', 'short', 'single', ['go', 'go', 'block', 'go', 'screen'], ['RB'], 'xu'),
+      PP('middle_screen', 'Middle Screen', 'short', 'gun', ['go', 'go', 'go', 'block', 'screen'], ['RB'], 'xs'),
+      PP('bunch_mesh', 'Bunch Mesh', 'short', 'bunch', ['drag', 'corner', 'drag', 'sit', 'flat'], ['TE', 'WR1', 'FLEX', 'RB'], 'qms'),
+      PP('pistol_stick', 'Pistol Stick', 'short', 'pistol', ['go', 'stick', 'flat', 'stick', 'block'], ['FLEX', 'TE', 'WR2'], 'qs'),
+      PP('banana', 'Banana', 'short', 'split', ['go', 'out', 'seam', 'angle', 'flat'], ['FLEX', 'RB', 'WR2'], 'qs'),
+      PP('split_flood', 'Split Flood', 'short', 'split', ['go', 'out', 'sit', 'flat', 'swing'], ['FLEX', 'TE', 'RB'], 'qs'),
+      PP('shallow_wheel', 'Shallow-Wheel', 'short', 'gun', ['drag', 'go', 'sit', 'dig', 'wheel'], ['WR1', 'RB', 'TE'], 'qms'),
+      PP('quick_hitch', 'All Hitch', 'short', 'empty', ['hitch', 'hitch', 'hitch', 'hitch', 'hitch'], ['WR1', 'WR2', 'FLEX'], 'qs'),
+      PP('snag_rub', 'Snag Rub', 'short', 'bunch', ['go', 'sit', 'flat', 'corner', 'block'], ['FLEX', 'TE', 'WR2'], 'qs'),
+      PP('ace_spacing', 'Ace Spacing', 'short', 'ace', ['hitch', 'sit', 'flat', 'sit', 'block'], ['TE', 'FLEX', 'WR2'], 'qu'),
+      PP('stick_out', 'Stick-Out', 'short', 'ace', ['out', 'stick', 'stick', 'flat', 'block'], ['TE', 'FLEX', 'WR1'], 'qu'),
+      PP('x_levels', 'X-Levels', 'short', 'gun', ['dig', 'go', 'go', 'drag', 'flat'], ['FLEX', 'WR1', 'RB'], 'qms'),
+      PP('bunch_flat', 'Bunch Flat-Seam', 'short', 'bunch', ['curl', 'out', 'seam', 'flat', 'block'], ['FLEX', 'WR2', 'TE'], 'qs'),
+      // play-action, boot, RPO
+      PP('pa_drift', 'PA Drift', 'pa', 'single', ['slant', 'go', 'drag', 'go', 'block'], ['WR1', 'TE', 'WR2'], 'pmu'),
+      PP('burner', 'Burner', 'pa', 'iform', ['cross', 'go', 'drag', 'flat', 'block'], ['WR1', 'TE', 'WR2'], 'pvmu'),
+      PP('boot_screen', 'Boot Screen', 'pa', 'single', ['go', 'go', 'block', 'go', 'screen'], ['RB'], 'pxu'),
+      PP('jet_post', 'Jet Fake Post', 'pa', 'ace', ['post', 'dig', 'flat', 'go', 'block'], ['WR1', 'WR2', 'TE'], 'pvu'),
+      PP('pa_shallow', 'PA Shallow', 'pa', 'single', ['dig', 'drag', 'go', 'curl', 'flat'], ['WR1', 'WR2', 'RB'], 'pmu'),
+      PP('rpo_bubble', 'RPO Bubble', 'pa', 'gun', ['go', 'go', 'block', 'bubble', 'block'], ['FLEX'], 'ps'),
+      PP('rpo_now', 'RPO Now', 'pa', 'trips', ['bubble', 'go', 'block', 'hitch', 'block'], ['WR1', 'FLEX'], 'ps'),
+      PP('rpo_slant', 'RPO Slant', 'pa', 'pistol', ['slant', 'slant', 'block', 'go', 'block'], ['WR1', 'WR2'], 'pms'),
+      PP('rpo_seam', 'RPO Seam', 'pa', 'gun', ['go', 'go', 'seam', 'bubble', 'block'], ['TE', 'FLEX'], 'pms'),
+      PP('duo_pop', 'Duo Pop Pass', 'pa', 'ace', ['hitch', 'hitch', 'seam', 'seam', 'block'], ['TE', 'FLEX', 'WR1'], 'pmu'),
+      PP('pa_y_flat', 'PA Y-Flat', 'pa', 'jumbo', ['go', 'go', 'flat', 'block', 'block'], ['TE', 'WR1'], 'pu'),
+      PP('gl_leak', 'Goal-Line Leak', 'pa', 'jumbo', ['go', 'block', 'cross', 'flat', 'block'], ['TE', 'FLEX'], 'pu'),
+      PP('keeper', 'Keeper Comeback', 'pa', 'ace', ['comeback', 'go', 'cross', 'flat', 'block'], ['WR1', 'TE', 'FLEX'], 'pu'),
+      PP('pistol_pa', 'Pistol PA Dig', 'pa', 'pistol', ['dig', 'post', 'seam', 'drag', 'block'], ['WR1', 'WR2', 'TE'], 'pms'),
+      PP('split_pa', 'Split Flow PA', 'pa', 'split', ['post', 'dig', 'cross', 'flat', 'block'], ['WR2', 'TE', 'FLEX'], 'pms'),
+      PP('max_shot', 'Max-Protect Shot', 'pa', 'ace', ['go', 'post', 'block', 'block', 'block'], ['WR2', 'WR1'], 'pvu'),
+      PP('fake_toss', 'Fake Toss Pass', 'pa', 'iform', ['corner', 'post', 'flat', 'flat', 'block'], ['TE', 'WR1', 'WR2'], 'pu'),
+      // vertical / Coryell
+      PP('divide', 'Divide', 'deep', 'gun', ['curl', 'curl', 'seam', 'seam', 'flat'], ['TE', 'FLEX', 'RB'], 'vms'),
+      PP('bang8', 'Bang 8 Post', 'deep', 'single', ['post', 'curl', 'seam', 'out', 'block'], ['WR1', 'TE', 'FLEX'], 'vu'),
+      PP('go_seam', 'Go-Seam', 'deep', 'trips', ['go', 'go', 'seam', 'seam', 'block'], ['FLEX', 'TE', 'WR1'], 'vs'),
+      PP('bench', 'Deep Comeback', 'deep', 'ace', ['comeback', 'comeback', 'seam', 'sit', 'block'], ['WR2', 'WR1', 'TE'], 'vu'),
+      PP('y_corner', 'Y-Corner', 'deep', 'gun', ['dig', 'go', 'corner', 'sit', 'flat'], ['TE', 'WR1', 'RB'], 'vms'),
+      PP('bunch_post', 'Bunch Corner-Post', 'deep', 'bunch', ['go', 'post', 'corner', 'flat', 'block'], ['TE', 'WR2', 'FLEX'], 'vs'),
+      PP('x_post', 'X Post Shot', 'deep', 'pistol', ['post', 'go', 'dig', 'drag', 'block'], ['WR1', 'TE', 'WR2'], 'vms'),
+      PP('deep_flood', 'Deep Flood', 'deep', 'trips', ['curl', 'go', 'corner', 'out', 'flat'], ['TE', 'FLEX', 'WR2'], 'vs'),
+      PP('slot_wheel', 'Slot Wheel', 'deep', 'gun', ['go', 'post', 'seam', 'wheel', 'flat'], ['FLEX', 'WR2', 'TE'], 'vs'),
+      PP('split_verts', 'Split Backs Verts', 'deep', 'split', ['go', 'go', 'seam', 'wheel', 'wheel'], ['TE', 'FLEX', 'RB'], 'vs'),
+      PP('ace_mills', 'Ace Mills', 'deep', 'ace', ['dig', 'post', 'seam', 'seam', 'block'], ['WR2', 'WR1', 'TE'], 'vmu'),
+      PP('empty_smash', 'Empty Smash', 'deep', 'empty', ['hitch', 'corner', 'corner', 'hitch', 'hitch'], ['TE', 'WR2', 'RB'], 'vs'),
+      PP('back_shoulder', 'Back-Shoulder Fade', 'deep', 'single', ['fade', 'fade', 'sit', 'block', 'block'], ['WR1', 'WR2', 'TE'], 'vu'),
+      // runs: inside
+      RP('pistol_iz', 'Pistol Inside Zone', 'run_in', 'pistol', 'B', 'izs'),
+      RP('zone_read', 'Zone Read', 'run_in', 'gun', 'B', 'izs'),
+      RP('dart', 'Dart', 'run_in', 'single', 'B', 'igu'),
+      RP('lead_draw', 'Lead Draw', 'run_in', 'iform', 'A', 'iu'),
+      RP('ace_duo', 'Ace Duo', 'run_in', 'ace', 'A', 'iu'),
+      RP('pistol_power', 'Pistol Power', 'run_in', 'pistol', 'B', 'igs'),
+      RP('split_counter', 'Split-Back Counter', 'run_in', 'split', 'C', 'igs'),
+      RP('ace_iso', 'Ace Iso', 'run_in', 'ace', 'A', 'iu'),
+      RP('gun_trap', 'Gun Trap', 'run_in', 'gun', 'A', 'igs'),
+      RP('mid_zone', 'Mid Zone', 'run_in', 'single', 'C', 'izu'),
+      RP('gl_iso', 'Goal-Line Iso', 'run_in', 'jumbo', 'A', 'ihu'),
+      RP('bunch_draw', 'Bunch Draw', 'run_in', 'bunch', 'A', 'is'),
+      // runs: outside
+      RP('jet_sweep', 'Jet Sweep', 'run_out', 'ace', 'E', 'oeu'),
+      RP('pistol_stretch', 'Pistol Stretch', 'run_out', 'pistol', 'D', 'ozs'),
+      RP('ace_oz', 'Ace Outside Zone', 'run_out', 'ace', 'C', 'ozu'),
+      RP('split_toss', 'Split Toss', 'run_out', 'split', 'E', 'oes'),
+      RP('bunch_toss', 'Bunch Crack Toss', 'run_out', 'bunch', 'E', 'oes'),
+      RP('power_sweep', 'Power Sweep', 'run_out', 'iform', 'E', 'oegu'),
+      RP('wz_weak', 'Wide Zone Weak', 'run_out', 'single', 'D', 'ozu'),
+      RP('gl_sweep', 'Goal-Line Sweep', 'run_out', 'jumbo', 'E', 'ohgu'),
     ];
     const PLAY = {}; PLAYS.forEach(p => PLAY[p.id] = p);
     const hashS = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return ((h >>> 0) % 10000) / 10000; };
@@ -425,7 +504,7 @@
       // timed reads (realism pass): each route opens at its break and closes as the defender recovers; crossers can uncover late
       const brk = {}, late = {}; cands.forEach(c => { const rr = RT[play.r[c]] || [8, 1.6]; brk[c] = rr[1] + (call === 'pa' ? 0.15 : 0); late[c] = LATE[play.r[c]] && R() < 0.35 ? 0.9 : 0; });
       const sepAt = (c, t) => { const s0 = seps[c], b0 = brk[c]; if (t < b0 - 0.25) return s0 * 0.45; const win = 0.85 + (s0 > 2 ? 0.3 : 0); if (t <= b0 + win) return s0; return Math.max(0.2, s0 - 0.9 * (t - b0 - win) + late[c] * Math.min(1, t - b0 - win)); };
-      const T0 = (play.f === 'gun' || play.f === 'trips' || play.f === 'empty' ? 0.75 : 1.05) + (call === 'pa' ? 0.35 : 0), rdT = clamp(0.55 - (qb.iq - 64) * 0.006, 0.32, 0.75);
+      const T0 = (['gun', 'trips', 'empty', 'bunch', 'split'].includes(play.f) ? 0.75 : play.f === 'pistol' ? 0.9 : 1.05) + (call === 'pa' ? 0.35 : 0), rdT = clamp(0.55 - (qb.iq - 64) * 0.006, 0.32, 0.75);
       const pi = c => play.p.indexOf(c) < 0 ? 9 : play.p.indexOf(c);
       const first = wpick(R, cands, w), order = [first, ...cands.filter(c => c !== first).sort((a, b) => pi(a) - pi(b) || w[cands.indexOf(b)] - w[cands.indexOf(a)])];
       const limit = ev.pressured ? Math.max(T0 + 0.3, pocket) : Math.max(pocket, need + 0.5);
