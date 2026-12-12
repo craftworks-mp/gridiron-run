@@ -24,7 +24,9 @@ LABEL = {'runmove': 'Run: spin + hurdle', 'stiff': 'Run: stiff arm', 'juke': 'Ru
          'sack': 'Sack', 'int': 'Interception', 'redzone': 'Red-zone TD + celebration', 'run': 'Run', 'overthrow': 'Pass: overthrow',
          'drop': 'Pass: drop', 'c_hands': 'Catch: hands (bullet, in stride)', 'c_basket': 'Catch: basket', 'c_overshoulder': 'Catch: over the shoulder (lob)',
          'c_highpoint': 'Catch: high-point', 'c_contested': 'Catch: contested', 'c_diving': 'Catch: diving (long)', 'c_onehand': 'Catch: one-handed (Highlight Hands)',
-         'c_toetap': 'Catch: sideline toe-tap', 'c_low': 'Catch: low scoop', 'c_behind': 'Catch: behind him', 'breakup': 'Pass: breakup', 'batted': 'Pass: batted at the line'}
+         'c_toetap': 'Catch: sideline toe-tap', 'c_low': 'Catch: low scoop', 'c_behind': 'Catch: behind him', 'breakup': 'Pass: breakup', 'batted': 'Pass: batted at the line',
+         'strip': 'Strip-sack (speed rush off the edge)', 'bull': 'Sack: bull rush up the middle', 'escape': 'Escape + scramble drill', 'covscr': 'Everyone covered: QB takes off',
+         'improv': 'Escapes, throws on the run', 'recheck': 'Reads: back to the man he passed over', 'cutback': 'Run: press + cutback', 'bounce': 'Run: press + bounce outside'}
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
