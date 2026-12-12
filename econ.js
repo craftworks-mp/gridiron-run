@@ -6,8 +6,8 @@
   const at = (a, lv) => a[Math.max(0, Math.min(MAX, lv | 0))];
   // per-level effects (index 0 = not built); `lv` = what each level adds, shown in the shop
   const FAC = {
-    train: { n: 'Training Complex', xf: 'fuel', off: [0, 0, 0, 0, 1, 1], prac: [0, 0, 1, 1, 1, 1], ready: [0, 1, 1, 2, 2, 2],
-      lv: ['Readiness +1 a week', '+1 to practice gains', 'Readiness +2 a week', '+1 to your whole offense', 'Unlocks its X-Factor'] },
+    train: { n: 'Training Complex', xf: 'fuel', off: [0, 0, 0, 1, 1, 1], prac: [0, 0, 1, 1, 2, 2], ready: [0, 1, 1, 1, 1, 1], // 12/12 audit: readiness +2 a week made it +2.5 wins; trimmed
+      lv: ['Readiness +1 a week', '+1 to practice gains', '+1 to your whole offense', '+2 to practice gains', 'Unlocks its X-Factor'] },
     film: { n: 'Film Room', xf: 'tells', plan: [0, 1, 1, 2, 3, 3],
       lv: ['Game plans +1', 'Scouting shows their top playmaker; unlocks the Play-Action plan', 'Game plans +2; Balanced grows to +2', 'Game plans +3; unlocks the West Coast plan', 'Unlocks its X-Factor and the Power Spread plan'] },
     def: { n: 'Defensive Facility', xf: 'bend', d: [[0, 0, 0], [0, 1, 0], [1, 1, 1], [1, 2, 1], [2, 2, 1], [2, 2, 2]], // rush, cov, rund
@@ -18,8 +18,8 @@
       lv: ['+1 RB power and burst', '+1 O-line run block', '+1 O-line pass block', '+2 RB power and burst', '+2 O-line run block'] },
     sci: { n: 'Sports Science', xf: 'fresh', ready: [0, 0, 1, 1, 1, 1], chemL: [0, 1, 1, 2, 2, 2], mom: [0, 0, 0, 5, 5, 10],
       lv: ['Losses cost 1 less chemistry', 'Readiness +1 a week', 'Losses cost 2 less chemistry', 'Momentum builds 5% faster', 'Momentum builds 10% faster'] },
-    kick: { n: 'Kicking Complex', xf: 'ice', fg: [0, 2, 2, 4, 4, 6], punt: [0, 0, 1, 1, 2, 2],
-      lv: ['+2% on field goals', '+1 yd net on punts', '+4% on field goals', '+2 yds net on punts', '+6% on field goals'] },
+    kick: { n: 'Kicking Complex', xf: 'ice', fg: [0, 3, 3, 6, 6, 9], punt: [0, 0, 2, 2, 3, 4], rng: [0, 0, 3, 3, 5, 7], pin: [0, 0, 0, 15, 15, 20], ret: [0, 0, 10, 10, 20, 20], // 12/12 audit: was +0.32 wins for $31M
+      lv: ['+3% on field goals', '+2 yds net on punts, +3 yds of FG range, 10% of kicks you field become big returns', '+6% on field goals', '15% of your kicks and punts pin them 6-12 yds deeper', '+9% on FGs, +7 yds of range, +4 yds net on punts, 20% big returns and 20% pins'] },
     media: { n: 'Media Center', xf: 'show', spons: [0, 10, 20, 30, 40, 50], hypeW: [0, 0, 1, 1, 2, 2],
       lv: ['Sponsor checks +10%', '+1 hype a win', 'Sponsor checks +30%', '+2 hype a win', 'Sponsor checks +50%'] }
   };
@@ -27,12 +27,12 @@
   const XF = {
     fuel: ['Fourth-Quarter Fuel', '+2 to your whole offense in the 4th quarter'],
     tells: ['Tells', 'Your QB reads the blitz: a hot read cuts sacks on blitzes'],
-    bend: ["Bend Don't Break", '+4 team D inside your 20'],
+    bend: ["Bend Don't Break", '+5 team D on 3rd down and inside your 30'],
     pit: ['Snake Pit', 'Home games: their QB plays at -3 on 3rd down, and the crowd draws false starts'],
     rty: ['Run Through You', 'More broken tackles on every carry and catch'],
-    fresh: ['Fresh Legs', 'Your momentum meter starts each half 25% full'],
-    ice: ['Ice in the Veins', '+8% on 4th-quarter kicks in a one-score game'],
-    show: ['Showtime', 'Prime-time and marquee games: momentum starts at 50% and hype gains double']
+    fresh: ['Fresh Legs', '+4 team D after halftime; momentum starts each half 25% full and builds 25% faster'],
+    ice: ['Ice in the Veins', '4th quarter and overtime of a one-score game: +3 to your offense, +8% on kicks'],
+    show: ['Showtime', 'Prime-time and marquee games: +2 to your offense, momentum starts at 50% and hype gains double']
   };
   const XF_SLOTS = 3;
   const blank = () => { const o = {}; FAC_IDS.forEach(k => o[k] = 0); return o; };
@@ -50,7 +50,7 @@
       hypeMul: 1 + at(F.fans.hype, v('fans')) / 100, winCash: at(F.fans.winCash, v('fans')),
       rbP: at(F.weight.rbP, v('weight')), olR: at(F.weight.olR, v('weight')), olP: at(F.weight.olP, v('weight')),
       chemL: at(F.sci.chemL, v('sci')), momGain: 1 + at(F.sci.mom, v('sci')) / 100,
-      kickAdj: at(F.kick.fg, v('kick')) / 100, puntAdj: at(F.kick.punt, v('kick')),
+      kickAdj: at(F.kick.fg, v('kick')) / 100, puntAdj: at(F.kick.punt, v('kick')), kickRng: at(F.kick.rng, v('kick')), kickPin: at(F.kick.pin, v('kick')) / 100, kickRet: at(F.kick.ret, v('kick')) / 100,
       spons: 1 + at(F.media.spons, v('media')) / 100, hypeW: at(F.media.hypeW, v('media'))
     };
   }
@@ -72,32 +72,32 @@
   const TREE = {
     oc: { run: { n: 'Run game', lv: ['+1 run block and RB burst/power on every run', '+2 on every run', '+3 on every run'] },
           pass: { n: 'Pass game', lv: ['+1 route running and pass block on every pass', '+2 on every pass', '+3 on every pass'] },
-          sit: { n: 'Situational', lv: ['+1 to your offense on 3rd down and in the red zone; +1 on 4th-down/2-pt calls; +1 trick tier', '+2 on those snaps, +2 trick tiers', '+3 on those snaps, +3 trick tiers (caps at 3 with your Playbook)'] } },
+          sit: { n: 'Situational', lv: ['+1 to your offense on 3rd down and in the red zone; +1 on 4th-down/2-pt calls; +1 trick tier', '+1 on those snaps, +2 on calls, +2 trick tiers', '+2 on those snaps, +3 on calls, +3 trick tiers (caps at 3 with your Playbook)'] } },
     dc: { rush: { n: 'Pass rush', lv: ['+1 pass rush on every snap', '+2 pass rush', '+3 pass rush; Zero Blitz plays as its ★ version with a wider window'] },
           cov: { n: 'Coverage', lv: ['+1 coverage on every snap', '+2 coverage', '+3 coverage; Prevent, Robber and Press Man play as ★ with wider windows'] },
-          rund: { n: 'Run D', lv: ['+1 run D on every snap', '+2 run D', '+3 run D; Bear Front plays as its ★ version with a wider window'] } },
-    st: { kick: { n: 'Kicking', lv: ['+2 yds of FG range, +2% on kicks', '+4 yds, +4%', '+6 yds, +6%'] },
+          rund: { n: 'Run D', lv: ['+3 run D on every snap', '+6 run D', '+9 run D; Bear Front plays as its ★ version with a wider window'] } },
+    st: { kick: { n: 'Kicking', lv: ['+3 yds of FG range, +4% on kicks, +1 yd net on punts; drives after your kicks start 1 yd deeper', '+6 yds, +8%, +2 yds; 2 yds deeper', '+9 yds, +12%, +3 yds; 3 yds deeper'] },
           ret: { n: 'Returns', lv: ['12% of kicks and punts you field become a big return (+8 to +15 yds)', '24%', '36%'] },
           kcov: { n: 'Coverage', lv: ['12% of your kicks and punts pin them 6-12 yds deeper', '24%', '36%'] } }
   };
   // capstones (12/10): one per coach, free once all 3 of his branches are maxed; a named moment, about half an X-Factor (tools/staff_sim.js)
-  const CAP = { oc: { id: 'caller', n: 'Play-Caller', d: 'Once a game, your first 3rd down of 4+ yards after halftime gets his best call: +6 to your offense on that snap' },
-    dc: { id: 'hawk', n: 'Takeaway Artist', d: 'In the 4th quarter and overtime, their throws into tight windows get picked off 30% more often' },
-    st: { id: 'hidden', n: 'Hidden Yardage', d: 'Once a game, the first kick or punt you field after halftime is a big return (+10 to +18 yds)' } };
+  const CAP = { oc: { id: 'caller', n: 'Play-Caller', d: 'Your first 3rd down of 4+ yards in each half gets his best call: +8 to your offense on that snap' },
+    dc: { id: 'hawk', n: 'Takeaway Artist', d: 'In the 2nd half and overtime: +1.5 coverage and pass rush, and their throws into tight windows get picked off 60% more often' },
+    st: { id: 'hidden', n: 'Hidden Yardage', d: 'The first kick or punt you field in each half is a big return (+10 to +18 yds)' } };
   const capOn = (fo, r) => Object.keys(TREE[r]).every(b => fo.tree[r][b] >= 3);
   const TREE_OLD_COST = [3, 5, 8]; // the 12/09 two-branch trees, refunded on load
   const DC_UNIT = { zero: 'rush', prevent: 'cov', robber: 'cov', press: 'cov', bear: 'rund' }; // which DC branch's level 3 strengthens each defensive call
   const TREE_COST = [3, 5, 8]; // $M per level: $16M a branch, $144M for all 9 (tuned by tools/econ_sim.js)
   const POS = {
     qb: { n: 'QB coach', slots: ['QB'], keys: ['acc', 'iq'], what: 'QB accuracy and IQ' },
-    rb: { n: 'RB coach', slots: ['RB'], keys: ['burst', 'power'], what: 'RB burst and power' },
+    rb: { n: 'RB coach', slots: ['RB'], keys: ['burst', 'power', 'speed', 'yac'], plus: [['OL', ['rb', 'pb']]], what: 'RB burst, power, speed and YAC, plus run block and blitz pickup up front' },
     wr: { n: 'WR/TE coach', slots: ['WR1', 'WR2', 'TE', 'FLEX'], keys: ['route', 'hands'], what: 'route and hands for WRs and the TE' },
     ol: { n: 'O-line coach', slots: ['OL'], keys: ['pb', 'rb'], what: 'pass and run block' }
   };
   const POS_IDS = Object.keys(POS), POS_COST = [3, 4, 6], POS_B = [0, 1, 2, 3];
   const posHire = () => 3; // hiring is level 1: a flat $3M, so a coach's stars stay hidden until Analytics LV 2
   const posBonus = (lv, stars) => lv ? POS_B[Math.min(3, lv)] + ((stars || 1) >= 3 ? 1 : 0) : 0; // a ★★★ coach adds +1 more
-  const AN = { n: 'Analytics dept', cost: [4, 7, 10], lv: ['+1 to your offense on coach calls; scouting shows their weakest unit', 'Game plans +1; coach ratings shown on every hire', 'Tips: the best deadline offer and the best hire are marked'] };
+  const AN = { n: 'Analytics dept', cost: [4, 7, 10], lv: ['+1 to your offense on 3rd down; scouting shows their weakest unit', 'Every game plan +1 (Balanced too); coach ratings shown on every hire', 'Tips: the best deadline offer and the best hire are marked'] };
   const MKT = { cost: 4, hype: 12 }; // once per season section, before its sponsor check
   const BOOSTS = { hype: ['Hype video', '+1 to your whole offense this game', 4], film: ['Film binge', '+2 team D this game', 4], speech: ['Tunnel speech', 'Momentum starts this game at 50%', 3] };
   const treeBlank = () => ({ oc: { run: 0, pass: 0, sit: 0 }, dc: { rush: 0, cov: 0, rund: 0 }, st: { kick: 0, ret: 0, kcov: 0 } });
@@ -112,11 +112,11 @@
   const boostsOpen = fo => Object.keys(TREE).every(r => Object.keys(TREE[r]).every(b => fo.tree[r][b] >= 3)) && POS_IDS.every(k => fo.pos[k] && fo.pos[k].lv >= 3);
   // every number a game uses from the front office
   function fofx(fo) { const t = fo.tree, a = fo.an || 0;
-    return { ocCall: t.oc.sit + (a >= 1 ? 1 : 0), trickPlus: t.oc.sit, dcUp: Object.keys(DC_UNIT).filter(k => t.dc[DC_UNIT[k]] >= 3),
+    return { ocCall: t.oc.sit, an3: a >= 1 ? 1 : 0, trickPlus: t.oc.sit, dcUp: Object.keys(DC_UNIT).filter(k => t.dc[DC_UNIT[k]] >= 3),
       staff: { run: t.oc.run, pass: t.oc.pass, sit: t.oc.sit, rush: t.dc.rush, cov: t.dc.cov, rund: t.dc.rund, kick: t.st.kick, ret: t.st.ret, kcov: t.st.kcov },
-      caps: Object.keys(CAP).filter(r => capOn(fo, r)).map(r => CAP[r].id), stRange: 2 * t.st.kick, kickAdj: 0.02 * t.st.kick, plan: a >= 2 ? 1 : 0, scout: a >= 1, rate: a >= 2, tips: a >= 3,
+      caps: Object.keys(CAP).filter(r => capOn(fo, r)).map(r => CAP[r].id), stRange: 3 * t.st.kick, kickAdj: 0.04 * t.st.kick, puntAdj: t.st.kick, koDeep: t.st.kick, plan: a >= 2 ? 1 : 0, scout: a >= 1, rate: a >= 2, tips: a >= 3,
       pos: POS_IDS.reduce((o, k) => { const c = fo.pos[k]; o[k] = c ? posBonus(c.lv, c.stars) : 0; return o; }, {}) }; }
-  const BUILD = 'h29';
+  const BUILD = 'h30';
   const E = { BUILD, MAX, COST, FAC, FAC_IDS, XF, XF_SLOTS, blank, migrate, nextCost, unlocked, fx, gameCash, SPONSOR, sponsorCash, GOAL_CASH, hypeAfter, TREE, TREE_COST, CAP, capOn, DC_UNIT, POS, POS_IDS, POS_COST, posHire, posBonus, AN, MKT, BOOSTS, foBlank, foOf, treeNext, boostsOpen, fofx };
   if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.GridEcon = E;
 })(typeof window !== 'undefined' ? window : globalThis);
