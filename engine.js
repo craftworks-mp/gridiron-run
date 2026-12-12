@@ -548,126 +548,29 @@
       const play = pickPlay(R, call, st, ctx.side); ev.play = play.id; ev.form = play.f; if (play.ed) ev.rt = { r: play.r, p: play.p }; { const fp = famPen(ctx.side, play.id, ev); if (fp) { dRush += fp * 0.5; dCov += fp; dRun += fp; pocket = clamp(pocket - fp * 0.5 * K.pocket, 1.2, 5); ev.pocket = +pocket.toFixed(2); } }
       const LU = lineUp(ol, ctx.front, ol.pb, dRush, ol.rb, dRun);
       ev.line = LU.m.map(x => [LU.O[x.o].spot, LU.O[x.o].name, LU.D[x.d].name, LU.D[x.d].pos, Math.round(x.pb - LU.D[x.d].rush), x.c || 0]);
-      const stay = ['TE', 'RB', 'FLEX'].filter(k => play.r[k] === 'block').length;
-      let pz; { const mi = wpick(R, [0, 1, 2, 3], LU.m.map(x => Math.exp((LU.D[x.d].rush - x.pb) * 0.07)));
-        if (ev.rush > 4 && R() < clamp((ev.rush - 4 - stay) * 0.35 + 0.1, 0.05, 0.7)) pz = { by: '', pos: 'LB', side: R() < 0.5 ? -1 : 1, free: 1, move: 'free' };
-        else { const x = LU.m[mi], dd = LU.D[x.d], oo = LU.O[x.o], edgeR = x.o === 0 || x.o === 4; pz = { by: dd.name, pos: dd.pos, num: dd.num, vs: oo.name, spot: oo.spot, side: x.o === 0 ? -1 : x.o === 4 ? 1 : 0, move: edgeR ? (R() < 0.55 ? 'speed' : 'rip') : (dd.wt || 300) >= 310 && R() < 0.6 ? 'bull' : 'swim' }; }
-        pz.t = ev.pocket; ev.pz = pz; }
-      let improv = false;
-      // pressure: QB had less time than the route needs
-      if (pocket < need) {
-        const short = need - pocket; let sackP = clamp(0.15 + short * 0.32 - (qb.mob - 64) * 0.006 - (qb.iq - 64) * 0.004, 0.05, 0.75);
-        if (!cf('spy') && hasA(qb, 'escape') && R() < 0.5 * aM(qb)) { sackP = 0; fire(qb, 'escape'); }
-        if (ctx.tells && blitz) { sackP *= 0.45; ev.hotRead = true; }
-        const sk = R() < sackP;
-        if (sk && R() < clamp(0.3 + (qb.iq - 64) * 0.012 + (ctx.hot ? 0.1 : 0), 0.12, 0.55)) { ev.result = 'incomplete'; ev.how = 'throwaway'; ev.target = null; ev.yards = 0; ev.clock = 7; ev.pressured = true; ev.need = need; ev.why.push(`Pocket held ${ev.pocket}s, ${qb.name} threw it away`); return ev; }
-        if (sk) { ev.result = 'sack'; ev.yards = -Math.round(4 + R() * 6); ev.fumble = R() < (pz.side === -1 || pz.free ? 0.09 : 0.035); ev.strip = ev.fumble; ev.need = need; ev.clock = 35; ev.why.push(`Pocket held ${ev.pocket}s, ${pz.by || 'a blitzer'} got home`); return ev; }
-        if (R() < (cf('spy') ? 0.04 : 0.18 + (qb.mob - 64) * 0.008)) {
-          if (R() < clamp(0.22 + (qb.acc - 64) * 0.008 + (qb.iq - 64) * 0.004, 0.08, 0.4)) { improv = true; ev.escape = true; }   // escapes and throws on the run (scramble drill)
-          else { ev.result = 'scramble'; ev.escape = true; ev.carrier = qb.name; ev.yards = Math.round(clamp(2 + (qb.mob - 60) * 0.12 + gauss(R) * 3, -2, 25)); ev.need = need; ev.clock = 35; ev.why.push(`${qb.name} escaped pressure`); return ev; } }
-        ev.pressured = true;
-      }
-      // target: every route runner on the play, weighted by route + ovr and the play's design
-      const cands = ['WR1', 'WR2', 'TE', 'FLEX', 'RB'].filter(k => off[k] && play.r[k] && play.r[k] !== 'block' && (k !== 'RB' || call === 'short' || play.p.includes('RB')));
-      if (!cands.length) cands.push('WR1');
-      const rz = st.yl >= 80;
-      const w = cands.map(s => { const p = off[s]; const boost = (rz && hasA(p, 'redzone') ? 2 : 1) * (ev.pressured && call === 'short' && hasA(p, 'valve') ? 2 : 1); const r = (p.route || p.hands || 64); const d = call === 'short' ? 0 : (p.speed || 60) - 64; return Math.exp((r - 64) * 0.04 + d * 0.03 + (p.ovr - 70) * 0.02) * (s === 'RB' ? 0.45 : s === 'TE' && call !== 'short' ? 0.6 : 1) * boost * (s === dbl ? SCH.dblLook : 1) * (play.p[0] === s ? 1.8 : play.p.includes(s) ? 1.25 : 0.8); });
-      const topS = cands.slice().sort((a, b) => ((off[b].route || 60) + (off[b].speed || 60)) - ((off[a].route || 60) + (off[a].speed || 60)))[0];
-      const sepOf = s0 => { const p = off[s0]; return clamp(LEAGUE.sep - (s0 === topS && !dbl ? K.shade : 0) - (s0 === dbl ? SCH.dblSep * scS : 0) + (dbl && s0 !== dbl ? SCH.dblOthers : 0) + (ctx.hot ? 0.4 : 0) + ((p.route || 62) - dCov) * 0.05 + (call !== 'short' ? ((p.speed || 60) - dCov) * 0.03 : 0) + (call === 'pa' ? 0.5 : 0) + gauss(R) * 0.9, 0, 6); };
-      const seps = {}; cands.forEach(c => seps[c] = sepOf(c)); if (dbl && cands.includes(dbl)) ev.dbl = dbl;
-      // timed reads (realism pass): each route opens at its break and closes as the defender recovers; crossers can uncover late
-      const brk = {}, late = {}; cands.forEach(c => { const rr = RT[play.r[c]] || [8, 1.6]; brk[c] = rr[1] + (call === 'pa' ? 0.15 : 0); late[c] = LATE[play.r[c]] && R() < 0.35 ? 0.9 : 0; });
-      const sepAt = (c, t) => { const s0 = seps[c], b0 = brk[c]; if (t < b0 - 0.25) return s0 * 0.45; const win = 0.85 + (s0 > 2 ? 0.3 : 0); if (t <= b0 + win) return s0; return Math.max(0.2, s0 - 0.9 * (t - b0 - win) + late[c] * Math.min(1, t - b0 - win)); };
-      const T0 = (['gun', 'trips', 'empty', 'bunch', 'split'].includes(play.f) ? 0.75 : play.f === 'pistol' ? 0.9 : 1.05) + (call === 'pa' ? 0.35 : 0), rdT = clamp(0.55 - (qb.iq - 64) * 0.006, 0.32, 0.75);
-      const pi = c => play.p.indexOf(c) < 0 ? 9 : play.p.indexOf(c);
-      const first = wpick(R, cands, w), order = [first, ...cands.filter(c => c !== first).sort((a, b) => pi(a) - pi(b) || w[cands.indexOf(b)] - w[cands.indexOf(a)])];
-      const limit = ev.pressured ? Math.max(T0 + 0.3, pocket) : Math.max(pocket, need + 0.5);
-      let slot = null, sep = 0, tSel = 0, tq = T0; const looks = [];
-      for (let ps = 0; ps < 2 && !slot; ps++) for (const c of order) { const tl = Math.max(tq, brk[c] - 0.2); if (tl > limit) break; const th = 1.35 - 0.2 * Math.max(0, tl - 2.4) - (ps ? 0.2 : 0);
-        // re-check: a man he already passed over who has come open since (crossers uncovering, late breaks) gets the ball
-        const back = [...new Set(looks.map(l => l[0]))].filter(x => x !== c).find(x => sepAt(x, tl) >= th + 0.25 && sepAt(x, tl) > looks.filter(l => l[0] === x).pop()[2] + 0.4);
-        if (back) { const s2 = sepAt(back, tl); looks.push([back, +tl.toFixed(2), +s2.toFixed(2), 1]); slot = back; sep = s2; tSel = tl; ev.recheck = back; break; }
-        const s1 = sepAt(c, tl); looks.push([c, +tl.toFixed(2), +s1.toFixed(2)]); tq = tl + rdT; if (s1 >= th) { slot = c; sep = s1; tSel = tl; break; } }
-      if (!slot) {
-        // nobody came open in time: a mobile QB takes off when everyone's covered, otherwise he throws to the best look he has
-        if (!ev.pressured && !improv && !cf('spy') && R() < clamp((qb.mob - 58) * 0.012, 0, 0.3)) { ev.result = 'scramble'; ev.covScr = true; ev.carrier = qb.name; ev.looks = looks; ev.yards = Math.round(clamp(2.5 + (qb.mob - 60) * 0.12 + gauss(R) * 3, -1, 25)); ev.need = limit; ev.clock = 35; ev.why.push(`Everyone covered, ${qb.name} took off`); return ev; }
-        slot = cands.slice().sort((a, b) => sepAt(b, limit) - sepAt(a, limit))[0]; sep = sepAt(slot, limit); tSel = limit; ev.held = true; }
-      if (improv) { slot = cands.slice().sort((a, b) => seps[b] - seps[a])[0]; sep = seps[slot] + 0.6; tSel = pocket + 1.0; ev.improv = true; ev.pressured = true; }
-      ev.reads = looks.length; ev.looks = looks; ev.readOrder = [...new Set(looks.map(l => l[0]))]; if (!ev.readOrder.includes(slot)) ev.readOrder.push(slot);
-      // off-script: a man WIDE OPEN (3+ yds, 1+ more than the read he's on) outside the progression gets spotted by IQ (~50% at 60, ~90% at 80+), less under pressure
-      { const wide = cands.filter(c => !ev.readOrder.includes(c) && seps[c] >= 3 && seps[c] > sep + 1).sort((a, b) => seps[b] - seps[a]);
-        if (wide.length && R() < clamp(0.5 + (qb.iq - 60) * 0.02 - (ev.pressured ? 0.15 : 0), 0.2, 0.92)) { slot = wide[0]; sep = seps[slot]; ev.spotted = true; ev.readOrder.push(slot); } }
-      // never force it into coverage: if the man he's on is covered (<1 yd) and anyone is 3+ yd open, he throws to the open man (motion realism part 1)
-      if (sep < 1) { const wide = cands.filter(c => c !== slot && seps[c] >= 3).sort((a, b) => seps[b] - seps[a]); if (wide.length) { slot = wide[0]; sep = seps[slot]; ev.spotted = true; if (!ev.readOrder.includes(slot)) ev.readOrder.push(slot); } }
-      ev.seps = {}; cands.forEach(c => ev.seps[c] = +seps[c].toFixed(2));
-      // everyone covered: a smart QB checks it down to the back instead of forcing it
-      let chk = false;
-      if (sep < 0.8 && off.RB && slot !== 'RB' && R() < clamp(0.3 + (qb.iq - 64) * 0.025, 0.15, 0.8)) { slot = 'RB'; sep = 1.6 + R() * 1.4; chk = true; ev.checkdown = true; }
-      ev.tThrow = +(tSel + 0.12).toFixed(2); ev.need = ev.tThrow; ev.route = play.r[slot];
-      const tg = off[slot]; ev.target = tg.name; ev.slot = slot;
-      // size matchups (Update 1): the real cover man on this target; height / weight gaps measured against the usual gap for that matchup
-      const DBs = ctx.db || null, cv = DBs ? DBs[{ WR1: 0, WR2: 1, FLEX: 3, TE: R() < 0.5 ? 2 : 4, RB: 5 }[slot]] : null;
-      const BH = { WR1: 1.35, WR2: 1.35, FLEX: 0.8, TE: 3.45, RB: -2.8 }[slot] || 0, BW = { WR1: 9, WR2: 9, FLEX: -3, TE: 28, RB: -26 }[slot] || 0; // mean gaps (data.json vs lines.json db)
-      const hE = cv && tg.ht ? clamp(tg.ht - cv.ht - BH, -6, 6) : 0, wE = cv && tg.wt ? clamp(tg.wt - cv.wt - BW, -40, 40) : 0;
-      if (cv) { ev.cov = { name: cv.name, pos: cv.pos, ht: cv.ht, wt: cv.wt }; ev.hE = +hE.toFixed(1); }
-      const rd0 = RT[play.r[slot]] ? RT[play.r[slot]][0] : 8, scr = rd0 <= 0, rng0 = call === 'short' ? [1, 9] : call === 'deep' ? [14, 38] : [8, 24];
-      const depth = chk ? 1 + R() * 3 : improv ? 5 + R() * 12 : scr ? Math.max(0, rd0 + R() * 1.5) : clamp(rd0 + gauss(R) * 2.2, rng0[0], rng0[1]); ev.depth = Math.round(depth);
-      let sepB = 0, lg = 0;
-      if (call !== 'short' && hasA(tg, 'deepthreat')) sepB += 0.5 * fire(tg, 'deepthreat');
-      if (call !== 'short' && hasA(tg, 'seam')) sepB += 0.5 * fire(tg, 'seam');
-      if (st.down >= 3 && hasA(qb, 'general')) sepB += 0.4 * fire(qb, 'general');
-      const sep2 = clamp(sep + sepB, 0, 6); ev.sep = +sep2.toFixed(2);
-      if (call !== 'short' && hasA(qb, 'deepball')) lg += 0.35 * fire(qb, 'deepball');
-      if (tight && hasA(qb, 'clutch')) lg += 0.35 * fire(qb, 'clutch');
-      if (tight && hasA(tg, 'clutch')) lg += 0.3 * fire(tg, 'clutch');
-      if (st.down >= 3 && hasA(tg, 'possession')) lg += 0.4 * fire(tg, 'possession');
-      if (rz && hasA(tg, 'redzone')) lg += 0.5 * fire(tg, 'redzone');
-      if (ev.pressured && hasA(tg, 'valve')) lg += 0.5 * fire(tg, 'valve');
-      const armPen = call === 'short' ? 0 : (70 - qb.arm) * 0.03;
-      const fr = ctx.front && ctx.front.length ? ctx.front : null, dlH = fr ? fr.reduce((a, d) => a + (d.ht || 75.5), 0) / fr.length : 75.5, batK = clamp(1 + ((dlH - 75.5) - ((qb.ht || 75) - 75.1)) * 0.12, 0.55, 1.8);
-      const pC = sig(0.55 + sep2 * 0.45 + (qb.acc - 64) * 0.04 + ((tg.hands || 64) - 64) * K.hands - depth * 0.055 - armPen - (ev.pressured ? 0.6 : 0) + lg + hE * (sep2 < 1.4 || call === 'deep' ? 0.045 : 0.015));
-      ev.pComp = +pC.toFixed(2);
-      const pInt = clamp((0.003 + Math.max(0, 1.9 - sep2) * (0.06 - (qb.iq - 64) * 0.0013) + (sep2 < 1.9 && ev.pressured ? 0.02 : 0) + (sep2 < 1.9 && call === 'deep' ? 0.012 : 0)) * (call === 'short' && cf('intX') ? cf('intX') : 1) * (ctx && ctx.hawk ? 1.6 : 1) * 1.3 * clamp(1 - hE * 0.035, 0.75, 1.25), 0.004, 0.14); // x1.3: realism pass (timed reads) kept INT% level with main
-      const throwType = () => (ev.throwT = chk ? 'touch' : call === 'deep' ? (sep2 >= 1.8 || R() < 0.5 ? 'lob' : 'bullet') : call === 'short' ? (sep2 >= 2 && R() < 0.3 ? 'touch' : 'bullet') : (R() < (depth >= 15 || sep2 >= 2.2 ? 0.7 : 0.35) ? 'touch' : 'bullet'));
-      const placeW = tt => ({ stride: Math.max(0.4, 1.6 + (qb.acc - 64) * 0.06 + sep2 * 0.3 - (ev.pressured ? 0.6 : 0)), high: 0.35 + (tt === 'bullet' ? 0.2 : 0) + (sep2 < 1.1 ? 0.3 : 0), low: 0.3 + (tt === 'bullet' ? 0.15 : 0) + (ev.pressured ? 0.2 : 0), behind: 0.3 + (call === 'short' ? 0.15 : 0) + (ev.pressured ? 0.2 : 0), long: tt === 'lob' ? 0.45 : 0.12 });
-      const wideR = slot === 'WR1' || slot === 'WR2';
-      const catchPick = () => { const tt = throwType(), W = placeW(tt), pk = Object.keys(W), pl = ev.place = wpick(R, pk, pk.map(k => W[k]));
-        const hands = tg.hands || 64, tall = (tg.ht || 73) >= 75; let c;
-        if (hasA(tg, 'highlight') && (pl === 'behind' || pl === 'high' || pl === 'long') && R() < 0.35 * aM(tg)) { c = 'onehand'; fire(tg, 'highlight'); }
-        else if (wideR && call !== 'deep' && (pl === 'stride' || pl === 'high' || pl === 'long') && R() < 0.08) c = 'toetap';
-        else if (sep2 < 1.1) c = (pl === 'high' || pl === 'long' || tt === 'lob') && (tall || hands >= 70 || R() < 0.35) ? 'highpoint' : 'contested';
-        else if (pl === 'long') c = R() < clamp(0.3 + (hands - 64) * 0.025, 0.1, 0.6) ? 'diving' : 'overshoulder';
-        else if (pl === 'low') c = R() < clamp(0.16 + (hands - 64) * 0.02, 0.05, 0.4) ? 'diving' : 'basket';
-        else if (pl === 'high') c = tall && R() < 0.5 ? 'highpoint' : 'hands';
-        else if (pl === 'stride') c = tt === 'lob' ? 'overshoulder' : (slot === 'TE' || slot === 'RB' || hands < 62) && R() < 0.5 ? 'basket' : 'hands';
-        else c = 'hands';
-        ev.catchT = c; ev.sideline = c === 'toetap'; };
-      const x = R();
-      if (x < pInt) { ev.result = 'int'; throwType(); ev.place = sep2 < 1 ? 'behind' : 'high'; ev.yards = 0; ev.clock = 8; ev.why.push(`Only ${ev.sep} yd of separation on ${tg.name}`); return ev; }
-      if (x < pInt + pC * (1 - pInt)) {
-        catchPick();
-        const yacTk = ((tg.yac || 62) - (dCov + dRun) / 2);
-        const yA = hasA(tg, 'yac') ? aM(tg) : 0;
-        let yac = Math.max(0, 1.4 + yacTk * 0.05 + sep2 * 0.45 + yA * 2.5 + gauss(R) * 2); if (R() < sig(-4.3 + sep2 * 0.45 + ((tg.speed || 60) - 64) * 0.04) * (1 + yA * 0.4)) { yac += R() < sig(-1.6 + ((tg.speed || 60) - 64) * 0.06) ? 999 : 12 + (-Math.log(1 - R())) * 13; ev.big = true; if (yA) fire(tg, 'yac'); }
-        if (ctx.rty && R() < 0.09) yac += 3 + R() * 4;
-        if (ev.catchT === 'diving' || ev.catchT === 'toetap') { yac = 0; ev.big = false; ev.endCatch = true; }
-        else { if (yac < 900) yac *= CATCH_YAC[ev.place] * CY; if (yac < 900) yac = Math.max(0, yac + contact(R, tg, (dCov + dRun) / 2 - wE * 0.06, false, fire, 'pass', ev)); }
-        if (cv && sep2 < 1.4 && hE >= 2) ev.sizeTag = `${fIn(tg.ht)} ${lastN(tg.name)} OVER ${fIn(cv.ht)} ${lastN(cv.name)}`; else if (cv && ev.broken && wE >= 15) ev.sizeTag = `${tg.wt} LB ${lastN(tg.name)} RUNS THROUGH ${lastN(cv.name)}`;
-        ev.result = 'complete'; ev.contested = sep2 < 1.1; ev.broken = ev.broken || 0; ev.yards = Math.round(clamp(depth + yac, 0, 100 - st.yl)); ev.yac = Math.max(0, ev.yards - Math.round(depth)); ev.clock = 36; ev.fumble = R() < 0.006;
-        ev.why.push(`${ev.sep} yd open, ${Math.round(pC * 100)}% catch odds`);
-      } else {
-        ev.result = 'incomplete'; ev.contested = sep2 < 1.1; ev.yards = 0; ev.clock = 7;
-        const hw = { drop: 0.16 + (64 - (tg.hands || 64)) * 0.012 + (sep2 > 2 ? 0.22 : 0), breakup: (0.14 + Math.max(0, 2 - sep2) * 0.35) * clamp(1 - hE * 0.07, 0.6, 1.45), overthrow: 0.12 + (call !== 'short' ? 0.18 : 0) + (ev.pressured ? 0.15 : 0) + (64 - qb.acc) * 0.008, underthrow: call === 'deep' ? 0.14 + (70 - qb.arm) * 0.01 : 0.03, batted: (call === 'short' ? 0.06 + Math.max(0, dRush - 70) * 0.004 : 0.01) * batK };
-        const hk = Object.keys(hw); ev.how = wpick(R, hk, hk.map(k => Math.max(0.01, hw[k])));
-        if (cv && ev.how === 'breakup' && hE <= -2) ev.sizeTag = `${fIn(cv.ht)} ${lastN(cv.name)} GETS A HAND ON IT`;
-        if (ev.how === 'batted' && batK >= 1.25) ev.sizeTag = `TALL FRONT · BATTED AT THE LINE`;
-        throwType(); ev.place = { drop: R() < 0.6 ? 'stride' : 'behind', breakup: R() < 0.5 ? 'high' : 'behind', overthrow: R() < 0.6 ? 'long' : 'high', underthrow: 'low', batted: 'low' }[ev.how];
-        if (hasA(tg, 'highlight') && (ev.how === 'overthrow' || ev.how === 'breakup' || ev.how === 'underthrow') && R() < 0.16 * aM(tg)) {
-          fire(tg, 'highlight'); ev.result = 'complete'; ev.catchT = 'onehand'; ev.how = undefined; ev.place = ev.place === 'low' ? 'low' : ev.place;
-          const y1 = ev.place === 'long' || ev.place === 'high' ? 1 + R() * 3 : R() * 2; ev.yards = Math.round(clamp(depth + y1, 0, 100 - st.yl)); ev.yac = Math.max(0, ev.yards - Math.round(depth)); ev.clock = 36; ev.broken = 0;
-          ev.why = ev.why.filter(w => !/^\d+% throw/.test(w)); ev.why.push(`${tg.name} made a one-handed grab`); return ev; }
-        ev.why.push(`${Math.round(pC * 100)}% throw, ${{ drop: 'dropped', breakup: 'broken up', overthrow: 'overthrown', underthrow: 'underthrown', batted: 'batted at the line' }[ev.how]}`);
-      }
+      // player sim phase 1 (12/12): every pass snap is played out player by player (sim.js); nothing here rolls the result
+      const SIMP = root.GridironSim || (typeof require !== 'undefined' ? require('./sim.js') : null);
+      const fr = ctx.front && ctx.front.length ? ctx.front : null; LU.D.forEach(d => { const f = fr && fr.find(x => x.name === d.name); if (f) d.ht = f.ht; });
+      const F = {}, AB = { QB: ['general', 'deepball', 'clutch', 'escape'], R: ['deepthreat', 'seam', 'clutch', 'possession', 'redzone', 'valve', 'highlight', 'yac'] };
+      ['QB', 'WR1', 'WR2', 'TE', 'FLEX', 'RB'].forEach(s0 => { const p = off[s0]; if (!p) return; (s0 === 'QB' ? AB.QB : AB.R).forEach(a => { if (hasA(p, a)) F[s0 + ':' + a] = aM(p); }); });
+      const shellC = card ? ({ blitz: 'blitz', box: 'box', dl_box: 'box', cover2: 'c2', dl_two: 'c2', spy: 'spy' }[ctx.card] || 'base') : blitz ? 'blitz' : 'base';
+      const S = SIMP.pass(R, { off, form: play.f, routes: play.r, prim: play.p, ol: LU.O, lu: LU, dCov, dRun, db: ctx.db || null, shell: shellC, box, rushN: ev.rush, spy: !!cf('spy'), hot: !!ctx.hot, tells: !!(ctx.tells && blitz),
+        rt: RT, bump: blitz && !card ? 12 : 0, wall: hasA(ol, 'wall') ? 4 * aM(ol) : 0, intX: cf('intX') || 0, hawk: !!(ctx && ctx.hawk), rty: !!ctx.rty, dbl, tight, down: st.down, togo: st.togo, yl: st.yl, call, F, trk: !!ctx.trk,
+        moveTry: (R2, p, tack, short) => moveTry(R2, p, tack, short, fire) });
+      S.used.forEach(([s0, a]) => fire(off[s0], a)); if (hasA(ol, 'wall') && !S.pz) fire(ol, 'wall');
+      const keep = ['result', 'how', 'yards', 'yac', 'depth', 'sep', 'contested', 'pressured', 'escape', 'improv', 'covScr', 'held', 'spotted', 'checkdown', 'looks', 'readOrder', 'reads', 'seps', 'tThrow', 'throwT', 'place', 'catchT', 'pComp', 'moves', 'broken', 'mvFail', 'trk', 'shellCov', 'sepThrow', 'whyT', 'aw'];
+      keep.forEach(k => { if (S[k] !== undefined) ev[k] = S[k]; });
+      ev.pocket = S.pocket; ev.need = S.tThrow || S.pocket; if (S.pz) { const d = LU.D[+S.pz.id.slice(2)] || {}; ev.pz = Object.assign(pz0(S.pz, d), { t: S.pz.t }); } else ev.pz = { by: '', pos: 'DL', side: 0, move: 'speed', t: S.pocket, clean: 1 };
+      function pz0(z, d) { const sp = z.spot || 'OL2', oi = +sp.slice(2) || 2; return { by: d.name || z.by, pos: d.pos || (z.id[0] === 'D' ? 'DL' : 'LB'), num: d.num, vs: (LU.O[oi] || {}).name || z.vs, spot: (LU.O[oi] || {}).spot, side: oi === 0 ? -1 : oi === 4 ? 1 : 0, free: z.id[0] !== 'D' ? 1 : 0, move: oi === 0 || oi === 4 ? (R() < 0.55 ? 'speed' : 'rip') : (d.wt || 300) >= 310 && R() < 0.6 ? 'bull' : 'swim' }; }
+      const DBi = { CB0: 0, CB1: 1, S0: 2, S1: 3, LB0: 4, LB1: 5, LB2: 5 };
+      if (S.target) { const tg = off[S.target]; ev.slot = S.target; ev.target = tg.name; ev.route = play.r[S.target];
+        const cv = ctx.db && S.cov && DBi[S.cov] != null ? ctx.db[DBi[S.cov]] : null; if (cv) { ev.cov = { name: cv.name, pos: cv.pos, ht: cv.ht, wt: cv.wt }; ev.hE = tg.ht ? +(tg.ht - cv.ht).toFixed(1) : 0; }
+        if (S.sizeTag === 'OVER' && cv && tg.ht) ev.sizeTag = `${fIn(tg.ht)} ${lastN(tg.name)} OVER ${fIn(cv.ht)} ${lastN(cv.name)}`; else if (S.sizeTag === 'GETS A HAND ON IT' && cv) ev.sizeTag = `${fIn(cv.ht)} ${lastN(cv.name)} GETS A HAND ON IT`; else if (S.sizeTag) ev.sizeTag = S.sizeTag; }
+      if (ev.result === 'sack') { ev.fumble = R() < (ev.pz && (ev.pz.side === -1 || ev.pz.free) ? 0.09 : 0.035); ev.strip = ev.fumble; ev.clock = 35; ev.why.push(`Pocket held ${ev.pocket}s, ${ev.pz.by || 'a blitzer'} got home`); }
+      else if (ev.result === 'scramble') { ev.carrier = qb.name; ev.escape = ev.escape || false; ev.clock = 35; ev.why.push(ev.covScr ? `Everyone covered, ${qb.name} took off` : `${qb.name} escaped pressure`); }
+      else if (ev.result === 'int') { ev.yards = 0; ev.clock = 8; ev.why.push(`Only ${ev.sep} yd of separation on ${ev.target}`); }
+      else if (ev.result === 'complete') { ev.big = ev.yac >= 15; ev.clock = 36; ev.fumble = R() < 0.006; if (ev.catchT === 'onehand') ev.why.push(`${ev.target} made a one-handed grab`); else ev.why.push(`${ev.sep} yd open at the catch`); }
+      else { ev.result = 'incomplete'; ev.yards = 0; ev.clock = 7; if (ev.how === 'throwaway') { ev.target = null; ev.why.push(`${qb.name} threw it away`); } else ev.why.push({ drop: 'dropped', breakup: 'broken up', overthrow: 'overthrown', underthrow: 'underthrown', batted: 'batted at the line' }[ev.how] || 'incomplete'); }
       return ev;
     }
 
