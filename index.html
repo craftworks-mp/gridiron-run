@@ -1830,10 +1830,10 @@ function buildAnim(ev){
     let pktT=pk+.15;ov.push(t=>t>.35&&t<pktT?{k:'pkt',p:tr.QB(t),u:Math.max(0,Math.min(1,(t-pk*.55)/(pk*.45))),sd:pz?pz.side||0:0,c:t>=pk-.3?'#ff5a5a':'#4aa3ff'}:null);
     blitzers.forEach((id,i)=>{const[x,y]=F[id],gx=C+(i?-1:1)*1.8;if(press){tr[id]=path([[0,x,y],[pk,gx*.2+C*.8,drop+.6]]);return}
       // a blitz that doesn't get home still never stops: the first man is picked up by the back, fights him, then sheds after the throw;
-      // anyone left unblocked runs straight at the QB and arrives just as the ball comes out (hits him on the release)
+      // anyone left unblocked runs straight at the QB and arrives just as the ball comes out (no extra tag; sacks keep their own call-out)
       const ease=u=>u<0?0:u>1?1:u*u*(3-2*u),tRel=Math.min(pk,need||pk),tHit=tRel+.1,qAt=t=>tr.QB(Math.min(t,tHit+.4));
       if(i===0&&res!=='sack'){const bx=C+1.6,by=L-2.2;tr[id]=t=>{if(t<=.6){const u=ease(t/.6);return[x+(bx-x)*u,y+(by-y)*u]}if(t<=tRel){const u=(t-.6)/Math.max(.1,tRel-.6);return[bx-.15*u,by-.9*u]}const q=qAt(t),u=ease((t-tRel)/.55),sx=bx-.15,sy=by-.9;return[sx+(q[0]+.5-sx)*u,sy+(q[1]+.7-sy)*u]}}
-      else{tr[id]=t=>{const q=qAt(t),u=ease(t/tHit);return[x+(q[0]+(i?-.5:.5)-x)*u,y+(q[1]+.6-y)*u]};ov.push(t=>t>tHit-.15&&t<tHit+.8?{k:'tag',p:tr[id](t),t:'UNBLOCKED · HITS HIM AS HE THROWS',c:'#ff5a5a'}:null)}});
+      else{tr[id]=t=>{const q=qAt(t),u=ease(t/tHit);return[x+(q[0]+(i?-.5:.5)-x)*u,y+(q[1]+.6-y)*u]}}});
     if(blitzers.length&&!press&&res!=='sack'){const[x,y]=F.RB;tr.RB=path([[0,x,y],[.6,C+1.6,L-2.8],[2.4,C+1.6,L-3]]);ov.push(t=>t>.5&&t<1.6?{k:'tag',p:tr.RB(t),t:'PICKS UP THE BLITZ',c:'#3fe0e8'}:null)}
     if(pa){const[x,y]=F.RB;tr.RB=tr.RB||path([[0,x,y],[.35,C+.8,L-3],[.8,C+3,L-1.2],[1.8,C+5,L+.5]])}
     if(res==='sack'||res==='scramble'){
