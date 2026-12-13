@@ -652,7 +652,7 @@ function recTry(key,v,who,ctx,out){const R=SAVE.rec||(SAVE.rec={}),o=R[key];if(v
 const pkey=p=>p.pos+'|'+p.name+'|'+p.season;
 // once per finished game: season totals, career totals, single-game records, player of the game
 function commitGame(r,my,fin,opp,label){
-  const pl=(V&&V.track&&V.track.pl)||{},bySlot={};E.SLOTS.forEach(s=>bySlot[my[s].name]=s);
+  const pl=(V&&V.track&&V.track.pl)||{},bySlot={};E.SLOTS.forEach(s=>bySlot[my[s].name]=s);if(E.chemNext)chemAfter(r,my,pl);
   r.ps=r.ps||{};const CR=SAVE.career||(SAVE.career={games:0,wins:0,pts:0,pyd:0,ryd:0,reyd:0,td:0}),out=[],ctx=`vs ${opp} · ${label}`;
   CR.games++;if(fin.won)CR.wins++;CR.pts+=fin.me;
   let best=null,bs=-1e9;
@@ -2270,7 +2270,11 @@ function planFit(r,o){const f=frOf(r),d=o.def,bon=Math.min(5,1+GE.fx(f.fac).plan
   const w={air:70-d.cov,ground:70-d.rund,quick:d.rush-70,balanced:0};const fit={};for(const k in w)fit[k]=k==='balanced'?0:w[k]>=4?bon:w[k]<=-6?-1:0;return fit}
 function planFor(r,o){const f=frOf(r);if(GH.has(r.heat,'locked'))return'balanced';if(f.plan!=='auto')return f.plan;const fit=planFit(r,o);return['ground','air','quick','balanced'].sort((a,b)=>fit[b]-fit[a])[0]}
 // ratings and game options for one game, from everything above
-function frApply(r,my,o){const f=frOf(r),plan=planFor(r,o),fit=planFit(r,o)[plan]||0,s=f.staff,opts={},add=(slots,keys,b)=>{if(!b)return;slots.forEach(sl=>{const p=my[sl];if(p)keys.forEach(k=>{if(typeof p[k]==='number')p[k]=Math.max(30,Math.min(99,Math.round(p[k]+b)))})})};
+// player sim 1b (12/13): run-long QB-receiver chemistry (r.chem, keyed QB card|receiver card) and his season receiving for DC shading
+const CHS=['WR1','WR2','TE','FLEX','RB'],chemKey=(my,s)=>my.QB&&my[s]?pkey(my.QB)+'>'+pkey(my[s]):null;
+function chemOpts(r,my){const c={},sr={};CHS.forEach(s=>{const k=chemKey(my,s);if(k&&r.chem&&r.chem[k])c[s]=r.chem[k];const t=my[s]&&r.ps&&r.ps[pkey(my[s])];if(t&&t.gp)sr[s]={reyd:t.reyd||0,gp:t.gp}});return{chem:c,seasonRec:sr}}
+function chemAfter(r,my,pl){r.chem=r.chem||{};CHS.forEach(s=>{const k=chemKey(my,s);if(!k)return;const g=pl[my[s].name];if(g)r.chem[k]=E.chemNext(r.chem[k]||0,g)})}
+function frApply(r,my,o){const f=frOf(r),plan=planFor(r,o),fit=planFit(r,o)[plan]||0,s=f.staff,opts=chemOpts(r,my),add=(slots,keys,b)=>{if(!b)return;slots.forEach(sl=>{const p=my[sl];if(p)keys.forEach(k=>{if(typeof p[k]==='number')p[k]=Math.max(30,Math.min(99,Math.round(p[k]+b)))})})};
   const OFFS=['QB','RB','WR1','WR2','TE','FLEX','OL'],chem=Math.round((f.chem-50)/25),X=GE.fx(f.fac),tr=X.off;
   OFFS.forEach(sl=>my[sl]&&bumpP(my[sl],chem+tr));
   const FO=GE.fofx(GE.foOf(f)),BO=GE.foOf(f).boost;GE.POS_IDS.forEach(k=>{add(GE.POS[k].slots,GE.POS[k].keys,FO.pos[k]);(GE.POS[k].plus||[]).forEach(([sl,ks])=>add([sl],ks,FO.pos[k]))});if(BO==='hype')OFFS.forEach(sl=>my[sl]&&bumpP(my[sl],1));
@@ -2295,7 +2299,7 @@ function frApply(r,my,o){const f=frOf(r),plan=planFor(r,o),fit=planFit(r,o)[plan
   opts.kickAdj=(opts.kickAdj||0)+X.kickAdj+FO.kickAdj;Object.assign(opts,{ocCall:FO.ocCall,an3:FO.an3,kickPin:X.kickPin,kickRet:X.kickRet,koDeep:FO.koDeep,trickPlus:FO.trickPlus,dcUp:FO.dcUp,staff:FO.staff,stRange:FO.stRange+X.kickRng,caps:FO.caps});if(BO==='speech'){opts.momStart=50;opts.speech=1;}if(BO==='film')for(const k in md)md[k]+=2;{const S0=f.staff;opts.dcStars=S0&&S0.dc?S0.dc.stars:0;opts.stStars=S0&&S0.st?S0.st.stars:0;opts.stLeg=!!(S0&&S0.st&&S0.st.trait==='bigleg');opts.dcOwn=(SAVE.hk&&SAVE.hk.dc)||[]}opts.puntAdj=(opts.puntAdj||0)+X.puntAdj+(FO.puntAdj||0);opts.momGain=(opts.momGain||1)*X.momGain;
   const gi=r.res.length,po=r.phase==='po';opts.xf=(f.xf||[]).filter(k=>GE.unlocked(f.fac).includes(k));opts.home=isHome(r,gi);opts.marquee=po||marqOf(r)[gi]!=null;
   {const sc=schemeOf(f);if(sc.k!=='none')opts.scheme={k:sc.k,slot:sc.slot,str:f.prac==='defense'?1.35:1};else if(f.prac==='defense'){if(o.passRate>=.56)md.cov+=2+pb;else md.rund+=2+pb}}
-  for(const k in md)md[k]-=rp.def;opts.myDef=md;if(r.def&&r.def.fk&&E.DL4){const fr=r.def.front||E.DL4(r.def.fk,r.def.season);if(fr)opts.myFront=fr;const db=E.DB6&&E.DB6(r.def.fk,r.def.season);if(db)opts.myDb=db}opts.sheet=sheetOf(f);if(GH.has(r.heat,'locked'))opts.noHalf=1;opts.book=bookNow(my);opts.bookEd=bookEdNow(opts.book);hkOpts(r,opts);return{my,opts,plan,fit:pb2}}
+  for(const k in md)md[k]-=rp.def;opts.myDef=md;if(r.def&&r.def.fk&&E.DL4){const fr=r.def.front||E.DL4(r.def.fk,r.def.season);if(fr)opts.myFront=fr;const db=E.DB6&&E.DB6(r.def.fk,r.def.season);if(db)opts.myDb=db;const dt=E.DT&&E.DT(r.def.fk,r.def.season);if(dt)opts.myDt=dt}opts.sheet=sheetOf(f);if(GH.has(r.heat,'locked'))opts.noHalf=1;opts.book=bookNow(my);opts.bookEd=bookEdNow(opts.book);hkOpts(r,opts);return{my,opts,plan,fit:pb2}}
 // after every game: budget, chemistry, hype
 function frAfter(r,fin,po,marq){const f=frOf(r),w=fin.won,t=fin.tie,X=GE.fx(f.fac),gi=r.res.length;if(f.fo)f.fo.boost=null;
   const gc=GE.gameCash({won:w,tie:t,po,marq,hype:f.hype,fac:f.fac});let inc=gc.total,sp=null;
