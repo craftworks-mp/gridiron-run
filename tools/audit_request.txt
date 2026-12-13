@@ -1,1 +1,1 @@
-Player sim Chat 2 (12/13): first audit on the sim (center pickup, drop timing, coverage physics, track playback).
+Player sim Chat 3 (12/13): live ball, alignment drops, situational INTs, scrambles, contested deep YAC, 5 upgrade retunes.

@@ -26,7 +26,7 @@
   const FAC_IDS = Object.keys(FAC);
   const XF = {
     fuel: ['Fourth-Quarter Fuel', '+3 to your whole offense in the 4th quarter'],
-    tells: ['Tells', 'Your QB reads the blitz: a hot read cuts sacks on blitzes and beats the coverage behind it (-8 coverage on their blitzes)'],
+    tells: ['Tells', 'Your QB reads the blitz: a hot read cuts sacks on blitzes and beats the coverage behind it (-6 coverage on their blitzes)'],
     bend: ["Bend Don't Break", '+5 team D on 3rd down and inside your 30'],
     pit: ['Snake Pit', 'Home games: their QB plays at -2 on every snap and -6 on 3rd and 4th down, and the crowd draws false starts'],
     rty: ['Run Through You', 'More broken tackles on every carry and catch'],
@@ -73,7 +73,7 @@
     oc: { run: { n: 'Run game', lv: ['+2 run block and RB burst/power on every run', '+3 on every run', '+5 on every run'] },
           pass: { n: 'Pass game', lv: ['+1 route running and pass block on every pass', '+2 on every pass', '+3 on every pass'] },
           sit: { n: 'Situational', lv: ['+1 to your offense on 3rd down and in the red zone; +1 on 4th-down/2-pt calls; +1 trick tier', '+1 on those snaps, +2 on calls, +2 trick tiers', '+2 on those snaps, +3 on calls, +3 trick tiers (caps at 3 with your Playbook)'] } },
-    dc: { rush: { n: 'Pass rush', lv: ['+1 pass rush on every snap', '+2 pass rush', '+3 pass rush; Zero Blitz plays as its ★ version with a wider window'] },
+    dc: { rush: { n: 'Pass rush', lv: ['+3 pass rush on every snap', '+6 pass rush', '+9 pass rush; Zero Blitz plays as its ★ version with a wider window'] },
           cov: { n: 'Coverage', lv: ['+1 coverage on every snap', '+3 coverage', '+4 coverage; Prevent, Robber and Press Man play as ★ with wider windows'] },
           rund: { n: 'Run D', lv: ['+3 run D on every snap', '+6 run D', '+9 run D; Bear Front plays as its ★ version with a wider window'] } },
     st: { kick: { n: 'Kicking', lv: ['+3 yds of FG range, +4% on kicks, +1 yd net on punts; drives after your kicks start 1 yd deeper', '+6 yds, +8%, +2 yds; 2 yds deeper', '+9 yds, +12%, +3 yds; 3 yds deeper'] },
@@ -81,22 +81,22 @@
           kcov: { n: 'Coverage', lv: ['16% of your kicks and punts pin them 8-15 yds deeper', '32%', '48%'] } }
   };
   // capstones (12/10): one per coach, free once all 3 of his branches are maxed; a named moment, about half an X-Factor (tools/staff_sim.js)
-  const CAP = { oc: { id: 'caller', n: 'Play-Caller', d: 'Your first 3rd down of 4+ yards in each half gets his best call: +8 to your offense on that snap' },
+  const CAP = { oc: { id: 'caller', n: 'Play-Caller', d: 'Your first two 3rd downs of 4+ yards in each half get his best call: +8 to your offense on those snaps' },
     dc: { id: 'hawk', n: 'Takeaway Artist', d: 'In the 2nd half and overtime: +1.5 coverage and pass rush, and their throws into tight windows get picked off 60% more often' },
-    st: { id: 'hidden', n: 'Hidden Yardage', d: 'The first kick or punt you field in each half is a big return (+10 to +18 yds)' } };
+    st: { id: 'hidden', n: 'Hidden Yardage', d: 'The first two kicks or punts you field in each half are big returns (+10 to +18 yds)' } };
   const capOn = (fo, r) => Object.keys(TREE[r]).every(b => fo.tree[r][b] >= 3);
   const TREE_OLD_COST = [3, 5, 8]; // the 12/09 two-branch trees, refunded on load
   const DC_UNIT = { zero: 'rush', prevent: 'cov', robber: 'cov', press: 'cov', bear: 'rund' }; // which DC branch's level 3 strengthens each defensive call
   const TREE_COST = [3, 5, 8]; // $M per level: $16M a branch, $144M for all 9 (tuned by tools/econ_sim.js)
   const POS = {
-    qb: { n: 'QB coach', slots: ['QB'], keys: ['acc', 'iq'], what: 'QB accuracy and IQ' },
+    qb: { n: 'QB coach', slots: ['QB'], keys: ['acc', 'iq', 'arm'], what: 'QB accuracy, arm and IQ' },
     rb: { n: 'RB coach', slots: ['RB'], keys: ['burst', 'power', 'speed', 'yac'], plus: [['OL', ['rb', 'pb']]], what: 'RB burst, power, speed and YAC, plus run block and blitz pickup up front' },
     wr: { n: 'WR/TE coach', slots: ['WR1', 'WR2', 'TE', 'FLEX'], keys: ['route', 'hands'], what: 'route and hands for WRs and the TE' },
     ol: { n: 'O-line coach', slots: ['OL'], keys: ['pb', 'rb'], what: 'pass and run block' }
   };
   const POS_IDS = Object.keys(POS), POS_COST = [3, 4, 6], POS_B = [0, 1, 2, 3];
   const posHire = () => 3; // hiring is level 1: a flat $3M, so a coach's stars stay hidden until Analytics LV 2
-  const POS_K = { qb: 1.34, rb: 1, wr: 1.34, ol: 1.34 }; // 12/12 Chat D: QB +0.68, WR/TE +0.57, O-line +0.48 vs RB +0.92 at the same bonus
+  const POS_K = { qb: 1.6, rb: 1, wr: 1.34, ol: 1.34 }; // Chat 3: QB 1.34 -> 1.6 (+0.46 wins on the player sim, +0.35 with arm added) // 12/12 Chat D: QB +0.68, WR/TE +0.57, O-line +0.48 vs RB +0.92 at the same bonus
   const posBonus = (lv, stars, k) => lv ? Math.round((POS_B[Math.min(3, lv)] + ((stars || 1) >= 3 ? 1 : 0)) * (POS_K[k] || 1)) : 0; // a ★★★ coach adds +1 more
   const AN = { n: 'Analytics dept', cost: [4, 7, 10], lv: ['+1 to your offense on 3rd down; scouting shows their weakest unit', 'Every game plan +1 (Balanced too); coach ratings shown on every hire', 'Tips: the best deadline offer and the best hire are marked'] };
   const MKT = { cost: 4, hype: 12 }; // once per season section, before its sponsor check

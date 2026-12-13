@@ -2008,7 +2008,14 @@ function buildAnim(ev){
     M.falls={};for(const id in down)if(id!==car)M.falls[id]=down[id];
     mvL.length=0;rxL.length=0;(K.mv||[]).forEach(([id,k,t,by,ok])=>{mvL.push({id,k,t0:Math.max(0,t-.22),t1:t+(ok?.38:.2)});rxL.push({id:by,t})});
     if(ev.how!=='batted')delete M.bat;
-    if(ev.fumble&&car){M.loose=Tend;M.lh=car}
+    if(ev.fumble&&car&&!K.lb){M.loose=Tend;M.lh=car}
+    // live ball (Chat 3): the sim's own bounces (x, y and height every tick) from the moment it came loose until someone has it
+    if(K.lb&&K.lb.length&&K.loose!=null){const LP=K.lb,L0=K.loose,last=LP[LP.length-1],b0=ball,fb=ev.fumBy,rc=K.rec;
+      const lbAt=t=>{let i=0;while(i<LP.length-2&&LP[i+1][0]<=t)i++;const a=LP[i],b=LP[Math.min(LP.length-1,i+1)],u=b[0]>a[0]?Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))):0;return{fx:a[1]+(b[1]-a[1])*u,ay:L+a[2]+(b[2]-a[2])*u,h:Math.max(0,a[3]+(b[3]-a[3])*u)}};
+      ball=t=>{if(t<L0)return fb&&tr[fb]?with_(fb,t):b0(t);if(t<=last[0])return lbAt(t);if(rc&&tr[rc]){const p=tr[rc](t);return{fx:p[0],ay:p[1],h:rc===car||res==='int'||ev.tipBy?1.15:.3}}return{fx:last[1],ay:L+last[2],h:0}};
+      const tx=ev.loose==='fumble'?(ev.dtd?'FUMBLE · DEFENSE SCORES':ev.touchback?'FUMBLE · TOUCHBACK':ev.fumble?'FUMBLE · DEFENSE RECOVERS':ev.fumOob?'FUMBLE · OUT OF BOUNDS':ev.recBy&&ev.recBy===fb?'FUMBLE · HE FALLS ON IT':'FUMBLE · OFFENSE RECOVERS'):res==='int'?'TIPPED · PICKED OFF':ev.tipBy?'TIPPED · CAUGHT':null;
+      const who=rc&&tr[rc]?rc:fb&&tr[fb]?fb:null,t1=last[0];if(tx&&who)ov.push(t=>t>t1&&t<t1+1.4?{k:'tag',p:tr[who](Math.min(t,dur)),t:'🏈 '+tx,c:ev.fumble||res==='int'?'#ff8a7a':'#8fe3a1'}:null);
+      delete M.loose;if(ev.loose==='fumble'){delete M.tackle}}
     M.sim=1}
   // ---- trick plays (Build H2): a preamble before the main play, or a hand-off / lateral during it ----
   let TP=0,pre=null,preBall=null;const tk=ev.trick;
