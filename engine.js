@@ -654,7 +654,7 @@
       // the DC shades whoever is killing him: this game's yards, plus (vs you) what he's done all season
       const hotOf = side => { const gy = g.recY[side], tot = Object.values(gy).reduce((a, b) => a + b, 0); let best = null, bv = 0;
         for (const s0 of ['WR1', 'WR2', 'TE', 'FLEX', 'RB']) { const y = gy[s0] || 0, sr = side === 'me' && SR[s0] && SR[s0].gp ? SR[s0].reyd / SR[s0].gp : 0, v = y + sr * 0.5;
-          if (v > bv && ((y >= 50 && y >= tot * 0.35) || (sr >= 65 && (!tot || y >= tot * 0.25)))) { bv = v; best = s0; } } return best; };
+          if (v > bv && ((y >= 70 && y >= tot * 0.4) || (sr >= 70 && (!tot || y >= tot * 0.25)))) { bv = v; best = s0; } } return best; };
       if (XF.has('show') && opts.marquee) myRoster = bumpRo(myRoster, 2); // Showtime: +2 offense in prime-time/marquee games (12/12)
       const bumpK = (ro, ks, b) => { const o = {}; for (const k in ro) { const p = ro[k]; if (!p) { o[k] = p; continue; } const c = Object.assign({}, p); ks.forEach(x => { if (typeof c[x] === 'number') c[x] = clamp(c[x] + b, 30, 99); }); o[k] = c; } return o; };
       const RUNK = ['burst', 'power', 'rb'], PASSK = ['route', 'pb']; // OC Run game / Pass game branches

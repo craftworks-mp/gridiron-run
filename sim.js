@@ -34,7 +34,7 @@
   // Anchors are real measurements (tools/pass_benchmarks.md): each base value sets what an average player does with an
   // average rep (e.g. a 64-hands receiver on a routine ball), the ratings and the situation do the rest.
   const PHYS = { reachK: 0.52, reachB: 4, dive: 0.55, relH: 1.17, ang: { bullet: 0.07, touch: 0.2, lob: 0.45 }, dlReach: 1.31, catch0: 1.3, catchN: 0.55, dbHands: 0.25, esc0: -0.15, escN: 0.6,
-    tk0: 0.75, tkN: 0.6, mv0: -0.55, mvN: 0.9, fum0: 2.45, fumN: 0.5, strip0: 2.65, pickT: 0.5, hotRel: 0.3, percB: 0.2, percK: 0.02, er0: 1.3 }; // er0: QB ball placement, anchored to FTN 2023-24 catchable rates by depth (84/80/65/43%)
+    tk0: 0.68, tkN: 0.6, mv0: -0.55, mvN: 0.9, fum0: 2.45, fumN: 0.5, strip0: 2.65, pickT: 0.5, hotRel: 0.3, percB: 0.2, percK: 0.04, er0: 1.3 }; // er0: QB ball placement, anchored to FTN 2023-24 catchable rates by depth (84/80/65/43%)
   const reachOf = h => (PHYS.reachK * (h || 73) + PHYS.reachB) / 36; // arm reach from the body (yd): half a wingspan plus the hands
   function mkP(id, x, y, top, o) { return Object.assign({ id, x, y, vx: 0, vy: 0, tx: x, ty: y, top, sp: 0, acc: ACC, hx: new Float32Array(HIST).fill(x), hy: new Float32Array(HIST).fill(y), hi: 0, down: 0 }, o || {}); }
   function step(p) {
@@ -133,6 +133,7 @@
     // to the back, because the coach and the QB stop going to him
     const CH = I.chem || {}, cold = new Set(I.cold || []), prim = (I.prim || []).filter(s => O[s] && O[s].route !== 'block' && !cold.has(s));
     const order = prim.concat(rec.map(r => r.slot).filter(s => !prim.includes(s) && !cold.has(s)).sort((a, b) => (CH[b] || 0) - (CH[a] || 0))).concat(rec.map(r => r.slot).filter(s => cold.has(s)));
+    { const tr = order.slice(1).find(s => (CH[s] || 0) >= 0.6); if (tr && order.indexOf(tr) > 1) { order.splice(order.indexOf(tr), 1); order.splice(1, 0, tr); } } // a trusted man is his second look on every play
     const armV = 21 + ((qb.arm || 64) - 64) * 0.12;
     const RTB = I.rt || {}, brk = r => (hot && !r.deep ? 0.95 : ((RTB[r.route] || [8, 1.6])[1]) + (r.deep ? KS.brkD : KS.brk) + (pa ? 0.15 : 0)) - (CH[r.slot] || 0) * 0.25; // a trusted man gets the ball out on anticipation // deep balls go out on anticipation // a route is ready to throw to at its break
     let t = 0, phase = 'drop', read = 0, readT = 0, ball = null, carrier = null, res = null, pressT = null, pz = null, escaped = false, onRun = false, held = false;
@@ -144,7 +145,8 @@
     function gapTo(d, ax, ay, ft) {
       const k = Math.min(ft, d.react || 0.25), tau = Math.max(0, ft - k), px = d.x + d.vx * ft, py = d.y + d.vy * ft, v = hyp(d.vx, d.vy), dx = ax - px, dy = ay - py;
       let dp = 0, dn = hyp(dx, dy); if (v > 0.5) { dp = (dx * d.vx + dy * d.vy) / v; dn = Math.abs(dx * d.vy - dy * d.vx) / v; }
-      const tt = d.top / ACC, turn = tau < tt ? 0.5 * ACC * tau * tau : d.top * tau - d.top * tt / 2, fwd = Math.min(turn, Math.max(0, d.top - v) * tau), back = v * tau + turn;
+      const turn = d.top * tau * 0.45, // step() lets a man redirect at once with a speed cost on sharp cuts, so his reach is most of a full-speed run
+         fwd = Math.min(turn, Math.max(0, d.top - v) * tau), back = v * tau + turn;
       return hyp(dp > 0 ? Math.max(0, dp - fwd) : Math.max(0, -dp - back), Math.max(0, dn - turn)); }
     // openness: how far the nearest defender is from the catch point once he's done all he can (from where he is now)
     function openness(r, extra) {
@@ -247,7 +249,9 @@
           let bx = r.x, by = r.y, bs = -9; for (let a = 0; a < 6; a++) { const sx = clamp(r.x + Math.cos(a * 1.047) * 3, 2, W - 2), sy = clamp(r.y + Math.sin(a * 1.047) * 2.2, Math.max(-1, r.wps[r.wps.length - 1][1] - 1.5), Math.min(back - 2, r.wps[r.wps.length - 1][1] + 1.5)); let m = 9; for (const d of cover) m = Math.min(m, hyp(d.x - sx, d.y - sy)); m -= hyp(sx - O.QB.x, sy - O.QB.y) * 0.03; if (m > bs) { bs = m; bx = sx; by = sy; } } r.tx = bx; r.ty = by; } }
       // coverage
       for (const d of cover) { if (ball && phase === 'air') { if (t - ball.rel > (d.react || 0.25)) { d.tx = ball.tx; d.ty = ball.ty; } continue; }
-        if (carrier) { chase(d, carrier); continue; }
+        // a QB scramble: men in man coverage have their backs to him and zone players need a beat to see it, so they stay with
+        // their coverage until they do (real scrambles gain ~7.5 yd because the coverage turns late)
+        if (carrier && !(carrier === O.QB && t - (ev.scrT || t) < (d.man ? 0.9 : (d.react || 0.25) + 0.3))) { chase(d, carrier); continue; }
         if (pa && t < 0.55 + (70 - (d.iq || 64)) * 0.008 && d.id[0] !== 'C') { d.tx = d.x; d.ty = d.y - 0.6; continue; }
         if (d.spy) { d.tx = O.QB.x; d.ty = Math.max(O.QB.y + 4, 3); if (phase === 'scramble') chase(d, O.QB); continue; }
         if (phase === 'scramble' && d.zone && !d.zone[3] && hyp(O.QB.x - d.x, O.QB.y - d.y) < 8) { chase(d, O.QB); continue; }
@@ -278,7 +282,7 @@
       }
       let lane = 99; if (phase === 'read' || phase === 'scramble') for (const d of DEF) { if ((d.vs && !d.shed) || d.down > 0) continue; const dd = hyp(d.x - Q.x, d.y - 1.5); if (dd < lane) lane = dd; }
       // takes off: he sees a lane (a faster QB needs less of one) and nothing he trusts downfield
-      if (phase === 'read' && !I.spy && t > 2.3 && press > 2.2 && (pressT != null || held || read >= 1) && seeLane(lane) > KS.lane - (Q.top - 7.9) * 1.5 && bestSeen()[1] < 0.8) { if (pressT == null) ev.covScr = true; carrier = O.QB; phase = 'yac'; ev.scramble = true; }
+      if (phase === 'read' && !I.spy && t > 2.3 && press > 2.2 && (pressT != null || held || read >= 2) && seeLane(lane) > KS.lane - (Q.top - 7.9) * 1.5 && bestSeen()[1] < 0.8) { if (pressT == null) ev.covScr = true; carrier = O.QB; phase = 'yac'; ev.scramble = true; ev.scrT = t; }
       if (phase === 'read') { const cur = O[order[read % Math.max(1, order.length)]]; if (!cur || t >= brk(cur) - 0.25 || read >= order.length) readT += DT;
         // feels it: once the pressure has been there long enough for him to notice (IQ), he steps up or slides away from it
         if (pressT != null && press < 2.2 && !held && !Q.felt && t - pressT > clamp(0.35 - (iq - 64) * 0.006, 0.1, 0.6)) { Q.felt = 1;
@@ -288,10 +292,10 @@
           if (readT > rdT * 0.5 && looks.length === read) looks.push([cur.slot, +t.toFixed(2), +openness(cur).toFixed(2)]);
           let pickR = null; if (o1 >= th && readT > rdT * 0.45) pickR = cur;
           // a man running wide open outside the read: he sees it if his eyes catch it (perception error grows away from the read)
-          if (!pickR && t >= brk(cur) - 0.25 && o1 < th) { let bo = null, bv = -9; for (const r of rec) { if (r === cur || t < brk(r) - 0.2) continue; const v = perc(r); if (v > bv) { bv = v; bo = r; } } if (bo && bv >= 3 && bv > o1 + 1) { pickR = bo; ev.spotted = true; } }
+          if (!pickR && t >= brk(cur) - 0.25 && o1 < th) { let bo = null, bv = -9; const ca = Math.atan2(cur.x - O.QB.x, cur.y - O.QB.y + 0.01); for (const r of rec) { if (r === cur || t < brk(r) - 0.2 || Math.abs(Math.atan2(r.x - O.QB.x, r.y - O.QB.y + 0.01) - ca) > 0.8) continue; /* only men his eyes can catch, ~45 deg off the read */ const v = perc(r); if (v > bv) { bv = v; bo = r; } } if (bo && bv >= 3 && bv > o1 + 1) { pickR = bo; ev.spotted = true; } }
           // about to get hit: throw it to a man he trusts, or (if he feels the sack coming, which takes IQ) throw it away
           if (!pickR && pressT != null && press < 1.9) { const [bo, bv] = bestSeen(), feel = press + gauss(R) * sigQ * 0.5;
-            if (bo && bv > 0.8) pickR = bo; else if (feel < 1.3) { res = { result: 'incomplete', how: 'throwaway', aw: 1 }; break; } }
+            if (bo && bv > 1.2) pickR = bo; else if (feel < 1.6) { res = { result: 'incomplete', how: 'throwaway', aw: 1 }; break; } }
           if (pickR) throwTo(pickR, 'read');
           else if (readT > rdT) { read++; readT = 0; }
         }
@@ -305,7 +309,7 @@
       if (phase === 'scramble') { onRun = true; // throw on the run to a man on the side he's rolling to if he sees him open, else take what's there
         const side = Q.vx > 0.5 ? 1 : Q.vx < -0.5 ? -1 : 0, [bo, bv] = bestSeen(Q.y + 1, side);
         if (bo && bv > 1.4 && Q.y < -0.5) { if (escaped) ev.improv = true; throwTo(bo, 'run'); }
-        else if (Q.y < 0 && seeLane(lane) > 4 && press > 2.5) { carrier = Q; phase = 'yac'; ev.scramble = true; }
+        else if (Q.y < 0 && seeLane(lane) > 4 && press > 2.5) { carrier = Q; phase = 'yac'; ev.scramble = true; ev.scrT = t; }
         else if (escaped && t - escaped > 1.7) { if (bv < 0.3) { res = { result: 'incomplete', how: 'throwaway', aw: 4 }; break; } escaped = t; }
         else if (Q.y < 0) { Q.ty = Math.min(-1, Q.y + 1); }
         else { Q.tx = clamp(Q.tx, 2, W - 2); if (t > 7) { res = { result: 'incomplete', how: 'throwaway', aw: 5 }; break; } if (Q.x < 2.5 || Q.x > W - 2.5) { res = { result: 'incomplete', how: 'throwaway', aw: 6 }; break; } } }
@@ -324,17 +328,19 @@
             let m = 9; for (const d of DEF) { if ((d.vs && !d.shed) || d.down > 0) continue; m = Math.min(m, hyp(d.x - lx, d.y - ly) / d.top); }
             const sc = Math.min(m, 1.6) * 2 + (ly - c.y) * 0.45 + (c.y < 0 && ly > c.y ? 0.4 : 0); if (sc > best) { best = sc; bx = lx; by = ly; } }
           c.tx = bx; c.ty = by; c.cap = null; }
-        for (const d of DEF) { if ((d.vs && !d.shed) || d.down > 0) continue; if (!(d.shed || d.free) && rushers.includes(d.id)) continue; chase(d, c);
+        for (const d of DEF) { if ((d.vs && !d.shed) || d.down > 0) continue; if (!(d.shed || d.free) && rushers.includes(d.id)) continue; if (c === O.QB && !rushers.includes(d.id) && t - (ev.scrT || 0) < (d.man ? 0.9 : (d.react || 0.25) + 0.3)) continue; chase(d, c);
           if (hyp(d.x - c.x, d.y - c.y) < KS.tk) { // contact: the tackle comes out of the angle, the speeds and the two men
             const cs = hyp(c.vx, c.vy), dsp = hyp(d.vx, d.vy), rv = hyp(d.vx - c.vx, d.vy - c.vy), qbC = c === O.QB;
             const head = cs > 0.5 && dsp > 0.5 ? -(d.vx * c.vx + d.vy * c.vy) / (cs * dsp) : 0; // +1 head on, 0 from the side, -1 from behind
             const tack = (d.tack || 64) - ((c.p.wt || 205) - (d.wt || 210)) * 0.06 + (I.rty && !qbC ? -8 : 0), agil = qbC ? (qb.mob || 64) : (c.p.yac || c.p.burst || 64);
-            // he sees him coming (not from behind): his best move for the spot, won or lost on his move rating vs the tackle
-            if (!d.tried && !qbC && head > -0.3 && tackleTries.length < 2 && I.mv) { const ks = I.mv.set(c.p), short = I.togo <= 2;
-              const k = ks.slice().sort((a, b) => sc(b) - sc(a))[0]; function sc(k) { return I.mv.rate(c.p, k) + I.mv.ab(c.p, k) * 6 + (short && (k === 'truck' || k === 'stiff') ? 8 : 0) + (Math.abs(head) < 0.45 && k === 'stiff' ? 5 : 0) + (head > 0.6 && (k === 'juke' || k === 'spin') ? 4 : 0); }
-              const ab = I.mv.ab(c.p, k), ok = PHYS.mv0 + (I.mv.rate(c.p, k) - 64) * 0.06 + ab * 0.55 - (tack - 64) * 0.03 - head * 0.2 + gauss(R) * PHYS.mvN > 0;
-              tackleTries.push({ k, ok }); d.tried = 1; if (ok) { if (ab) I.mv.fire(c.p, k); d.down = 1.1; d.vx = -d.vx; continue; } }
-            else if (!d.tried && PHYS.tk0 + (tack - 64) * 0.035 + head * 0.45 - Math.max(0, cs - dsp) * 0.12 - (agil - 64) * 0.03 + gauss(R) * PHYS.tkN < 0) { d.tried = 1; d.down = 0.7; continue; } // missed him
+            // one test per tackle: his tackling, the angle (head on is surest, from behind he's grabbing at a man running away), the
+            // speed difference and the sizes, against the carrier's elusiveness. If the carrier sees him coming (not from behind)
+            // his best move for the spot is what he beats him with (moves fire their abilities). League anchor: ~13% missed (NGS 2024)
+            let k = null, ab = 0, el = agil; if (!qbC && head > -0.3 && I.mv) { const short = I.togo <= 2, sc = k0 => I.mv.rate(c.p, k0) + I.mv.ab(c.p, k0) * 6 + (short && (k0 === 'truck' || k0 === 'stiff') ? 8 : 0) + (Math.abs(head) < 0.45 && k0 === 'stiff' ? 5 : 0) + (head > 0.6 && (k0 === 'juke' || k0 === 'spin') ? 4 : 0);
+              k = I.mv.set(c.p).sort((a, b) => sc(b) - sc(a))[0]; ab = I.mv.ab(c.p, k); el = Math.max(agil, I.mv.rate(c.p, k) + ab * 6); }
+            if (!d.tried && PHYS.tk0 + (tack - 64) * 0.035 + head * 0.45 - Math.max(0, cs - dsp) * 0.12 - (el - 64) * 0.03 + gauss(R) * PHYS.tkN < 0) { d.tried = 1;
+              if (k && tackleTries.length < 2) { tackleTries.push({ k, ok: true }); if (ab) I.mv.fire(c.p, k); d.down = 1.1; d.vx = -d.vx; } else d.down = 0.7; continue; }
+            if (k && !d.tried && tackleTries.length < 2 && el > agil + 4) tackleTries.push({ k, ok: false }); // tried a move and got wrapped up
             const fall = qbC ? 0.3 : clamp(0.6 + ((c.p.wt || 205) - (d.wt || 210)) * 0.012 + gauss(R) * 0.4, 0, 2);
             res = { result: phase === 'yac' && qbC && ev.scramble ? 'scramble' : 'complete', y: c.y + fall, tackler: d.id };
             // fumble: hit force (his weight x the closing speed, more from behind) vs the carrier's ball security
