@@ -20,7 +20,7 @@ A = ap.parse_args()
 os.makedirs(A.out, exist_ok=True)
 SITE = tempfile.mkdtemp(prefix='gr-site-')
 subprocess.run(['sh', os.path.join(ROOT, 'tools', 'stage_site.sh'), SITE], check=True)
-LABEL = {'runmove': 'Run: spin + hurdle', 'stiff': 'Run: stiff arm', 'juke': 'Run: juke', 'spin': 'Run: spin', 'truck': 'Run: truck', 'hurdle': 'Run: hurdle', 'mvfail': 'Run: juke stopped', 'yacmove': 'Catch: spin after the catch', 'complete': 'Pass: completion', 'throwaway': 'Pass: throwaway under pressure',
+LABEL = {'s_complete': 'Sim: completion', 's_incomplete': 'Sim: incompletion', 's_sack': 'Sim: sack', 's_scramble': 'Sim: scramble', 's_int': 'Sim: interception', 's_deep': 'Sim: deep completion', 's_td': 'Sim: touchdown pass', 's_move': 'Sim: move after the catch', 's_throwaway': 'Sim: throwaway', 's_any': 'Sim: pass play', 'runmove': 'Run: spin + hurdle', 'stiff': 'Run: stiff arm', 'juke': 'Run: juke', 'spin': 'Run: spin', 'truck': 'Run: truck', 'hurdle': 'Run: hurdle', 'mvfail': 'Run: juke stopped', 'yacmove': 'Catch: spin after the catch', 'complete': 'Pass: completion', 'throwaway': 'Pass: throwaway under pressure',
          'sack': 'Sack', 'int': 'Interception', 'redzone': 'Red-zone TD + celebration', 'run': 'Run', 'overthrow': 'Pass: overthrow',
          'drop': 'Pass: drop', 'c_hands': 'Catch: hands (bullet, in stride)', 'c_basket': 'Catch: basket', 'c_overshoulder': 'Catch: over the shoulder (lob)',
          'c_highpoint': 'Catch: high-point', 'c_contested': 'Catch: contested', 'c_diving': 'Catch: diving (long)', 'c_onehand': 'Catch: one-handed (Highlight Hands)',
@@ -88,7 +88,7 @@ def clip(cam):
         for how in A.how.split(','):
             ev(pg, f"window.__force='{how}';window.__done=0;window.__fid=(window.__fid||0)+1")
             t0 = time.time(); got = False
-            while time.time() - t0 < 240:
+            while time.time() - t0 < (420 if how[:2] == 's_' else 240):
                 if ex(pg, "$('#fin').classList.contains('on')"): break
                 if ex(pg, "$('#prompt').classList.contains('on')"): ev(pg, "const b=[...$$('#prompt button')].find(x=>!x.disabled);b&&b.click()")
                 if ex(pg, "!!(window.__done&&V&&V.anim&&V.anim.meta&&V.anim.meta.fid===window.__fid&&V.anim.meta.type!=='kick')"): got = True; break

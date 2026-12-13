@@ -1,0 +1,1 @@
+Player sim Chat 2 (12/13): first audit on the sim (center pickup, drop timing, coverage physics, track playback).

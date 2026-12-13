@@ -3,6 +3,8 @@
 python3 tools/anim_strip.py [--out DIR] [--how overthrow,drop,...]
 Starts a run, plays the first live game, forces the next passes to each outcome in --how,
 freezes the clock and shoots 6 frames around the throw and the catch point, one strip PNG per outcome.
+Player sim (12/13 Chat 2): s_<result> waits for a real pass of that result and plays its sim tracks, nothing edited:
+s_complete, s_incomplete, s_int, s_sack, s_scramble, s_throwaway, s_drop, s_breakup, s_overthrow, s_td, s_deep, s_move, s_any.
 Outcomes: overthrow, underthrow, drop, breakup, batted, throwaway, complete, sack, run, redzone (a deep TD from the 9);
 realism pass: strip (strip-sack), bull (bull rush sack), escape (scramble), covscr (everyone covered, takes off), improv (throws on the run),
 recheck (back to a man he passed over), cutback, bounce; clock (Update 1): kneel, spike, oob, jog / hustle / sprint (walk-up from 14 yd away at a jog, hurry-up hustle, spike sprint); blitz (6-man blitz picked up: one blitzer fights the back, the other comes free at the release).
@@ -55,7 +57,8 @@ def wait(pg, expr, t=20):
 # forces the next play of yours into one outcome; the engine's own numbers stay, only the result changes
 FORCE = r"""
 if(!window.__ba0){window.__ba0=buildAnim;buildAnim=function(e){const f=window.__force,was=window.__done;if(f&&e.mine&&!window.__done){
-  if(f==='run'){if(e.type==='run')window.__done=1}
+  if(f.slice(0,2)==='s_'){const w=f.slice(2);if(e.type==='pass'&&e.trk&&!e.trick&&(w==='any'||e.result===w||e.how===w||(w==='td'&&e.td)||(w==='deep'&&e.result==='complete'&&(e.depth||0)>=18)||(w==='move'&&e.trk.mv&&e.trk.mv.length)))window.__done=1}
+  else if(f==='run'){if(e.type==='run')window.__done=1}
   else if(f==='runmove'||['stiff','juke','spin','truck','hurdle'].includes(f)){if(e.type==='run'){window.__done=1;e.broken=f==='runmove'?2:1;e.moves=f==='runmove'?['spin','hurdle']:[f];e.yards=Math.max(e.yards||0,24);e.big=true;e.td=false;e.fumble=false;delete e.mvFail}}
   else if(f==='mvfail'){if(e.type==='run'){window.__done=1;e.broken=0;delete e.moves;e.mvFail='juke';e.yards=Math.max(e.yards||0,9);e.big=false;e.td=false;e.fumble=false}}
   else if(f==='yacmove'&&e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.result='complete';e.yards=Math.max(e.yards||0,22);e.yac=14;e.broken=1;e.moves=['spin'];e.big=false;e.td=false;e.fumble=false;delete e.mvFail}
@@ -84,6 +87,7 @@ if(!window.__ba0){window.__ba0=buildAnim;buildAnim=function(e){const f=window.__
   else if(e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.yards=f==='complete'?Math.max(9,e.yards||0):0;e.td=false;e.fumble=false;
     if(f==='int'){e.result='int'}else if(f==='sack'){e.result='sack';e.yards=-6}else if(f==='complete'){e.result='complete';e.yac=4;e.broken=0;e.big=false}
     else{e.result='incomplete';e.how=f;if(f==='throwaway'){e.pressured=true}}}}
+  if(f&&!was&&window.__done&&f.slice(0,2)!=='s_')delete e.trk; // a forced (edited) result no longer matches the sim's tracks: old paths
   const a=window.__ba0(e);if(f&&!was&&window.__done&&a&&a.meta)a.meta.fid=window.__fid;return a}}
 """
 
@@ -116,7 +120,7 @@ with sync_playwright() as p:
     for how in A.how.split(','):
         ev(pg, f"window.__force='{how}';window.__done=0;window.__fid=(window.__fid||0)+1")
         t0 = time.time(); got = False
-        while time.time() - t0 < 120:
+        while time.time() - t0 < (360 if how[:2] == 's_' else 120): # a real sack / scramble can take a few drives to come up
             if ex(pg, "$('#fin').classList.contains('on')"): break
             if ex(pg, "$('#prompt').classList.contains('on')"): ev(pg, "const b=[...$$('#prompt button')].find(x=>!x.disabled);b&&b.click()")
             if ex(pg, "!!(window.__done&&V&&V.anim&&V.anim.meta&&V.anim.meta.fid===window.__fid&&V.anim.meta.type!=='kick')"): got = True; break

@@ -572,7 +572,7 @@
         bump: blitz && !card ? 12 : 0, wall: hasA(ol, 'wall') ? 4 * aM(ol) : 0, intX: cf('intX') || 0, hawk: !!(ctx && ctx.hawk), rty: !!ctx.rty, dbl, tight, down: st.down, togo: st.togo, yl: st.yl, call, F, trk: !!ctx.trk,
         moveTry: (R2, p, tack, short) => moveTry(R2, p, tack, short, fire) });
       S.used.forEach(([s0, a]) => fire(off[s0], a)); if (hasA(ol, 'wall') && !S.pz) fire(ol, 'wall');
-      const keep = ['result', 'how', 'yards', 'yac', 'depth', 'sep', 'contested', 'pressured', 'escape', 'improv', 'covScr', 'held', 'spotted', 'checkdown', 'looks', 'readOrder', 'reads', 'seps', 'tThrow', 'throwT', 'place', 'catchT', 'pComp', 'moves', 'broken', 'mvFail', 'trk', 'shellCov', 'sepThrow', 'whyT', 'aw', 'fumble', 'blind', 'shade', 'tip', 'hotRead', 'reachM'];
+      const keep = ['result', 'how', 'yards', 'yac', 'depth', 'sep', 'contested', 'pressured', 'escape', 'improv', 'covScr', 'held', 'spotted', 'checkdown', 'looks', 'readOrder', 'reads', 'seps', 'tThrow', 'throwT', 'place', 'catchT', 'pComp', 'moves', 'broken', 'mvFail', 'trk', 'shellCov', 'sepThrow', 'whyT', 'aw', 'fumble', 'blind', 'shade', 'tip', 'hotRead', 'reachM', 'hitThrow', 'windup'];
       keep.forEach(k => { if (S[k] !== undefined) ev[k] = S[k]; });
       ev.pocket = S.pocket; ev.need = S.tThrow || S.pocket; if (S.pz) { const d = LU.D[+S.pz.id.slice(2)] || {}; ev.pz = Object.assign(pz0(S.pz, d), { t: S.pz.t }); } else ev.pz = { by: '', pos: 'DL', side: 0, move: 'speed', t: S.pocket, clean: 1 };
       function pz0(z, d) { const sp = z.spot || 'OL2', oi = +sp.slice(2) || 2; return { by: d.name || z.by, pos: d.pos || (z.id[0] === 'D' ? 'DL' : 'LB'), num: d.num, vs: (LU.O[oi] || {}).name || z.vs, spot: (LU.O[oi] || {}).spot, side: oi === 0 ? -1 : oi === 4 ? 1 : 0, free: z.id[0] !== 'D' ? 1 : 0, move: oi === 0 || oi === 4 ? (R() < 0.55 ? 'speed' : 'rip') : (d.wt || 300) >= 310 && R() < 0.6 ? 'bull' : 'swim' }; }
@@ -790,7 +790,7 @@
           // last chance: an armed trick never goes unused. Inside the last 4:00 of Q4 (or OT) it fires on the next snap before 4th down, at plain odds
           else if (mine && g.armed && !trickNext && st.down < 4 && (g.q > 4 || (g.q === 4 && g.clock <= 240)) && TRICKS[g.armed].when !== 'fourth') { trickNext = g.armed; trickAdj = 0; g.armed = null; trickLast = true; }
           const fmP = ld0 <= 8 ? 0.3 : 0.18; let call = special ? (spikeNow ? 'spike' : 'kneel') : forced || (mine ? autoCall(R, st, off, hurry ? 0.8 : fourMin ? fmP : (opts.myPass == null ? 0.58 : opts.myPass) + ((g.conf.RB || 0) <= -0.45 ? 0.08 : 0), opts.myDeep) : autoCall(R, st, off, hurry ? Math.max(0.8, opp.passRate) : fourMin ? fmP : opp.passRate, opp.deep));
-          const ctx = { sig: mine ? sigUsed : null, hurry, hot: momUse === 'hot', tells: mine && XF.has('tells'), rty: mine && XF.has('rty'), scheme: mine ? null : opts.scheme || null, front: mine ? frontOpp : frontMe, db: mine ? dbOpp : dbMe, dt: mine ? dtOpp : dtMe, side: mine ? sideMe : sideOpp, chem: mine ? CH : null, conf: mine ? g.conf : null, shade: hotOf(mine ? 'me' : 'them'), cold: mine ? Object.keys(g.conf).filter(k => g.conf[k] <= -0.45) : null };
+          const ctx = { sig: mine ? sigUsed : null, hurry, hot: momUse === 'hot', tells: mine && XF.has('tells'), rty: mine && XF.has('rty'), scheme: mine ? null : opts.scheme || null, front: mine ? frontOpp : frontMe, db: mine ? dbOpp : dbMe, dt: mine ? dtOpp : dtMe, side: mine ? sideMe : sideOpp, chem: mine ? CH : null, conf: mine ? g.conf : null, shade: hotOf(mine ? 'me' : 'them'), cold: mine ? Object.keys(g.conf).filter(k => g.conf[k] <= -0.45) : null, trk: !!opts.trk };
           let offS = forced && mine && opts.ocCall ? offC : off, defS = def;
           // OC branches (staff trees v2): Run game on runs, Pass game on passes, Situational on 3rd down and in the red zone
           let cTag = null; if (mine && !trickNext) { const run = call.indexOf('run') === 0, lb = run ? [0, 2, 3, 5][SL('run')] : SL('pass'), sit = (st.down === 3 || st.yl >= 80 ? [0, 1, 1, 2][SL('sit')] : 0) + (st.down === 3 ? opts.an3 || 0 : 0); // 12/12 audit: Situational trimmed, Analytics adds 3rd downs
@@ -921,7 +921,7 @@
       while (clock > 0) {
         const look = drillLook(R, last); last.unshift(look);
         const call = yield { kind: 'callPlay', st: Object.assign({}, st, { clock }), drill: true, look, lookInfo: { label: DLOOKS[look].label, tell: DLOOKS[look].tell } };
-        const ev = resolvePlay(R, myRoster, def, st, call || 'short', { card: 'dl_' + look }); ev.kind = 'play'; ev.mine = true; ev.look = look;
+        const ev = resolvePlay(R, myRoster, def, st, call || 'short', { card: 'dl_' + look, trk: true }); ev.kind = 'play'; ev.mine = true; ev.look = look;
         clock -= ev.result === 'incomplete' ? DRILL_T.incomplete : ev.result === 'sack' ? DRILL_T.sack : ev.type === 'run' ? DRILL_T.run : DRILL_T.play;
         ev.cardStop = !!(ev.turnover || ev.result === 'int' || ev.fumble || (ev.yards || 0) < st.togo);
         if (ev.turnover || ev.result === 'int' || ev.fumble) { yield ev; return 'depth'; }

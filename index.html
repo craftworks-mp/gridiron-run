@@ -1601,7 +1601,7 @@ function hub(){
 async function playGame(sim){
   const r=SAVE.run,po=r.phase==='po',ref=po?r.po.opp:r.sched[r.res.length];
   const opp=oppOf(ref),my=myRoster(),seed=po?r.seed+50000+r.po.round*7919:r.seed+(r.res.length+1)*7919,FA=frApply(r,my,opp);
-  const LV=sim?null:{hurry:null,to:false},it=E.game(gridRng(seed),my,opp,Object.assign({diff:r.diff,toss:!sim,live:LV},FA.opts));
+  const LV=sim?null:{hurry:null,to:false},it=E.game(gridRng(seed),my,opp,Object.assign({diff:r.diff,toss:!sim,live:LV,trk:true},FA.opts));
   const env=cosEnv(envFor(r,po?40+r.po.round:r.res.length,primeOf(po,opp)));
   setupView(my,opp,po?ROUND[r.po.round]:'WEEK '+(r.res.length+1),ref.fk,env);V.live=LV;
   if(sim)V.auto=true;
@@ -1975,6 +1975,41 @@ function buildAnim(ev){
   // out of bounds (Update 1): the carrier works to the near sideline and steps out; the clock stops
   if(ev.oob&&!ev.td){const cid=M.type==='run'?'RB':M.res==='complete'?M.tg:M.res==='scramble'?'QB':null;if(cid&&tr[cid]){const f0=tr[cid],e0=f0(dur),sx=e0[0]<C?-.4:2*C+.4,t1=M.res==='complete'&&M.arr!=null?Math.min(dur-.5,M.arr+.1):dur*.45,dx=sx-e0[0];
     tr[cid]=t=>{const p=f0(t);if(t<=t1)return p;const u=ease(Math.min(1,(t-t1)/Math.max(.3,dur-t1)));return[p[0]+dx*u,p[1]]};M.tackle=false;M.dive=false;ov.push(t=>t>dur-.45&&t<dur+.6?{k:'tag',p:tr[cid](Math.min(t,dur)),t:'OUT OF BOUNDS · CLOCK STOPS',c:'#ffd23f'}:null)}}
+  // ---- player sim playback (12/13 Chat 2): a pass snap plays the sim's own tracks (every player + the ball, 0.1 s apart), so
+  // what you watch is exactly what the sim decided. Catmull-Rom between frames keeps speeds smooth for the rig; after the
+  // whistle everyone eases to a stop. Tags, HUD and read lines above still come from the same event.
+  if(ev.trk&&ev.type!=='run'&&!ev.trick&&ev.trk.f&&ev.trk.f.length>2){const K=ev.trk,dT=K.dt,FR=K.f.slice();
+    if(FR.length>2&&K.end-(FR.length-2)*dT<.02)FR.pop();
+    const N=FR.length,TT=i=>i<N-1?i*dT:Math.max((N-2)*dT+.01,K.end),Tend=TT(N-1);
+    const P=(j,i)=>{const q=FR[Math.max(0,Math.min(N-1,i))][j];return[q[0]/100,L+q[1]/100]};
+    const seg=t=>{let i=Math.min(N-2,Math.max(0,Math.floor(t/dT)));if(t>=TT(N-2))i=N-2;return[i,Math.max(0,Math.min(1,(t-TT(i))/(TT(i+1)-TT(i))))]};
+    const cr=(a,b,c,d,u)=>{const u2=u*u,u3=u2*u;return .5*(2*b+(-a+c)*u+(2*a-5*b+4*c-d)*u2+(-a+3*b-3*c+d)*u3)};
+    const at=(j,t)=>{if(t<=0)return P(j,0);const[i,u]=seg(Math.min(t,Tend)),a=P(j,i-1),b=P(j,i),c=P(j,i+1),d=P(j,i+2);return[cr(a[0],b[0],c[0],d[0],u),cr(a[1],b[1],c[1],d[1],u)]};
+    const res=ev.result,car=K.car,td=!!ev.td,down={};(K.fl||[]).forEach(([id,t])=>{if(down[id]==null)down[id]=t});
+    // after the whistle: carry on at the last speed and ease to a stop (a tackled carrier and men on the ground stop short)
+    const TAIL=res==='incomplete'?.9:td?1.05:.8;
+    K.ids.forEach((id,j)=>{const e=P(j,N-1),p=P(j,N-2),h=Math.max(.02,TT(N-1)-TT(N-2)),vx=(e[0]-p[0])/h,vy=(e[1]-p[1])/h,stop=down[id]!=null?.2:id===car&&!td?.22:id===car?.9:.6;
+      tr[id]=t=>{if(t<=Tend)return at(j,t);const s=Math.min(t-Tend,stop),k=s-s*s/(2*stop);return[e[0]+vx*k,e[1]+vy*k]}});
+    // the ball: in the QB's hands, then the real flight (start, landing and flight time from the sim; height from gravity), then
+    // with the catcher (or the man who picked it), or skipping off the turf on an incompletion
+    const g=10.7,hold=car||'QB';let thr=K.thr,arr=K.arr,land=K.land?[K.land[0],L+K.land[1]]:null;
+    if(thr==null&&ev.how==='throwaway'){thr=Tend;const q=tr.QB(Tend),sx=q[0]<C?-1.5:54.8;land=[sx,q[1]+9];arr=thr+Math.hypot(sx-q[0],9)/18}
+    if(thr!=null&&arr==null&&land){const q=tr.QB(thr);arr=thr+Math.max(.2,Math.hypot(land[0]-q[0],land[1]-q[1])/20)}
+    if(thr!=null&&!land)thr=null;
+    const with_=(id,t)=>{const p=tr[id](t);return{fx:p[0],ay:p[1],h:1.15}};
+    ball=t=>{if(thr==null)return with_(hold,t);if(t<thr)return with_('QB',t);
+      const r0=tr.QB(thr),ft=Math.max(.15,arr-thr);
+      if(t<arr){const u=(t-thr)/ft;return{fx:r0[0]+(land[0]-r0[0])*u,ay:r0[1]+(land[1]-r0[1])*u,h:1.9+(1.2-1.9)*u+Math.sin(Math.PI*u)*g*ft*ft/8}}
+      if(res==='complete'&&car&&tr[car])return with_(car,t);
+      if(res==='int'&&K.by&&tr[K.by])return with_(K.by,t);
+      const vx=(land[0]-r0[0])/ft,vy=(land[1]-r0[1])/ft,b=t-arr,k=Math.min(b,.7),m=.35*(k-k*k/1.4);return{fx:land[0]+vx*m,ay:land[1]+vy*m,h:Math.max(0,1.2-b*6)+Math.abs(Math.sin(b*9))*.35*Math.exp(-b*4)}};
+    dur=Tend+TAIL;if(thr!=null){M.thr=thr;M.arr=arr}else{delete M.thr;delete M.arr}
+    if(car)M.carrier=car;if(res==='int'&&K.by){M.cd=K.by;M.carrier=K.by;M.tackle=false}
+    M.falls={};for(const id in down)if(id!==car)M.falls[id]=down[id];
+    mvL.length=0;rxL.length=0;(K.mv||[]).forEach(([id,k,t,by,ok])=>{mvL.push({id,k,t0:Math.max(0,t-.22),t1:t+(ok?.38:.2)});rxL.push({id:by,t})});
+    if(ev.how!=='batted')delete M.bat;
+    if(ev.fumble&&car){M.loose=Tend;M.lh=car}
+    M.sim=1}
   // ---- trick plays (Build H2): a preamble before the main play, or a hand-off / lateral during it ----
   let TP=0,pre=null,preBall=null;const tk=ev.trick;
   if(tk==='flea'&&ev.type!=='run'){TP=1.15;const hp=[C+.5,L-3.4],qb2=[C,L-6.2],rb2=[C+.4,L-1.7];
