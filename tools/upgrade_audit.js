@@ -4,6 +4,7 @@
 // no hired staff, Call Sheet arms Flea flicker + Zero Blitz / Press Man so trick and call upgrades count).
 // node tools/upgrade_audit.js run [seasons] [part] [parts] > out.json   (split rows across cores)
 // node tools/upgrade_audit.js report a.json b.json ...                   (ranked table)
+// node tools/upgrade_audit.js count                                       (how many rows; .github/workflows/audit.yml runs one job per row)
 const { Engine, rng } = require('../engine.js'); const D = require('../data.json'); const E = Engine(D); const X = require('../econ.js');
 if (process.env.FAM) E.setFam(...JSON.parse(process.env.FAM)); // FAM='[K,CAP,REP,FREE]' to audit a familiarity setting before it lands
 const [, , MODE = 'run', ...REST] = process.argv, ONLY = process.env.ROWS ? new RegExp(process.env.ROWS) : null;
@@ -74,6 +75,7 @@ function stats(evs) { const s = { snaps: 0, yds: 0, os: 0, oy: 0, pass: 0, sack:
     if (e.kind === 'kick' && e.mine) s.kick++; if (e.kind === 'driveEnd' && e.mine && e.result === 'FG') s.fg++; }
   return s; }
 
+if (MODE === 'count') { console.log(ROWS.filter(r => !ONLY || r[0] === 'base' || ONLY.test(r[0])).length); process.exit(0); } // rows (for the audit Action's matrix)
 if (MODE === 'run') {
   const S = +REST[0] || 100, part = +REST[1] || 0, parts = +REST[2] || 1;
   const R0 = rng(4242), seasons = [];

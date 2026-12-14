@@ -1,0 +1,18 @@
+games 60 (185 ms/game) win% 53.3 pf 28.1 pa 23.9 plays/g 127 ypp 5.85 ypc 4.31
+comp% 65.5 [64.8] ex-away 67.1 [67.5] | YPA 8.15 [7.08] | sack% 8.5 [6.6] | INT% 2.1 [2.3] | away% 2.4 [4.0] | scr% 7.2 [5.1] 5.9y [7.5]
+press% 35.0 [21-30] | TTT 2.36 [2.68] | aDOT 9.2 [7.75] | YAC/c 6.16 [5.19] | contested 16.5% [14.2] caught 51.7 [46.6]
+depth share 27.0/43.3/12.3/17.5 [17.9/49.7/20.9/11.5] comp 82.4/71.1/54.4/42.4 [78/71/55/36]
+targets WR1 16.8 TE 23.1 RB 17.8 FLEX 24.6 WR2 17.7 [WR 59 TE 22 RB 18] | inc {"overthrow":570,"breakup":153,"drop":178,"throwaway":93,"underthrow":222,"spike":19,"batted":33}
+
+games 60 (146 ms/game) win% 50.0 pf 29.0 pa 25.5 plays/g 125 ypp 5.97 ypc 4.24
+comp% 65.1 [64.8] ex-away 66.7 [67.5] | YPA 8.33 [7.08] | sack% 7.8 [6.6] | INT% 2.4 [2.3] | away% 2.4 [4.0] | scr% 7.2 [5.1] 5.9y [7.5]
+press% 35.3 [21-30] | TTT 2.37 [2.68] | aDOT 9.4 [7.75] | YAC/c 6.28 [5.19] | contested 17.9% [14.2] caught 50.4 [46.6]
+depth share 27.1/43.2/11.2/18.5 [17.9/49.7/20.9/11.5] comp 82.4/70.1/54.5/43.1 [78/71/55/36]
+targets FLEX 24.6 TE 23.4 WR1 15.6 WR2 18.0 RB 18.5 [WR 59 TE 22 RB 18] | inc {"batted":32,"overthrow":596,"breakup":151,"underthrow":206,"drop":178,"throwaway":92,"spike":8}
+
+games 60 (155 ms/game) win% 48.3 pf 25.9 pa 23.9 plays/g 125 ypp 5.66 ypc 4.07
+comp% 65.8 [64.8] ex-away 67.0 [67.5] | YPA 8.01 [7.08] | sack% 8.1 [6.6] | INT% 2.5 [2.3] | away% 1.9 [4.0] | scr% 9.1 [5.1] 5.5y [7.5]
+press% 33.3 [21-30] | TTT 2.39 [2.68] | aDOT 9.2 [7.75] | YAC/c 5.91 [5.19] | contested 18.3% [14.2] caught 50.1 [46.6]
+depth share 28.9/41.3/11.8/18.0 [17.9/49.7/20.9/11.5] comp 80.9/72.4/52.1/42.3 [78/71/55/36]
+targets FLEX 24.6 WR2 16.7 TE 22.8 RB 19.5 WR1 16.5 [WR 59 TE 22 RB 18] | inc {"overthrow":554,"drop":168,"underthrow":220,"breakup":145,"throwaway":71,"spike":15,"batted":25}
+

@@ -1,0 +1,88 @@
+name: Upgrade audit
+# The 250-season paired upgrade audit (tools/upgrade_audit.js) on GitHub's runners. The player sim plays every pass snap,
+# so the audit is ~20 h of one core: it runs as one job per upgrade row (20 at a time, free on a public repo), then one
+# report job ranks them, prints the table in its log and commits tools/upgrade_audit_latest.txt to the branch it ran on.
+# Start it: Actions > Upgrade audit > Run workflow, or push a change to tools/audit_request.txt on any branch.
+on:
+  workflow_dispatch:
+    inputs:
+      seasons:
+        description: Paired seasons per row
+        default: '250'
+      rows:
+        description: Only rows matching this regex (blank = all)
+        default: ''
+  push:
+    paths: ['tools/audit_request.txt']
+permissions:
+  contents: write
+concurrency:
+  group: audit-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.p.outputs.parts }}
+      n: ${{ steps.p.outputs.n }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        timeout-minutes: 3
+        env:
+          ROWS: ${{ inputs.rows }}
+        run: |
+          n=$(node tools/upgrade_audit.js count)
+          [[ $n =~ ^[0-9]+$ ]] || { echo "bad row count: $n"; exit 1; }
+          echo "n=$n" >> "$GITHUB_OUTPUT"
+          echo "parts=$(node -e "console.log(JSON.stringify([...Array($n).keys()]))")" >> "$GITHUB_OUTPUT"
+          echo "$n rows"
+  rows:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Row ${{ matrix.part }}
+        timeout-minutes: 110
+        env:
+          ROWS: ${{ inputs.rows }}
+        run: |
+          node tools/upgrade_audit.js run "${{ inputs.seasons || '250' }}" ${{ matrix.part }} ${{ needs.plan.outputs.n }} > part-${{ matrix.part }}.json
+          node -e "JSON.parse(require('fs').readFileSync('part-${{ matrix.part }}.json','utf8'))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: part-${{ matrix.part }}.json
+          retention-days: 3
+  report:
+    needs: rows
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: parts
+          merge-multiple: true
+      - name: Report
+        timeout-minutes: 5
+        run: |
+          ls parts | wc -l
+          node tools/upgrade_audit.js report parts/*.json | tee tools/upgrade_audit_latest.txt
+      - name: Commit
+        timeout-minutes: 3
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898+github-actions[bot]@users.noreply.github.com"
+          git add tools/upgrade_audit_latest.txt
+          git diff --cached --quiet && exit 0
+          git commit -qm "Upgrade audit: tools/upgrade_audit_latest.txt [skip ci]"
+          for i in 1 2 3 4; do git pull --rebase --autostash -q && git push -q && exit 0; sleep $((i * 10)); done; exit 1

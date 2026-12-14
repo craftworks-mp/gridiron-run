@@ -1,0 +1,6 @@
+avg pro win% 49.0 pf 24.9 pa 24.5 ypp 5.67 comp 59.0 sack% 4.3 int% 1.3 ypc 4.09 plays/g 129 wins med/max 9 13 17-0s 0
+avg legend win% 14.9 pf 20.1 pa 42.1 ypp 6.53 comp 60.4 sack% 4.9 int% 1.2 ypc 4.58 plays/g 128 wins med/max 3 5 17-0s 0
+good pro win% 66.2 pf 32.3 pa 22.2 ypp 6.25 comp 61.4 sack% 3.1 int% 1.0 ypc 4.56 plays/g 127 wins med/max 12 15 17-0s 0
+good legend win% 26.2 pf 26.3 pa 40.8 ypp 7.10 comp 61.8 sack% 3.3 int% 1.0 ypc 4.96 plays/g 129 wins med/max 4 7 17-0s 0
+elite pro win% 81.5 pf 43.4 pa 22.2 ypp 7.14 comp 65.0 sack% 2.5 int% 0.9 ypc 5.62 plays/g 127 wins med/max 14 17 17-0s 1
+elite legend win% 46.3 pf 35.3 pa 37.5 ypp 7.65 comp 64.8 sack% 2.3 int% 0.9 ypc 5.60 plays/g 128 wins med/max 8 11 17-0s 0

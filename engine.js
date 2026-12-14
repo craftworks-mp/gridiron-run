@@ -30,7 +30,9 @@
     // average starter ~72-76, Pro Bowl season ~84, true elite 88-92. A 99 never comes from a draft alone.
     const cmp = x => x <= 70 ? x : Math.round(70 + (x - 70) * 0.75);
     const PH = DATA.phys || [];
-    const P = DATA.players.map((p, i) => { const o = { name: p[0], pos: p[1], season: p[2], fk: p[3], ovr: cmp(p[4]) }; const ph = PH[i]; if (ph) { o.num = ph[0]; o.ht = ph[1]; o.wt = ph[2]; } DATA.attrs[p[1]].forEach((k, i) => o[k] = cmp(p[5 + i])); return o; });
+    const HAND = new Set(DATA.hand || []); // left-handed QB rows (tools/build_hand.py, Wikipedia's list); everyone else throws right-handed
+    const P = DATA.players.map((p, i) => { const o = { name: p[0], pos: p[1], season: p[2], fk: p[3], ovr: cmp(p[4]) }; const ph = PH[i]; if (ph) { o.num = ph[0]; o.ht = ph[1]; o.wt = ph[2]; } if (HAND.has(i)) o.hand = 'L'; DATA.attrs[p[1]].forEach((k, i) => o[k] = cmp(p[5 + i])); return o; });
+    const LEFTK = new Set(P.filter(p => p.hand === 'L').map(p => p.name + '|' + p.season)); // saved rosters predate the hand field
     const byTeamSeason = {}; P.forEach(p => (byTeamSeason[p.fk + p.season] = byTeamSeason[p.fk + p.season] || []).push(p));
     const allTS = []; Object.keys(DATA.teams).forEach(fk => Object.keys(DATA.teams[fk].seasons).forEach(s => allTS.push(teamSeason(fk, s))));
     // ---------- realism pass (12/11): real lines, play library, snap timeline ----------
@@ -40,6 +42,17 @@
     const lineOf = (fk, s) => (LINES && fk && LINES[fk] && LINES[fk][s]) || null;
     const OL5 = (fk, s) => { const l = lineOf(fk, s); return l ? l.ol.map(o => ({ name: o[0], spot: o[1], num: o[2], ht: o[3], wt: o[4], pb: cmp(o[5]), rb: cmp(o[6]), starts: o[7] })) : null; };
     const DL4 = (fk, s) => { const l = lineOf(fk, s); return l ? l.dl.map(d => ({ name: d[0], pos: d[1], num: d[2], ht: d[3], wt: d[4], rush: cmp(d[5]), run: cmp(d[6]), sacks: d[7] })) : null; };
+    // defensive tendencies per team-season (tools/build_dtend.py, 12/13): blitz rate, man share, two-high share. Real from
+    // nflverse charting where it exists (blitz 2016+, coverage 2018+), estimated before that. DTSIT = league situational shifts
+    // (2018-25 charting: blitz x, man +, two-high + vs 1st/2nd down), so each DC keeps his own lean in every situation.
+    const DT = (fk, s) => { const l = lineOf(fk, s); return l && l.dt ? { blitz: l.dt[0], man: l.dt[1], two: l.dt[2], real: l.dt[3] } : null; };
+    const DT0 = { blitz: 0.253, man: 0.29, two: 0.405 }, DTSIT = { early: [1, 0, 0], '3s': [1.181, 0.278, -0.183], '3m': [1.24, 0.277, -0.1], '3l': [1.281, 0.083, 0.019], rz: [1.112, 0.238, -0.076] };
+    const dtSit = st => st.yl >= 80 ? 'rz' : st.down === 3 ? (st.togo <= 3 ? '3s' : st.togo >= 7 ? '3l' : '3m') : 'early';
+    const CHEM_MAX = 5; // Nick 12/12: a full QB-receiver bond is worth +3-5 on that man's route/hands/YAC; a run's best bond reaches 5
+    // one game of reps + production into the bond: targets and catches build it, yards and TDs prove it, a game of nothing but
+    // incompletions wears it a little. ~a full season as the go-to man gets it close to full; it resets next run
+    function chemNext(b, g) { g = g || {}; const tg = g.tgt || 0, rc = g.rec || 0, sc = tg * 0.5 + rc + (g.reyd || 0) / 20 + (g.retd || 0) * 2 + (g.car || 0) * 0.15 - (tg - rc) * 0.3 - (g.fum || 0) * 2;
+      return +clamp(sc > 0 ? b + (1 - b) * sc / 120 : b - 0.02, 0, 1).toFixed(3); }
     const DB6 = (fk, s) => { const l = lineOf(fk, s); return l && l.db && l.db.length >= 6 ? l.db.map(d => ({ name: d[0], pos: d[1], num: d[2], ht: d[3], wt: d[4] })) : null; }; // Update 1: 2 CB, 2 S, 2 LB (tools/build_secondary.py)
     const TN = (fk, s) => { const l = lineOf(fk, s); return l && l.tn && l.tn.length ? l.tn : null; };
     const OLS = ['LT', 'LG', 'C', 'RG', 'RT'];
@@ -496,13 +509,14 @@
       const tight = st.q >= 4 && Math.abs(st.lead || 0) <= 8;
       // defense: a Defense Card if one was played, else the base call (4-man rush, blitz ~25%)
       const card = ctx.card ? CARDS[ctx.card] : null; const deepish = call === 'deep' || call === 'pa';
-      const blitz = card ? !!card.blitz : ctx.blitz != null ? ctx.blitz : R() < clamp(0.25 + (st.down === 3 && st.togo >= 7 ? 0.12 : 0) - (st.down === 1 ? 0.08 : 0), 0.05, 0.5);
+      const dt0 = ctx.dt || DT0, sx = DTSIT[dtSit(st)]; // the DC's call: his real blitz lean in this situation (a mixed call, so a weighted pick)
+      const blitz = card ? !!card.blitz : ctx.blitz != null ? ctx.blitz : R() < clamp(dt0.blitz * sx[0], 0.04, 0.6);
       ev.blitz = blitz; ev.rush = blitz ? (st.togo >= 7 ? 6 : 5) : 4; if (card) { ev.card = ctx.card; }
       const cf = k => card && card[k] || 0;
       const sc = ctx.scheme || null, scS = sc ? sc.str || 1 : 0, dbl = sc && sc.k === 'double' ? sc.slot : null, box = !!(sc && sc.k === 'box');
       let dRush = def.rush + (blitz ? (card ? 0 : 12) : 0) + cf('rush') - (dbl ? SCH.dblRush : 0);
       let dCov = def.cov - (blitz && !card ? 6 : 0) + cf('cov') + (deepish ? cf('deepCov') : call === 'short' ? cf('shortCov') : 0) + (ctx.hurry ? 2 : 0) - (box ? (deepish ? SCH.boxDeep : SCH.boxShort) : 0);
-      if (ctx.tells && blitz) dCov -= 8; // Tells (12/12 Chat D): the hot read beats the coverage behind a blitz
+      if (ctx.tells && blitz) dCov -= 6; /* Chat 3: -8 read +1.74..+1.95 wins on the player sim */ // Tells (12/12 Chat D): the hot read beats the coverage behind a blitz
       let dRun = def.rund + (blitz && !card ? 2 : 0) + cf('rund') + (call === 'run_out' ? cf('outRun') : 0) + (box ? SCH.boxRun * scS : 0);
       if (call === 'run_in' || call === 'run_out') {
         const rb = off.RB.pos === 'RB' ? off.RB : off.RB; ev.type = 'run'; ev.carrier = rb.name; if (box) ev.box = 1;
@@ -548,126 +562,32 @@
       const play = pickPlay(R, call, st, ctx.side); ev.play = play.id; ev.form = play.f; if (play.ed) ev.rt = { r: play.r, p: play.p }; { const fp = famPen(ctx.side, play.id, ev); if (fp) { dRush += fp * 0.5; dCov += fp; dRun += fp; pocket = clamp(pocket - fp * 0.5 * K.pocket, 1.2, 5); ev.pocket = +pocket.toFixed(2); } }
       const LU = lineUp(ol, ctx.front, ol.pb, dRush, ol.rb, dRun);
       ev.line = LU.m.map(x => [LU.O[x.o].spot, LU.O[x.o].name, LU.D[x.d].name, LU.D[x.d].pos, Math.round(x.pb - LU.D[x.d].rush), x.c || 0]);
-      const stay = ['TE', 'RB', 'FLEX'].filter(k => play.r[k] === 'block').length;
-      let pz; { const mi = wpick(R, [0, 1, 2, 3], LU.m.map(x => Math.exp((LU.D[x.d].rush - x.pb) * 0.07)));
-        if (ev.rush > 4 && R() < clamp((ev.rush - 4 - stay) * 0.35 + 0.1, 0.05, 0.7)) pz = { by: '', pos: 'LB', side: R() < 0.5 ? -1 : 1, free: 1, move: 'free' };
-        else { const x = LU.m[mi], dd = LU.D[x.d], oo = LU.O[x.o], edgeR = x.o === 0 || x.o === 4; pz = { by: dd.name, pos: dd.pos, num: dd.num, vs: oo.name, spot: oo.spot, side: x.o === 0 ? -1 : x.o === 4 ? 1 : 0, move: edgeR ? (R() < 0.55 ? 'speed' : 'rip') : (dd.wt || 300) >= 310 && R() < 0.6 ? 'bull' : 'swim' }; }
-        pz.t = ev.pocket; ev.pz = pz; }
-      let improv = false;
-      // pressure: QB had less time than the route needs
-      if (pocket < need) {
-        const short = need - pocket; let sackP = clamp(0.15 + short * 0.32 - (qb.mob - 64) * 0.006 - (qb.iq - 64) * 0.004, 0.05, 0.75);
-        if (!cf('spy') && hasA(qb, 'escape') && R() < 0.5 * aM(qb)) { sackP = 0; fire(qb, 'escape'); }
-        if (ctx.tells && blitz) { sackP *= 0.45; ev.hotRead = true; }
-        const sk = R() < sackP;
-        if (sk && R() < clamp(0.3 + (qb.iq - 64) * 0.012 + (ctx.hot ? 0.1 : 0), 0.12, 0.55)) { ev.result = 'incomplete'; ev.how = 'throwaway'; ev.target = null; ev.yards = 0; ev.clock = 7; ev.pressured = true; ev.need = need; ev.why.push(`Pocket held ${ev.pocket}s, ${qb.name} threw it away`); return ev; }
-        if (sk) { ev.result = 'sack'; ev.yards = -Math.round(4 + R() * 6); ev.fumble = R() < (pz.side === -1 || pz.free ? 0.09 : 0.035); ev.strip = ev.fumble; ev.need = need; ev.clock = 35; ev.why.push(`Pocket held ${ev.pocket}s, ${pz.by || 'a blitzer'} got home`); return ev; }
-        if (R() < (cf('spy') ? 0.04 : 0.18 + (qb.mob - 64) * 0.008)) {
-          if (R() < clamp(0.22 + (qb.acc - 64) * 0.008 + (qb.iq - 64) * 0.004, 0.08, 0.4)) { improv = true; ev.escape = true; }   // escapes and throws on the run (scramble drill)
-          else { ev.result = 'scramble'; ev.escape = true; ev.carrier = qb.name; ev.yards = Math.round(clamp(2 + (qb.mob - 60) * 0.12 + gauss(R) * 3, -2, 25)); ev.need = need; ev.clock = 35; ev.why.push(`${qb.name} escaped pressure`); return ev; } }
-        ev.pressured = true;
-      }
-      // target: every route runner on the play, weighted by route + ovr and the play's design
-      const cands = ['WR1', 'WR2', 'TE', 'FLEX', 'RB'].filter(k => off[k] && play.r[k] && play.r[k] !== 'block' && (k !== 'RB' || call === 'short' || play.p.includes('RB')));
-      if (!cands.length) cands.push('WR1');
-      const rz = st.yl >= 80;
-      const w = cands.map(s => { const p = off[s]; const boost = (rz && hasA(p, 'redzone') ? 2 : 1) * (ev.pressured && call === 'short' && hasA(p, 'valve') ? 2 : 1); const r = (p.route || p.hands || 64); const d = call === 'short' ? 0 : (p.speed || 60) - 64; return Math.exp((r - 64) * 0.04 + d * 0.03 + (p.ovr - 70) * 0.02) * (s === 'RB' ? 0.45 : s === 'TE' && call !== 'short' ? 0.6 : 1) * boost * (s === dbl ? SCH.dblLook : 1) * (play.p[0] === s ? 1.8 : play.p.includes(s) ? 1.25 : 0.8); });
-      const topS = cands.slice().sort((a, b) => ((off[b].route || 60) + (off[b].speed || 60)) - ((off[a].route || 60) + (off[a].speed || 60)))[0];
-      const sepOf = s0 => { const p = off[s0]; return clamp(LEAGUE.sep - (s0 === topS && !dbl ? K.shade : 0) - (s0 === dbl ? SCH.dblSep * scS : 0) + (dbl && s0 !== dbl ? SCH.dblOthers : 0) + (ctx.hot ? 0.4 : 0) + ((p.route || 62) - dCov) * 0.05 + (call !== 'short' ? ((p.speed || 60) - dCov) * 0.03 : 0) + (call === 'pa' ? 0.5 : 0) + gauss(R) * 0.9, 0, 6); };
-      const seps = {}; cands.forEach(c => seps[c] = sepOf(c)); if (dbl && cands.includes(dbl)) ev.dbl = dbl;
-      // timed reads (realism pass): each route opens at its break and closes as the defender recovers; crossers can uncover late
-      const brk = {}, late = {}; cands.forEach(c => { const rr = RT[play.r[c]] || [8, 1.6]; brk[c] = rr[1] + (call === 'pa' ? 0.15 : 0); late[c] = LATE[play.r[c]] && R() < 0.35 ? 0.9 : 0; });
-      const sepAt = (c, t) => { const s0 = seps[c], b0 = brk[c]; if (t < b0 - 0.25) return s0 * 0.45; const win = 0.85 + (s0 > 2 ? 0.3 : 0); if (t <= b0 + win) return s0; return Math.max(0.2, s0 - 0.9 * (t - b0 - win) + late[c] * Math.min(1, t - b0 - win)); };
-      const T0 = (['gun', 'trips', 'empty', 'bunch', 'split'].includes(play.f) ? 0.75 : play.f === 'pistol' ? 0.9 : 1.05) + (call === 'pa' ? 0.35 : 0), rdT = clamp(0.55 - (qb.iq - 64) * 0.006, 0.32, 0.75);
-      const pi = c => play.p.indexOf(c) < 0 ? 9 : play.p.indexOf(c);
-      const first = wpick(R, cands, w), order = [first, ...cands.filter(c => c !== first).sort((a, b) => pi(a) - pi(b) || w[cands.indexOf(b)] - w[cands.indexOf(a)])];
-      const limit = ev.pressured ? Math.max(T0 + 0.3, pocket) : Math.max(pocket, need + 0.5);
-      let slot = null, sep = 0, tSel = 0, tq = T0; const looks = [];
-      for (let ps = 0; ps < 2 && !slot; ps++) for (const c of order) { const tl = Math.max(tq, brk[c] - 0.2); if (tl > limit) break; const th = 1.35 - 0.2 * Math.max(0, tl - 2.4) - (ps ? 0.2 : 0);
-        // re-check: a man he already passed over who has come open since (crossers uncovering, late breaks) gets the ball
-        const back = [...new Set(looks.map(l => l[0]))].filter(x => x !== c).find(x => sepAt(x, tl) >= th + 0.25 && sepAt(x, tl) > looks.filter(l => l[0] === x).pop()[2] + 0.4);
-        if (back) { const s2 = sepAt(back, tl); looks.push([back, +tl.toFixed(2), +s2.toFixed(2), 1]); slot = back; sep = s2; tSel = tl; ev.recheck = back; break; }
-        const s1 = sepAt(c, tl); looks.push([c, +tl.toFixed(2), +s1.toFixed(2)]); tq = tl + rdT; if (s1 >= th) { slot = c; sep = s1; tSel = tl; break; } }
-      if (!slot) {
-        // nobody came open in time: a mobile QB takes off when everyone's covered, otherwise he throws to the best look he has
-        if (!ev.pressured && !improv && !cf('spy') && R() < clamp((qb.mob - 58) * 0.012, 0, 0.3)) { ev.result = 'scramble'; ev.covScr = true; ev.carrier = qb.name; ev.looks = looks; ev.yards = Math.round(clamp(2.5 + (qb.mob - 60) * 0.12 + gauss(R) * 3, -1, 25)); ev.need = limit; ev.clock = 35; ev.why.push(`Everyone covered, ${qb.name} took off`); return ev; }
-        slot = cands.slice().sort((a, b) => sepAt(b, limit) - sepAt(a, limit))[0]; sep = sepAt(slot, limit); tSel = limit; ev.held = true; }
-      if (improv) { slot = cands.slice().sort((a, b) => seps[b] - seps[a])[0]; sep = seps[slot] + 0.6; tSel = pocket + 1.0; ev.improv = true; ev.pressured = true; }
-      ev.reads = looks.length; ev.looks = looks; ev.readOrder = [...new Set(looks.map(l => l[0]))]; if (!ev.readOrder.includes(slot)) ev.readOrder.push(slot);
-      // off-script: a man WIDE OPEN (3+ yds, 1+ more than the read he's on) outside the progression gets spotted by IQ (~50% at 60, ~90% at 80+), less under pressure
-      { const wide = cands.filter(c => !ev.readOrder.includes(c) && seps[c] >= 3 && seps[c] > sep + 1).sort((a, b) => seps[b] - seps[a]);
-        if (wide.length && R() < clamp(0.5 + (qb.iq - 60) * 0.02 - (ev.pressured ? 0.15 : 0), 0.2, 0.92)) { slot = wide[0]; sep = seps[slot]; ev.spotted = true; ev.readOrder.push(slot); } }
-      // never force it into coverage: if the man he's on is covered (<1 yd) and anyone is 3+ yd open, he throws to the open man (motion realism part 1)
-      if (sep < 1) { const wide = cands.filter(c => c !== slot && seps[c] >= 3).sort((a, b) => seps[b] - seps[a]); if (wide.length) { slot = wide[0]; sep = seps[slot]; ev.spotted = true; if (!ev.readOrder.includes(slot)) ev.readOrder.push(slot); } }
-      ev.seps = {}; cands.forEach(c => ev.seps[c] = +seps[c].toFixed(2));
-      // everyone covered: a smart QB checks it down to the back instead of forcing it
-      let chk = false;
-      if (sep < 0.8 && off.RB && slot !== 'RB' && R() < clamp(0.3 + (qb.iq - 64) * 0.025, 0.15, 0.8)) { slot = 'RB'; sep = 1.6 + R() * 1.4; chk = true; ev.checkdown = true; }
-      ev.tThrow = +(tSel + 0.12).toFixed(2); ev.need = ev.tThrow; ev.route = play.r[slot];
-      const tg = off[slot]; ev.target = tg.name; ev.slot = slot;
-      // size matchups (Update 1): the real cover man on this target; height / weight gaps measured against the usual gap for that matchup
-      const DBs = ctx.db || null, cv = DBs ? DBs[{ WR1: 0, WR2: 1, FLEX: 3, TE: R() < 0.5 ? 2 : 4, RB: 5 }[slot]] : null;
-      const BH = { WR1: 1.35, WR2: 1.35, FLEX: 0.8, TE: 3.45, RB: -2.8 }[slot] || 0, BW = { WR1: 9, WR2: 9, FLEX: -3, TE: 28, RB: -26 }[slot] || 0; // mean gaps (data.json vs lines.json db)
-      const hE = cv && tg.ht ? clamp(tg.ht - cv.ht - BH, -6, 6) : 0, wE = cv && tg.wt ? clamp(tg.wt - cv.wt - BW, -40, 40) : 0;
-      if (cv) { ev.cov = { name: cv.name, pos: cv.pos, ht: cv.ht, wt: cv.wt }; ev.hE = +hE.toFixed(1); }
-      const rd0 = RT[play.r[slot]] ? RT[play.r[slot]][0] : 8, scr = rd0 <= 0, rng0 = call === 'short' ? [1, 9] : call === 'deep' ? [14, 38] : [8, 24];
-      const depth = chk ? 1 + R() * 3 : improv ? 5 + R() * 12 : scr ? Math.max(0, rd0 + R() * 1.5) : clamp(rd0 + gauss(R) * 2.2, rng0[0], rng0[1]); ev.depth = Math.round(depth);
-      let sepB = 0, lg = 0;
-      if (call !== 'short' && hasA(tg, 'deepthreat')) sepB += 0.5 * fire(tg, 'deepthreat');
-      if (call !== 'short' && hasA(tg, 'seam')) sepB += 0.5 * fire(tg, 'seam');
-      if (st.down >= 3 && hasA(qb, 'general')) sepB += 0.4 * fire(qb, 'general');
-      const sep2 = clamp(sep + sepB, 0, 6); ev.sep = +sep2.toFixed(2);
-      if (call !== 'short' && hasA(qb, 'deepball')) lg += 0.35 * fire(qb, 'deepball');
-      if (tight && hasA(qb, 'clutch')) lg += 0.35 * fire(qb, 'clutch');
-      if (tight && hasA(tg, 'clutch')) lg += 0.3 * fire(tg, 'clutch');
-      if (st.down >= 3 && hasA(tg, 'possession')) lg += 0.4 * fire(tg, 'possession');
-      if (rz && hasA(tg, 'redzone')) lg += 0.5 * fire(tg, 'redzone');
-      if (ev.pressured && hasA(tg, 'valve')) lg += 0.5 * fire(tg, 'valve');
-      const armPen = call === 'short' ? 0 : (70 - qb.arm) * 0.03;
-      const fr = ctx.front && ctx.front.length ? ctx.front : null, dlH = fr ? fr.reduce((a, d) => a + (d.ht || 75.5), 0) / fr.length : 75.5, batK = clamp(1 + ((dlH - 75.5) - ((qb.ht || 75) - 75.1)) * 0.12, 0.55, 1.8);
-      const pC = sig(0.55 + sep2 * 0.45 + (qb.acc - 64) * 0.04 + ((tg.hands || 64) - 64) * K.hands - depth * 0.055 - armPen - (ev.pressured ? 0.6 : 0) + lg + hE * (sep2 < 1.4 || call === 'deep' ? 0.045 : 0.015));
-      ev.pComp = +pC.toFixed(2);
-      const pInt = clamp((0.003 + Math.max(0, 1.9 - sep2) * (0.06 - (qb.iq - 64) * 0.0013) + (sep2 < 1.9 && ev.pressured ? 0.02 : 0) + (sep2 < 1.9 && call === 'deep' ? 0.012 : 0)) * (call === 'short' && cf('intX') ? cf('intX') : 1) * (ctx && ctx.hawk ? 1.6 : 1) * 1.3 * clamp(1 - hE * 0.035, 0.75, 1.25), 0.004, 0.14); // x1.3: realism pass (timed reads) kept INT% level with main
-      const throwType = () => (ev.throwT = chk ? 'touch' : call === 'deep' ? (sep2 >= 1.8 || R() < 0.5 ? 'lob' : 'bullet') : call === 'short' ? (sep2 >= 2 && R() < 0.3 ? 'touch' : 'bullet') : (R() < (depth >= 15 || sep2 >= 2.2 ? 0.7 : 0.35) ? 'touch' : 'bullet'));
-      const placeW = tt => ({ stride: Math.max(0.4, 1.6 + (qb.acc - 64) * 0.06 + sep2 * 0.3 - (ev.pressured ? 0.6 : 0)), high: 0.35 + (tt === 'bullet' ? 0.2 : 0) + (sep2 < 1.1 ? 0.3 : 0), low: 0.3 + (tt === 'bullet' ? 0.15 : 0) + (ev.pressured ? 0.2 : 0), behind: 0.3 + (call === 'short' ? 0.15 : 0) + (ev.pressured ? 0.2 : 0), long: tt === 'lob' ? 0.45 : 0.12 });
-      const wideR = slot === 'WR1' || slot === 'WR2';
-      const catchPick = () => { const tt = throwType(), W = placeW(tt), pk = Object.keys(W), pl = ev.place = wpick(R, pk, pk.map(k => W[k]));
-        const hands = tg.hands || 64, tall = (tg.ht || 73) >= 75; let c;
-        if (hasA(tg, 'highlight') && (pl === 'behind' || pl === 'high' || pl === 'long') && R() < 0.35 * aM(tg)) { c = 'onehand'; fire(tg, 'highlight'); }
-        else if (wideR && call !== 'deep' && (pl === 'stride' || pl === 'high' || pl === 'long') && R() < 0.08) c = 'toetap';
-        else if (sep2 < 1.1) c = (pl === 'high' || pl === 'long' || tt === 'lob') && (tall || hands >= 70 || R() < 0.35) ? 'highpoint' : 'contested';
-        else if (pl === 'long') c = R() < clamp(0.3 + (hands - 64) * 0.025, 0.1, 0.6) ? 'diving' : 'overshoulder';
-        else if (pl === 'low') c = R() < clamp(0.16 + (hands - 64) * 0.02, 0.05, 0.4) ? 'diving' : 'basket';
-        else if (pl === 'high') c = tall && R() < 0.5 ? 'highpoint' : 'hands';
-        else if (pl === 'stride') c = tt === 'lob' ? 'overshoulder' : (slot === 'TE' || slot === 'RB' || hands < 62) && R() < 0.5 ? 'basket' : 'hands';
-        else c = 'hands';
-        ev.catchT = c; ev.sideline = c === 'toetap'; };
-      const x = R();
-      if (x < pInt) { ev.result = 'int'; throwType(); ev.place = sep2 < 1 ? 'behind' : 'high'; ev.yards = 0; ev.clock = 8; ev.why.push(`Only ${ev.sep} yd of separation on ${tg.name}`); return ev; }
-      if (x < pInt + pC * (1 - pInt)) {
-        catchPick();
-        const yacTk = ((tg.yac || 62) - (dCov + dRun) / 2);
-        const yA = hasA(tg, 'yac') ? aM(tg) : 0;
-        let yac = Math.max(0, 1.4 + yacTk * 0.05 + sep2 * 0.45 + yA * 2.5 + gauss(R) * 2); if (R() < sig(-4.3 + sep2 * 0.45 + ((tg.speed || 60) - 64) * 0.04) * (1 + yA * 0.4)) { yac += R() < sig(-1.6 + ((tg.speed || 60) - 64) * 0.06) ? 999 : 12 + (-Math.log(1 - R())) * 13; ev.big = true; if (yA) fire(tg, 'yac'); }
-        if (ctx.rty && R() < 0.09) yac += 3 + R() * 4;
-        if (ev.catchT === 'diving' || ev.catchT === 'toetap') { yac = 0; ev.big = false; ev.endCatch = true; }
-        else { if (yac < 900) yac *= CATCH_YAC[ev.place] * CY; if (yac < 900) yac = Math.max(0, yac + contact(R, tg, (dCov + dRun) / 2 - wE * 0.06, false, fire, 'pass', ev)); }
-        if (cv && sep2 < 1.4 && hE >= 2) ev.sizeTag = `${fIn(tg.ht)} ${lastN(tg.name)} OVER ${fIn(cv.ht)} ${lastN(cv.name)}`; else if (cv && ev.broken && wE >= 15) ev.sizeTag = `${tg.wt} LB ${lastN(tg.name)} RUNS THROUGH ${lastN(cv.name)}`;
-        ev.result = 'complete'; ev.contested = sep2 < 1.1; ev.broken = ev.broken || 0; ev.yards = Math.round(clamp(depth + yac, 0, 100 - st.yl)); ev.yac = Math.max(0, ev.yards - Math.round(depth)); ev.clock = 36; ev.fumble = R() < 0.006;
-        ev.why.push(`${ev.sep} yd open, ${Math.round(pC * 100)}% catch odds`);
-      } else {
-        ev.result = 'incomplete'; ev.contested = sep2 < 1.1; ev.yards = 0; ev.clock = 7;
-        const hw = { drop: 0.16 + (64 - (tg.hands || 64)) * 0.012 + (sep2 > 2 ? 0.22 : 0), breakup: (0.14 + Math.max(0, 2 - sep2) * 0.35) * clamp(1 - hE * 0.07, 0.6, 1.45), overthrow: 0.12 + (call !== 'short' ? 0.18 : 0) + (ev.pressured ? 0.15 : 0) + (64 - qb.acc) * 0.008, underthrow: call === 'deep' ? 0.14 + (70 - qb.arm) * 0.01 : 0.03, batted: (call === 'short' ? 0.06 + Math.max(0, dRush - 70) * 0.004 : 0.01) * batK };
-        const hk = Object.keys(hw); ev.how = wpick(R, hk, hk.map(k => Math.max(0.01, hw[k])));
-        if (cv && ev.how === 'breakup' && hE <= -2) ev.sizeTag = `${fIn(cv.ht)} ${lastN(cv.name)} GETS A HAND ON IT`;
-        if (ev.how === 'batted' && batK >= 1.25) ev.sizeTag = `TALL FRONT · BATTED AT THE LINE`;
-        throwType(); ev.place = { drop: R() < 0.6 ? 'stride' : 'behind', breakup: R() < 0.5 ? 'high' : 'behind', overthrow: R() < 0.6 ? 'long' : 'high', underthrow: 'low', batted: 'low' }[ev.how];
-        if (hasA(tg, 'highlight') && (ev.how === 'overthrow' || ev.how === 'breakup' || ev.how === 'underthrow') && R() < 0.16 * aM(tg)) {
-          fire(tg, 'highlight'); ev.result = 'complete'; ev.catchT = 'onehand'; ev.how = undefined; ev.place = ev.place === 'low' ? 'low' : ev.place;
-          const y1 = ev.place === 'long' || ev.place === 'high' ? 1 + R() * 3 : R() * 2; ev.yards = Math.round(clamp(depth + y1, 0, 100 - st.yl)); ev.yac = Math.max(0, ev.yards - Math.round(depth)); ev.clock = 36; ev.broken = 0;
-          ev.why = ev.why.filter(w => !/^\d+% throw/.test(w)); ev.why.push(`${tg.name} made a one-handed grab`); return ev; }
-        ev.why.push(`${Math.round(pC * 100)}% throw, ${{ drop: 'dropped', breakup: 'broken up', overthrow: 'overthrown', underthrow: 'underthrown', batted: 'batted at the line' }[ev.how]}`);
-      }
+      // player sim phase 1 (12/12): every pass snap is played out player by player (sim.js); nothing here rolls the result
+      const SIMP = root.GridironSim || (typeof require !== 'undefined' ? require('./sim.js') : null);
+      const fr = ctx.front && ctx.front.length ? ctx.front : null; LU.D.forEach(d => { const f = fr && fr.find(x => x.name === d.name); if (f) d.ht = f.ht; });
+      const F = {}, AB = { QB: ['general', 'deepball', 'clutch', 'escape'], R: ['deepthreat', 'seam', 'clutch', 'possession', 'redzone', 'valve', 'highlight', 'yac'] };
+      ['QB', 'WR1', 'WR2', 'TE', 'FLEX', 'RB'].forEach(s0 => { const p = off[s0]; if (!p) return; (s0 === 'QB' ? AB.QB : AB.R).forEach(a => { if (hasA(p, a)) F[s0 + ':' + a] = aM(p); }); });
+      const shellC = card ? ({ blitz: 'blitz', box: 'box', dl_box: 'box', cover2: 'c2', dl_two: 'c2', spy: 'spy' }[ctx.card] || 'base') : blitz ? 'blitz' : 'base';
+      const S = SIMP.pass(R, { off, hand: off.QB && (off.QB.hand === 'L' || LEFTK.has(off.QB.name + '|' + off.QB.season)) ? 'L' : 'R', form: play.f, routes: play.r, prim: play.p, ol: LU.O, lu: LU, dCov, dRun, db: ctx.db || null, shell: shellC, box, rushN: ev.rush, spy: !!cf('spy'), hot: !!ctx.hot, tells: !!(ctx.tells && blitz),
+        rt: RT, dt: { man: clamp(dt0.man + sx[1], 0.05, 0.9), two: clamp(dt0.two + sx[2], 0.05, 0.9) }, chem: ctx.chem || null, conf: ctx.conf || null, shade: ctx.shade || null, cold: ctx.cold || null, sure: { RB: hasA(off.RB || {}, 'surehands') },
+        mv: { set: p => mvSet(p), rate: (p, k) => mvRate(p, k), ab: (p, k) => { const a = MV_ABIL[k] ? MV_ABIL[k].find(x => hasA(p, x)) : null; return a ? aM(p) : 0; }, fire: (p, k) => { const a = MV_ABIL[k] ? MV_ABIL[k].find(x => hasA(p, x)) : null; if (a) fire(p, a); } },
+        bump: blitz && !card ? 12 : 0, wall: hasA(ol, 'wall') ? 4 * aM(ol) : 0, intX: cf('intX') || 0, hawk: !!(ctx && ctx.hawk), rty: !!ctx.rty, dbl, tight, down: st.down, togo: st.togo, yl: st.yl, hr: st.down >= 4 || ((st.q === 2 || st.q >= 4) && st.clock != null && st.clock <= 120), call, F, trk: !!ctx.trk,
+        moveTry: (R2, p, tack, short) => moveTry(R2, p, tack, short, fire) });
+      S.used.forEach(([s0, a]) => fire(off[s0], a)); if (hasA(ol, 'wall') && !S.pz) fire(ol, 'wall');
+      const keep = ['result', 'how', 'yards', 'yac', 'depth', 'sep', 'contested', 'pressured', 'escape', 'improv', 'covScr', 'held', 'spotted', 'checkdown', 'looks', 'readOrder', 'reads', 'seps', 'tThrow', 'throwT', 'place', 'catchT', 'pComp', 'moves', 'broken', 'mvFail', 'trk', 'shellCov', 'sepThrow', 'whyT', 'aw', 'fumble', 'blind', 'shade', 'tip', 'hotRead', 'reachM', 'hitThrow', 'windup', 'al', 'pa', 'fumOwn', 'recBy', 'dtd', 'touchback', 'fumOob', 'tipBy', 'loose', 'miss', 'fumBy', 'batBy', 'pbu', 'felt', 'left', 'slid', 'hitF', 'hitPh', 'hitArm', 'hitTip', 'hitV', 'hitDa', 'lateral', 'intended', 'grounding', 'awOut', 'awTo', 'retY', 'retYds', 'retBy', 'retHow', 'retSafety', 'retTk', 'retDown', 'kneel', 'scoop', 'holyRoller', 'fumAdv'];
+      keep.forEach(k => { if (S[k] !== undefined) ev[k] = S[k]; });
+      ev.pocket = S.pocket; ev.need = S.tThrow || S.pocket; if (S.pz) { const d = LU.D[+S.pz.id.slice(2)] || {}; ev.pz = Object.assign(pz0(S.pz, d), { t: S.pz.t }); } else ev.pz = { by: '', pos: 'DL', side: 0, move: 'speed', t: S.pocket, clean: 1 };
+      function pz0(z, d) { const sp = z.spot || 'OL2', oi = +sp.slice(2) || 2; return { by: d.name || z.by, pos: d.pos || (z.id[0] === 'D' ? 'DL' : 'LB'), num: d.num, vs: (LU.O[oi] || {}).name || z.vs, spot: (LU.O[oi] || {}).spot, side: oi === 0 ? -1 : oi === 4 ? 1 : 0, free: z.id[0] !== 'D' ? 1 : 0, move: oi === 0 || oi === 4 ? (R() < 0.55 ? 'speed' : 'rip') : (d.wt || 300) >= 310 && R() < 0.6 ? 'bull' : 'swim' }; }
+      const DBi = { CB0: 0, CB1: 1, S0: 2, S1: 3, LB0: 4, LB1: 5, LB2: 5 };
+      if (S.target) { const tg = off[S.target]; ev.slot = S.target; ev.target = tg.name; ev.route = play.r[S.target];
+        const cv = ctx.db && S.cov && DBi[S.cov] != null ? ctx.db[DBi[S.cov]] : null; if (cv) { ev.cov = { name: cv.name, pos: cv.pos, ht: cv.ht, wt: cv.wt }; ev.hE = tg.ht ? +(tg.ht - cv.ht).toFixed(1) : 0; }
+        if (S.sizeTag === 'OVER' && cv && tg.ht) ev.sizeTag = `${fIn(tg.ht)} ${lastN(tg.name)} OVER ${fIn(cv.ht)} ${lastN(cv.name)}`; else if (S.sizeTag === 'GETS A HAND ON IT' && cv) ev.sizeTag = `${fIn(cv.ht)} ${lastN(cv.name)} GETS A HAND ON IT`; else if (S.sizeTag) ev.sizeTag = S.sizeTag; }
+      if (ev.result === 'sack') { ev.fumble = !!S.fumble; ev.strip = ev.fumble; ev.clock = 35; ev.why.push(`Pocket held ${ev.pocket}s, ${ev.pz.by || 'a blitzer'} got home`); }
+      else if (ev.result === 'scramble') { ev.carrier = qb.name; ev.escape = ev.escape || false; ev.clock = 35; ev.why.push(ev.covScr ? `Everyone covered, ${qb.name} took off` : `${qb.name} escaped pressure`); }
+      else if (ev.result === 'grounding') { ev.clock = 7; ev.target = null; ev.why.push(`Intentional grounding on ${qb.name}: loss of down`); }
+      else if (ev.result === 'int') { ev.yards = 0; ev.clock = 8; ev.why.push(`Only ${ev.sep} yd of separation on ${ev.target}`); }
+      else if (ev.result === 'complete') { ev.big = ev.yac >= 15; ev.clock = 36; ev.fumble = !!S.fumble; if (ev.catchT === 'onehand') ev.why.push(`${ev.target} made a one-handed grab`); else ev.why.push(`${ev.sep} yd open at the catch`); }
+      else { ev.result = 'incomplete'; ev.yards = 0; ev.clock = 7; if (ev.how === 'throwaway') { ev.target = null; ev.why.push(`${qb.name} threw it away`); } else ev.why.push({ drop: 'dropped', breakup: 'broken up', overthrow: 'overthrown', underthrow: 'underthrown', batted: 'batted at the line' }[ev.how] || 'incomplete'); }
       return ev;
     }
 
@@ -704,17 +624,18 @@
     // clock (Update 1): real NFL clock rules, timeouts, spikes, kneels, 2-/4-minute offense. Call Sheet clock style per side.
     const CLK = { aggr: { to: 120, spike: 45, dTo: 180, hurry4: 330, fourMin: 360, q2h: 150 }, bal: { to: 75, spike: 30, dTo: 140, hurry4: 300, fourMin: 300, q2h: 120 }, cons: { to: 45, spike: 20, dTo: 100, hurry4: 240, fourMin: 240, q2h: 120 } };
     let PACEK = 1.04; // snap-to-snap scale (tuned so a team runs ~62 plays)
-    const playDur = ev => ev.kneel ? 2 : ev.spike ? 1 : ev.result === 'incomplete' || ev.result === 'sack' ? 5 : ev.result === 'int' ? 6 : Math.round(clamp(4 + Math.abs(ev.yards || 0) / 9, 4, 12));
+    const playDur = ev => ev.kneel ? 2 : ev.spike ? 1 : ev.result === 'incomplete' || ev.result === 'grounding' || ev.result === 'sack' ? 5 : ev.result === 'int' ? 6 : Math.round(clamp(4 + Math.abs(ev.yards || 0) / 9, 4, 12));
     function clockPlay(off, st, k) { const qb = off.QB || {};
       return k === 'kneel' ? { call: 'kneel', kneel: true, type: 'run', result: 'run', carrier: qb.name, yards: st.yl > 2 ? -1 : 0, down: st.down, togo: st.togo, yl: st.yl, why: ['Victory formation: kneels to run the clock'], abil: [] }
         : { call: 'spike', spike: true, type: 'pass', result: 'incomplete', how: 'spike', target: null, yards: 0, down: st.down, togo: st.togo, yl: st.yl, why: ['Spikes it to stop the clock'], abil: [] }; }
     function* game(R, myRoster, opp, opts) {
       opts = Object.assign({}, opts || {}); const auto = !!opts.auto; const diff = opts.diff || 'pro'; const myDef = Object.assign({ rush: DIFF[diff].d, cov: DIFF[diff].d, rund: DIFF[diff].d }, opts.myDef || {});
-      const SF = opts.staff || {}, SL = k => SF[k] || 0; myDef.rush += SL('rush'); myDef.cov += [0, 1, 3, 4][SL('cov')]; myDef.rund += 3 * SL('rund'); // staff trees v2 (12/12 audit: Run D is +3/+6/+9): DC branches every snap
+      const SF = opts.staff || {}, SL = k => SF[k] || 0; myDef.rush += [0, 3, 6, 9][SL('rush')]; /* Chat 3 audit: was +1/+2/+3 (+0.44 wins on the player sim) */ myDef.cov += [0, 1, 3, 4][SL('cov')]; myDef.rund += 3 * SL('rund'); // staff trees v2 (12/12 audit: Run D is +3/+6/+9): DC branches every snap
       const sideMe = { tn: opts.myTn || (myRoster.OL ? TN(myRoster.OL.fk, myRoster.OL.season) : null), tag: 'me' + (myRoster.OL ? myRoster.OL.fk + myRoster.OL.season : ''), recent: [], book: opts.book || null, used: opts.book ? {} : null, mod: opts.book && opts.bookEd ? Object.fromEntries(opts.book.map(id => [id, modPlay(id, opts.bookEd[id])]).filter(x => x[1])) : null };
       const sideOpp = { tn: opp.ts ? TN(opp.ts.fk, opp.ts.season) : null, tag: opp.ts ? opp.ts.fk + opp.ts.season : 'opp', recent: [], book: null };
       const frontOpp = (opp.def && opp.def.front) || (opp.ts ? DL4(opp.ts.fk, opp.ts.season) : null), frontMe = opts.myFront || null;
       const dbOpp = opp.ts ? DB6(opp.ts.fk, opp.ts.season) : null, dbMe = opts.myDb || null;
+      const dtOpp = opp.ts ? DT(opp.ts.fk, opp.ts.season) : null, dtMe = opts.myDt || null;
       const CAPS = new Set(opts.caps || []); // capstones (econ.js CAP): caller / hawk / hidden
       const dcUpK = k => !!(opts.dcUp && opts.dcUp.includes(k)); // DC branch level 3: that unit's calls play as ★ with wider windows
       const HR = rng(Math.floor(R() * 4294967295) || 7); const hand = [];
@@ -726,6 +647,17 @@
       // Fourth-Quarter Fuel: +2 once the 4th starts, however the 3rd ended (12/12 audit: mid-drive rollovers skipped it, so it fired in ~2% of games)
       let fuelOn = false; const fuel = () => { if (g.q === 4 && !fuelOn && XF.has('fuel')) { fuelOn = true; myRoster = bumpRo(myRoster, 3); } if (opts.speech && g.q === 3 && !g.spOff) { g.spOff = 1; myRoster = bumpRo(myRoster, -1); } };
       if (opts.speech) myRoster = bumpRo(myRoster, 1); // Tunnel speech (12/12 Chat D): +1 offense in the 1st half
+      // QB-receiver chemistry (12/13): a run-long bond from reps + proven production (chemNext). A full bond is +5 route/hands/YAC
+      // on that man (card OVR never changes) and the sim lets the QB read him earlier, throw on anticipation and trust tighter windows
+      const CH = opts.chem || {}; for (const s0 of ['WR1', 'WR2', 'TE', 'FLEX', 'RB']) { const b = CH[s0] || 0, p = myRoster[s0]; if (!p || b < 0.05) continue; const c = Object.assign({}, p), up = Math.round(b * CHEM_MAX); ['route', 'hands', 'yac'].forEach(x => { if (typeof c[x] === 'number') c[x] = clamp(c[x] + up, 30, 99); }); myRoster = Object.assign({}, myRoster, { [s0]: c }); }
+      // per-game confidence (12/13): drops and fumbles rattle a man, big plays lift him; a rattled man drops down the reads and the
+      // coach leans away from a rattled back. A strong bond steadies him. g.conf resets every game (chemistry carries over)
+      g.conf = {}; g.recY = { me: {}, them: {} }; const SR = opts.seasonRec || {};
+      const confHit = (s0, d) => { if (!s0) return; const b = CH[s0] || 0; g.conf[s0] = clamp((g.conf[s0] || 0) + d * (d < 0 ? 1 - b * 0.4 : 1), -1, 1); };
+      // the DC shades whoever is killing him: this game's yards, plus (vs you) what he's done all season
+      const hotOf = side => { const gy = g.recY[side], tot = Object.values(gy).reduce((a, b) => a + b, 0); let best = null, bv = 0;
+        for (const s0 of ['WR1', 'WR2', 'TE', 'FLEX', 'RB']) { const y = gy[s0] || 0, sr = side === 'me' && SR[s0] && SR[s0].gp ? SR[s0].reyd / SR[s0].gp : 0, v = y + sr * 0.5;
+          if (v > bv && ((y >= 70 && y >= tot * 0.4) || (sr >= 70 && (!tot || y >= tot * 0.25)))) { bv = v; best = s0; } } return best; };
       if (XF.has('show') && opts.marquee) myRoster = bumpRo(myRoster, 2); // Showtime: +2 offense in prime-time/marquee games (12/12)
       const bumpK = (ro, ks, b) => { const o = {}; for (const k in ro) { const p = ro[k]; if (!p) { o[k] = p; continue; } const c = Object.assign({}, p); ks.forEach(x => { if (typeof c[x] === 'number') c[x] = clamp(c[x] + b, 30, 99); }); o[k] = c; } return o; };
       const RUNK = ['burst', 'power', 'rb'], PASSK = ['route', 'pb']; // OC Run game / Pass game branches
@@ -773,7 +705,8 @@
         let stTag = null; const cDone = {}; if (g.ko) { g.ko = 0; const rv = mine, lv = rv ? SL('ret') : SL('kcov'), pc = (rv ? 0.12 : 0.16) * lv + (rv ? opts.kickRet || 0 : opts.kickPin || 0); // + Kicking Complex returns/pins (12/12)
           if (pc > 0 && R() < pc) { const d = rv ? 8 + Math.floor(R() * 8) : (lv ? 8 + Math.floor(R() * 8) : 6 + Math.floor(R() * 7)); yl = clamp(yl + (rv ? d : -d), 5, 60); stTag = rv ? `ST · RETURNS +${d} YDS` : `ST · COVERAGE PINS THEM −${d}`; g.impact.stHelp = (g.impact.stHelp || 0) + 1; }
           else if (!rv && opts.koDeep) yl = clamp(yl - opts.koDeep, 5, 60); // ST Kicking (12/12): deeper kicks, their drive starts back
-          else if (rv && CAPS.has('hidden') && (g.capRet || 0) < (g.q >= 3 ? 2 : 1)) { g.capRet = g.q >= 3 ? 2 : 1; const d = 10 + Math.floor(R() * 9); yl = clamp(yl + d, 5, 60); stTag = `★ ST · HIDDEN YARDAGE +${d} YDS`; g.impact.cap = (g.impact.cap || 0) + 1; } }
+          else if (rv && CAPS.has('hidden') && (g.q >= 3 ? g.capRet2 || 0 : g.capRet1 || 0) < 2) { if (g.q >= 3) g.capRet2 = (g.capRet2 || 0) + 1; else g.capRet1 = (g.capRet1 || 0) + 1; // Chat 3 audit: the first two each half (was one, +0.31 wins)
+           const d = 10 + Math.floor(R() * 9); yl = clamp(yl + d, 5, 60); stTag = `★ ST · HIDDEN YARDAGE +${d} YDS`; g.impact.cap = (g.impact.cap || 0) + 1; } }
         const st = { down: 1, togo: Math.min(10, 100 - yl), yl, q: g.q, clock: g.clock }; let driveYds = 0, plays = 0, result = null;
         g.run = false; // after a change of possession the clock starts on the snap
         const hurryAI = () => { const c = sty(mine ? 'me' : 'them'), ld = lead(mine);
@@ -860,14 +793,16 @@
           else if (mine && g.armed && !trickNext && st.down < 4 && trickWin(g.armed, st, dr, T)) { trickNext = g.armed; trickAdj = TBON[T]; g.armed = null; }
           // last chance: an armed trick never goes unused. Inside the last 4:00 of Q4 (or OT) it fires on the next snap before 4th down, at plain odds
           else if (mine && g.armed && !trickNext && st.down < 4 && (g.q > 4 || (g.q === 4 && g.clock <= 240)) && TRICKS[g.armed].when !== 'fourth') { trickNext = g.armed; trickAdj = 0; g.armed = null; trickLast = true; }
-          const fmP = ld0 <= 8 ? 0.3 : 0.18; let call = special ? (spikeNow ? 'spike' : 'kneel') : forced || (mine ? autoCall(R, st, off, hurry ? 0.8 : fourMin ? fmP : opts.myPass, opts.myDeep) : autoCall(R, st, off, hurry ? Math.max(0.8, opp.passRate) : fourMin ? fmP : opp.passRate, opp.deep));
-          const ctx = { sig: mine ? sigUsed : null, hurry, hot: momUse === 'hot', tells: mine && XF.has('tells'), rty: mine && XF.has('rty'), scheme: mine ? null : opts.scheme || null, front: mine ? frontOpp : frontMe, db: mine ? dbOpp : dbMe, side: mine ? sideMe : sideOpp };
+          const fmP = ld0 <= 8 ? 0.3 : 0.18; let call = special ? (spikeNow ? 'spike' : 'kneel') : forced || (mine ? autoCall(R, st, off, hurry ? 0.8 : fourMin ? fmP : (opts.myPass == null ? 0.58 : opts.myPass) + ((g.conf.RB || 0) <= -0.45 ? 0.08 : 0), opts.myDeep) : autoCall(R, st, off, hurry ? Math.max(0.8, opp.passRate) : fourMin ? fmP : opp.passRate, opp.deep));
+          const ctx = { sig: mine ? sigUsed : null, hurry, hot: momUse === 'hot', tells: mine && XF.has('tells'), rty: mine && XF.has('rty'), scheme: mine ? null : opts.scheme || null, front: mine ? frontOpp : frontMe, db: mine ? dbOpp : dbMe, dt: mine ? dtOpp : dtMe, side: mine ? sideMe : sideOpp, chem: mine ? CH : null, conf: mine ? g.conf : null, shade: hotOf(mine ? 'me' : 'them'), cold: mine ? Object.keys(g.conf).filter(k => g.conf[k] <= -0.45) : null, trk: !!opts.trk };
           let offS = forced && mine && opts.ocCall ? offC : off, defS = def;
           // OC branches (staff trees v2): Run game on runs, Pass game on passes, Situational on 3rd down and in the red zone
           let cTag = null; if (mine && !trickNext) { const run = call.indexOf('run') === 0, lb = run ? [0, 2, 3, 5][SL('run')] : SL('pass'), sit = (st.down === 3 || st.yl >= 80 ? [0, 1, 1, 2][SL('sit')] : 0) + (st.down === 3 ? opts.an3 || 0 : 0); // 12/12 audit: Situational trimmed, Analytics adds 3rd downs
             if (lb) offS = bumpK(offS, run ? RUNK : PASSK, lb); if (sit && !forced) offS = bumpRo(offS, sit); if (lb || sit) cTag = { run, lb, sit };
-            if (CAPS.has('caller') && (g.capCall || 0) < (g.q >= 3 ? 2 : 1) && st.down === 3 && st.togo >= 4 && !forced) { g.capCall = g.q >= 3 ? 2 : 1; offS = bumpRo(offS, 8); cTag = Object.assign(cTag || { run, lb: 0, sit: 0 }, { cap: 1 }); } }
-          if (!mine && CAPS.has('hawk') && g.q >= 3) ctx.hawk = true;
+            if (CAPS.has('caller') && (g.q >= 3 ? g.capCall2 || 0 : g.capCall1 || 0) < 2 && st.down === 3 && st.togo >= 4 && !forced) { if (g.q >= 3) g.capCall2 = (g.capCall2 || 0) + 1; else g.capCall1 = (g.capCall1 || 0) + 1; // Chat 3 audit: two each half (was one, +0.43 wins)
+              offS = bumpRo(offS, 8); cTag = Object.assign(cTag || { run, lb: 0, sit: 0 }, { cap: 1 }); } }
+          if (!mine && CAPS.has('hawk') && g.q >= 3) { ctx.hawk = true; defS = Object.assign({}, defS, { rush: defS.rush + 1.5, cov: defS.cov + 1.5 }); } // Chat 4 audit: its +1.5 coverage and pass rush was described but never applied (+0.26 wins)
+          if (!mine && opts.speech && g.q <= 2) defS = Object.assign({}, defS, { rush: defS.rush + 1, cov: defS.cov + 1, rund: defS.rund + 1 }); // Tunnel speech (Chat 4 audit, +0.48): the defense plays fired up in the 1st half too
           if (!mine && XF.has('bend') && (st.yl >= 70 || st.down === 3)) defS = { rush: def.rush + 5, cov: def.cov + 5, rund: def.rund + 5 };
           if (mine && XF.has('ice') && g.q >= 4 && Math.abs(g.me - g.them) <= 8) offS = bumpRo(offS, 3);
           if (!mine && (ctx.hawk || (XF.has('fresh') && g.q >= 3))) { const fr = XF.has('fresh') && g.q >= 3 ? 4 : 0, b = (ctx.hawk ? 1.5 : 0) + fr; defS = { rush: defS.rush + b, cov: defS.cov + b, rund: defS.rund + fr }; } // 12/12: Takeaway Artist +1.5 coverage/rush late, Fresh Legs +4 team D after halftime
@@ -885,7 +820,10 @@
             if (pc && hand.includes(pc)) { hand.splice(hand.indexOf(pc), 1); ctx.card = pc; g.impact.cards++; }
           }
           const ev = special ? clockPlay(off, st, call) : trickNext ? trickPlay(R, off, def, st, trickNext, opts.schemer, trickAdj) : resolvePlay(R, offS, defS, st, call, ctx); if (trickNext) { ev.trickWin = trickAdj > 0; ev.trickLast = trickLast; ev.trickCost = cost; } trickNext = null; trickAdj = 0; trickLast = false;
-          if (mine) { dr.runs = ev.type === 'run' && !ev.trick ? dr.runs + 1 : 0; dr.outs = ev.call === 'run_out' && !ev.trick ? dr.outs + 1 : 0; } ev.kind = 'play'; ev.mine = mine; ev.team = mine ? 'You' : opp.short; ev.ctx = ctx; ev.hurry = hurry;
+          if (ev.type === 'pass' && ev.slot && ev.result === 'complete') { const sd = mine ? 'me' : 'them'; g.recY[sd][ev.slot] = (g.recY[sd][ev.slot] || 0) + (ev.yards || 0); }
+          if (mine && !special) { if (ev.type === 'pass' && ev.slot) { if (ev.how === 'drop') confHit(ev.slot, -0.35); else if (ev.how === 'breakup') confHit(ev.slot, -0.08); else if (ev.result === 'complete') confHit(ev.slot, (ev.yards || 0) >= 20 || ev.td ? 0.25 : 0.06); if (ev.fumble && ev.result === 'complete') confHit(ev.slot, -0.5); }
+            if (ev.type === 'run' && ev.fumble) confHit('RB', -0.5); else if (ev.type === 'run' && (ev.yards || 0) >= 15) confHit('RB', 0.2); }
+          if (mine) { dr.runs = ev.type === 'run' && !ev.trick ? dr.runs + 1 : 0; dr.outs = ev.call === 'run_out' && !ev.trick ? dr.outs + 1 : 0; } ev.kind = 'play'; ev.mine = mine; if (ctx.shade && ev.type === 'pass') ev.shadeOn = ctx.shade; ev.team = mine ? 'You' : opp.short; ev.ctx = ctx; ev.hurry = hurry;
           ev.fourMin = fourMin; ev.cs = g.clock;
           if (forced) ev.goForIt = true;
           if (ctx.card) { ev.cardStop = !!(ev.result === 'int' || ev.fumble || (ev.yards || 0) < st.togo); if (ev.cardStop) g.impact.cardStops++; }
@@ -901,12 +839,16 @@
           { let oob = false; const r = ev.result; if (!special && !ev.fumble && st.yl + (ev.yards || 0) < 100 && (r === 'complete' || r === 'run' || r === 'scramble')) { let p = r === 'complete' ? (hurry ? 0.32 : 0.18) : r === 'scramble' ? 0.25 : ev.call === 'run_out' ? 0.2 : 0.05; if (hurry && r !== 'complete') p *= 1.5; if (fourMin) p *= 0.3; oob = HR() < p; }
             ev.oob = oob; const dur = playDur(ev); ev.clock = dur; g.ld = dur; const tw = tick(dur); if (tw) ev.twoMin = true;
             const stopWin = (g.q === 2 && g.clock <= 120) || (g.q >= 4 && g.clock <= 300), in2 = (g.q === 2 || g.q >= 4) && g.clock <= 120;
-            g.run = r === 'incomplete' || r === 'int' || ev.fumble || tw ? false : r === 'sack' ? !in2 : oob ? (stopWin ? false : 'oob') : true; }
+            g.run = r === 'incomplete' || r === 'grounding' || r === 'int' || ev.fumble || tw ? false : r === 'sack' ? !in2 : oob ? (stopWin ? false : 'oob') : true; }
           plays++; const side = g.stats[mine ? 'me' : 'them']; side.plays++; side.yds += ev.yards || 0;
           g.split[mine ? 'me' : 'them'][ev.type === 'run' || ev.result === 'scramble' ? 'r' : 'p'] += ev.yards || 0;
           if (mine) { if (ev.big) addMom(20); if (ev.result === 'int' || ev.fumble) addMom(-15); } else { if (ev.result === 'int' || ev.fumble) addMom(25); if (ev.result === 'sack') addMom(8); if (ev.big) addMom(-8); }
           if (st.yl + (ev.yards || 0) >= 100) addMom(mine ? 15 : -10);
-          if (ev.result === 'int' || ev.fumble) { ev.turnover = true; result = ev.result === 'int' ? 'INT' : 'fumble'; const spot = clamp(100 - (st.yl + (ev.yards || 0) + (ev.result === 'int' ? ev.depth : 0)), 1, 99); yl = clamp(spot, 5, 95); yield Object.assign(ev, { g: snap(g) }); g.poss = mine ? 'them' : 'me'; break; }
+          if (ev.retSafety) { // returner tackled in his own end zone (Chat 4): a safety for the offense, who get the free kick
+            ev.turnover = true; result = 'return safety'; mine ? g.me += 2 : g.them += 2; yield Object.assign(ev, { g: snap(g) }); yl = 35; break; }
+          if ((ev.fumble || ev.result === 'int') && ev.dtd) { // run back (or recovered) into the offense's end zone (Chat 3 live ball, Chat 4 returns): their touchdown
+            ev.turnover = true; result = ev.result === 'int' ? 'INT TD' : 'fumble TD'; mine ? g.them += 6 : g.me += 6; if (R() < 0.94) mine ? g.them++ : g.me++; yield Object.assign(ev, { g: snap(g) }); yl = 25; g.ko = 1; break; }
+          if (ev.result === 'int' || ev.fumble) { ev.turnover = true; result = ev.result === 'int' ? 'INT' : 'fumble'; const spot = clamp(100 - (st.yl + (ev.yards || 0) + (ev.result === 'int' ? (ev.retY != null ? ev.retY : ev.depth) : 0)), 1, 99); yl = clamp(spot, 5, 95); yield Object.assign(ev, { g: snap(g) }); g.poss = mine ? 'them' : 'me'; break; }
           st.yl += ev.yards; driveYds += ev.yards;
           if (st.yl >= 100) {
             ev.td = true; mine ? g.me += 6 : g.them += 6; result = 'TD'; yield Object.assign(ev, { g: snap(g) });
@@ -945,7 +887,7 @@
       const won = g.me > g.them;
       return { kind: 'final', me: g.me, them: g.them, won, tie: g.me === g.them, impact: g.impact, stats: g.stats, opp: opp.name };
     }
-    function summary(team, result, yds, plays) { const r = { TD: 'TD', FG: 'FG', 'missed FG': 'missed FG', punt: 'punt', INT: 'INT', fumble: 'fumble', downs: 'turnover on downs', safety: 'safety', clock: 'end of half', half: 'end of half' }[result] || result; return `${team} drove ${yds} yds in ${plays} plays, ${r}`; }
+    function summary(team, result, yds, plays) { const r = { TD: 'TD', FG: 'FG', 'missed FG': 'missed FG', punt: 'punt', INT: 'INT', fumble: 'fumble', 'fumble TD': 'fumble returned for a TD', 'INT TD': 'interception returned for a TD', 'return safety': 'safety on the return', downs: 'turnover on downs', safety: 'safety', clock: 'end of half', half: 'end of half' }[result] || result; return `${team} drove ${yds} yds in ${plays} plays, ${r}`; }
     function snap(g) { return { to: g.to ? [g.to.me, g.to.them] : null, run: !!g.run, me: g.me, them: g.them, q: g.q, clock: Math.max(0, g.clock), mom: Math.round(g.mom || 0), armed: g.armed || null, darmed: g.darmed || null }; }
     // pregame scouting (12/10): simulate their snaps the way the game will play them; scheme = your pregame scheme (or null)
     function scoutOff(opp, def, scheme, n) {
@@ -989,8 +931,8 @@
       while (clock > 0) {
         const look = drillLook(R, last); last.unshift(look);
         const call = yield { kind: 'callPlay', st: Object.assign({}, st, { clock }), drill: true, look, lookInfo: { label: DLOOKS[look].label, tell: DLOOKS[look].tell } };
-        const ev = resolvePlay(R, myRoster, def, st, call || 'short', { card: 'dl_' + look }); ev.kind = 'play'; ev.mine = true; ev.look = look;
-        clock -= ev.result === 'incomplete' ? DRILL_T.incomplete : ev.result === 'sack' ? DRILL_T.sack : ev.type === 'run' ? DRILL_T.run : DRILL_T.play;
+        const ev = resolvePlay(R, myRoster, def, st, call || 'short', { card: 'dl_' + look, trk: true }); ev.kind = 'play'; ev.mine = true; ev.look = look;
+        clock -= ev.result === 'incomplete' || ev.result === 'grounding' ? DRILL_T.incomplete : ev.result === 'sack' ? DRILL_T.sack : ev.type === 'run' ? DRILL_T.run : DRILL_T.play;
         ev.cardStop = !!(ev.turnover || ev.result === 'int' || ev.fumble || (ev.yards || 0) < st.togo);
         if (ev.turnover || ev.result === 'int' || ev.fumble) { yield ev; return 'depth'; }
         st.yl += ev.yards; if (st.yl >= 100) { ev.td = true; yield ev; return 'elite'; }
@@ -1145,8 +1087,8 @@
     const aM = p => p && p.tier === 'legend' ? 1.5 : 1;
     const SIG_MUL = 2.5;
 
-    return { DB6, CLK, setPace: k => { PACEK = k; }, setFam: (k, cap, rep, free, step) => { FAM_K = k; FAM_CAP = cap; FAM_REP = rep; if (free != null) FAM_FREE = free; if (step != null) FAM_SET = { 12: step[0], 14: step[1] }; }, OL5, DL4, TN, PLAYS, PLAY, pickPlay, STARTER, CALLS, BOOK_SIZES, BOOK_MIX, bookCheck, autoBook, routeAlts, modPlay, ACH_PLAYS, playRar, rollPlay, RAR_W, RBAND, FAM_K, FAM_CAP, FAM_REP, lineUp, RT, SCH, scoutOff, MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
+    return { DB6, DT, chemNext, CHEM_MAX, CLK, setPace: k => { PACEK = k; }, setFam: (k, cap, rep, free, step) => { FAM_K = k; FAM_CAP = cap; FAM_REP = rep; if (free != null) FAM_FREE = free; if (step != null) FAM_SET = { 12: step[0], 14: step[1] }; }, OL5, DL4, TN, PLAYS, PLAY, pickPlay, STARTER, CALLS, BOOK_SIZES, BOOK_MIX, bookCheck, autoBook, routeAlts, modPlay, ACH_PLAYS, playRar, rollPlay, RAR_W, RBAND, FAM_K, FAM_CAP, FAM_REP, lineUp, RT, SCH, scoutOff, MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
-  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h31';
+  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h33';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
 })(typeof window !== 'undefined' ? window : globalThis);
