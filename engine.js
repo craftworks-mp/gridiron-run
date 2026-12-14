@@ -30,7 +30,9 @@
     // average starter ~72-76, Pro Bowl season ~84, true elite 88-92. A 99 never comes from a draft alone.
     const cmp = x => x <= 70 ? x : Math.round(70 + (x - 70) * 0.75);
     const PH = DATA.phys || [];
-    const P = DATA.players.map((p, i) => { const o = { name: p[0], pos: p[1], season: p[2], fk: p[3], ovr: cmp(p[4]) }; const ph = PH[i]; if (ph) { o.num = ph[0]; o.ht = ph[1]; o.wt = ph[2]; } DATA.attrs[p[1]].forEach((k, i) => o[k] = cmp(p[5 + i])); return o; });
+    const HAND = new Set(DATA.hand || []); // left-handed QB rows (tools/build_hand.py, Wikipedia's list); everyone else throws right-handed
+    const P = DATA.players.map((p, i) => { const o = { name: p[0], pos: p[1], season: p[2], fk: p[3], ovr: cmp(p[4]) }; const ph = PH[i]; if (ph) { o.num = ph[0]; o.ht = ph[1]; o.wt = ph[2]; } if (HAND.has(i)) o.hand = 'L'; DATA.attrs[p[1]].forEach((k, i) => o[k] = cmp(p[5 + i])); return o; });
+    const LEFTK = new Set(P.filter(p => p.hand === 'L').map(p => p.name + '|' + p.season)); // saved rosters predate the hand field
     const byTeamSeason = {}; P.forEach(p => (byTeamSeason[p.fk + p.season] = byTeamSeason[p.fk + p.season] || []).push(p));
     const allTS = []; Object.keys(DATA.teams).forEach(fk => Object.keys(DATA.teams[fk].seasons).forEach(s => allTS.push(teamSeason(fk, s))));
     // ---------- realism pass (12/11): real lines, play library, snap timeline ----------
@@ -566,13 +568,13 @@
       const F = {}, AB = { QB: ['general', 'deepball', 'clutch', 'escape'], R: ['deepthreat', 'seam', 'clutch', 'possession', 'redzone', 'valve', 'highlight', 'yac'] };
       ['QB', 'WR1', 'WR2', 'TE', 'FLEX', 'RB'].forEach(s0 => { const p = off[s0]; if (!p) return; (s0 === 'QB' ? AB.QB : AB.R).forEach(a => { if (hasA(p, a)) F[s0 + ':' + a] = aM(p); }); });
       const shellC = card ? ({ blitz: 'blitz', box: 'box', dl_box: 'box', cover2: 'c2', dl_two: 'c2', spy: 'spy' }[ctx.card] || 'base') : blitz ? 'blitz' : 'base';
-      const S = SIMP.pass(R, { off, form: play.f, routes: play.r, prim: play.p, ol: LU.O, lu: LU, dCov, dRun, db: ctx.db || null, shell: shellC, box, rushN: ev.rush, spy: !!cf('spy'), hot: !!ctx.hot, tells: !!(ctx.tells && blitz),
+      const S = SIMP.pass(R, { off, hand: off.QB && (off.QB.hand === 'L' || LEFTK.has(off.QB.name + '|' + off.QB.season)) ? 'L' : 'R', form: play.f, routes: play.r, prim: play.p, ol: LU.O, lu: LU, dCov, dRun, db: ctx.db || null, shell: shellC, box, rushN: ev.rush, spy: !!cf('spy'), hot: !!ctx.hot, tells: !!(ctx.tells && blitz),
         rt: RT, dt: { man: clamp(dt0.man + sx[1], 0.05, 0.9), two: clamp(dt0.two + sx[2], 0.05, 0.9) }, chem: ctx.chem || null, conf: ctx.conf || null, shade: ctx.shade || null, cold: ctx.cold || null, sure: { RB: hasA(off.RB || {}, 'surehands') },
         mv: { set: p => mvSet(p), rate: (p, k) => mvRate(p, k), ab: (p, k) => { const a = MV_ABIL[k] ? MV_ABIL[k].find(x => hasA(p, x)) : null; return a ? aM(p) : 0; }, fire: (p, k) => { const a = MV_ABIL[k] ? MV_ABIL[k].find(x => hasA(p, x)) : null; if (a) fire(p, a); } },
-        bump: blitz && !card ? 12 : 0, wall: hasA(ol, 'wall') ? 4 * aM(ol) : 0, intX: cf('intX') || 0, hawk: !!(ctx && ctx.hawk), rty: !!ctx.rty, dbl, tight, down: st.down, togo: st.togo, yl: st.yl, call, F, trk: !!ctx.trk,
+        bump: blitz && !card ? 12 : 0, wall: hasA(ol, 'wall') ? 4 * aM(ol) : 0, intX: cf('intX') || 0, hawk: !!(ctx && ctx.hawk), rty: !!ctx.rty, dbl, tight, down: st.down, togo: st.togo, yl: st.yl, hr: st.down >= 4 || ((st.q === 2 || st.q >= 4) && st.clock != null && st.clock <= 120), call, F, trk: !!ctx.trk,
         moveTry: (R2, p, tack, short) => moveTry(R2, p, tack, short, fire) });
       S.used.forEach(([s0, a]) => fire(off[s0], a)); if (hasA(ol, 'wall') && !S.pz) fire(ol, 'wall');
-      const keep = ['result', 'how', 'yards', 'yac', 'depth', 'sep', 'contested', 'pressured', 'escape', 'improv', 'covScr', 'held', 'spotted', 'checkdown', 'looks', 'readOrder', 'reads', 'seps', 'tThrow', 'throwT', 'place', 'catchT', 'pComp', 'moves', 'broken', 'mvFail', 'trk', 'shellCov', 'sepThrow', 'whyT', 'aw', 'fumble', 'blind', 'shade', 'tip', 'hotRead', 'reachM', 'hitThrow', 'windup', 'al', 'pa', 'fumOwn', 'recBy', 'dtd', 'touchback', 'fumOob', 'tipBy', 'loose', 'miss', 'fumBy', 'batBy', 'pbu', 'felt', 'left', 'slid'];
+      const keep = ['result', 'how', 'yards', 'yac', 'depth', 'sep', 'contested', 'pressured', 'escape', 'improv', 'covScr', 'held', 'spotted', 'checkdown', 'looks', 'readOrder', 'reads', 'seps', 'tThrow', 'throwT', 'place', 'catchT', 'pComp', 'moves', 'broken', 'mvFail', 'trk', 'shellCov', 'sepThrow', 'whyT', 'aw', 'fumble', 'blind', 'shade', 'tip', 'hotRead', 'reachM', 'hitThrow', 'windup', 'al', 'pa', 'fumOwn', 'recBy', 'dtd', 'touchback', 'fumOob', 'tipBy', 'loose', 'miss', 'fumBy', 'batBy', 'pbu', 'felt', 'left', 'slid', 'hitF', 'hitPh', 'hitArm', 'hitTip', 'hitV', 'hitDa', 'lateral', 'intended', 'grounding', 'awOut', 'awTo', 'retY', 'retYds', 'retBy', 'retHow', 'retSafety', 'retTk', 'retDown', 'kneel', 'scoop', 'holyRoller', 'fumAdv'];
       keep.forEach(k => { if (S[k] !== undefined) ev[k] = S[k]; });
       ev.pocket = S.pocket; ev.need = S.tThrow || S.pocket; if (S.pz) { const d = LU.D[+S.pz.id.slice(2)] || {}; ev.pz = Object.assign(pz0(S.pz, d), { t: S.pz.t }); } else ev.pz = { by: '', pos: 'DL', side: 0, move: 'speed', t: S.pocket, clean: 1 };
       function pz0(z, d) { const sp = z.spot || 'OL2', oi = +sp.slice(2) || 2; return { by: d.name || z.by, pos: d.pos || (z.id[0] === 'D' ? 'DL' : 'LB'), num: d.num, vs: (LU.O[oi] || {}).name || z.vs, spot: (LU.O[oi] || {}).spot, side: oi === 0 ? -1 : oi === 4 ? 1 : 0, free: z.id[0] !== 'D' ? 1 : 0, move: oi === 0 || oi === 4 ? (R() < 0.55 ? 'speed' : 'rip') : (d.wt || 300) >= 310 && R() < 0.6 ? 'bull' : 'swim' }; }
@@ -582,6 +584,7 @@
         if (S.sizeTag === 'OVER' && cv && tg.ht) ev.sizeTag = `${fIn(tg.ht)} ${lastN(tg.name)} OVER ${fIn(cv.ht)} ${lastN(cv.name)}`; else if (S.sizeTag === 'GETS A HAND ON IT' && cv) ev.sizeTag = `${fIn(cv.ht)} ${lastN(cv.name)} GETS A HAND ON IT`; else if (S.sizeTag) ev.sizeTag = S.sizeTag; }
       if (ev.result === 'sack') { ev.fumble = !!S.fumble; ev.strip = ev.fumble; ev.clock = 35; ev.why.push(`Pocket held ${ev.pocket}s, ${ev.pz.by || 'a blitzer'} got home`); }
       else if (ev.result === 'scramble') { ev.carrier = qb.name; ev.escape = ev.escape || false; ev.clock = 35; ev.why.push(ev.covScr ? `Everyone covered, ${qb.name} took off` : `${qb.name} escaped pressure`); }
+      else if (ev.result === 'grounding') { ev.clock = 7; ev.target = null; ev.why.push(`Intentional grounding on ${qb.name}: loss of down`); }
       else if (ev.result === 'int') { ev.yards = 0; ev.clock = 8; ev.why.push(`Only ${ev.sep} yd of separation on ${ev.target}`); }
       else if (ev.result === 'complete') { ev.big = ev.yac >= 15; ev.clock = 36; ev.fumble = !!S.fumble; if (ev.catchT === 'onehand') ev.why.push(`${ev.target} made a one-handed grab`); else ev.why.push(`${ev.sep} yd open at the catch`); }
       else { ev.result = 'incomplete'; ev.yards = 0; ev.clock = 7; if (ev.how === 'throwaway') { ev.target = null; ev.why.push(`${qb.name} threw it away`); } else ev.why.push({ drop: 'dropped', breakup: 'broken up', overthrow: 'overthrown', underthrow: 'underthrown', batted: 'batted at the line' }[ev.how] || 'incomplete'); }
@@ -621,7 +624,7 @@
     // clock (Update 1): real NFL clock rules, timeouts, spikes, kneels, 2-/4-minute offense. Call Sheet clock style per side.
     const CLK = { aggr: { to: 120, spike: 45, dTo: 180, hurry4: 330, fourMin: 360, q2h: 150 }, bal: { to: 75, spike: 30, dTo: 140, hurry4: 300, fourMin: 300, q2h: 120 }, cons: { to: 45, spike: 20, dTo: 100, hurry4: 240, fourMin: 240, q2h: 120 } };
     let PACEK = 1.04; // snap-to-snap scale (tuned so a team runs ~62 plays)
-    const playDur = ev => ev.kneel ? 2 : ev.spike ? 1 : ev.result === 'incomplete' || ev.result === 'sack' ? 5 : ev.result === 'int' ? 6 : Math.round(clamp(4 + Math.abs(ev.yards || 0) / 9, 4, 12));
+    const playDur = ev => ev.kneel ? 2 : ev.spike ? 1 : ev.result === 'incomplete' || ev.result === 'grounding' || ev.result === 'sack' ? 5 : ev.result === 'int' ? 6 : Math.round(clamp(4 + Math.abs(ev.yards || 0) / 9, 4, 12));
     function clockPlay(off, st, k) { const qb = off.QB || {};
       return k === 'kneel' ? { call: 'kneel', kneel: true, type: 'run', result: 'run', carrier: qb.name, yards: st.yl > 2 ? -1 : 0, down: st.down, togo: st.togo, yl: st.yl, why: ['Victory formation: kneels to run the clock'], abil: [] }
         : { call: 'spike', spike: true, type: 'pass', result: 'incomplete', how: 'spike', target: null, yards: 0, down: st.down, togo: st.togo, yl: st.yl, why: ['Spikes it to stop the clock'], abil: [] }; }
@@ -798,7 +801,8 @@
             if (lb) offS = bumpK(offS, run ? RUNK : PASSK, lb); if (sit && !forced) offS = bumpRo(offS, sit); if (lb || sit) cTag = { run, lb, sit };
             if (CAPS.has('caller') && (g.q >= 3 ? g.capCall2 || 0 : g.capCall1 || 0) < 2 && st.down === 3 && st.togo >= 4 && !forced) { if (g.q >= 3) g.capCall2 = (g.capCall2 || 0) + 1; else g.capCall1 = (g.capCall1 || 0) + 1; // Chat 3 audit: two each half (was one, +0.43 wins)
               offS = bumpRo(offS, 8); cTag = Object.assign(cTag || { run, lb: 0, sit: 0 }, { cap: 1 }); } }
-          if (!mine && CAPS.has('hawk') && g.q >= 3) ctx.hawk = true;
+          if (!mine && CAPS.has('hawk') && g.q >= 3) { ctx.hawk = true; defS = Object.assign({}, defS, { rush: defS.rush + 1.5, cov: defS.cov + 1.5 }); } // Chat 4 audit: its +1.5 coverage and pass rush was described but never applied (+0.26 wins)
+          if (!mine && opts.speech && g.q <= 2) defS = Object.assign({}, defS, { rush: defS.rush + 1, cov: defS.cov + 1, rund: defS.rund + 1 }); // Tunnel speech (Chat 4 audit, +0.48): the defense plays fired up in the 1st half too
           if (!mine && XF.has('bend') && (st.yl >= 70 || st.down === 3)) defS = { rush: def.rush + 5, cov: def.cov + 5, rund: def.rund + 5 };
           if (mine && XF.has('ice') && g.q >= 4 && Math.abs(g.me - g.them) <= 8) offS = bumpRo(offS, 3);
           if (!mine && (ctx.hawk || (XF.has('fresh') && g.q >= 3))) { const fr = XF.has('fresh') && g.q >= 3 ? 4 : 0, b = (ctx.hawk ? 1.5 : 0) + fr; defS = { rush: defS.rush + b, cov: defS.cov + b, rund: defS.rund + fr }; } // 12/12: Takeaway Artist +1.5 coverage/rush late, Fresh Legs +4 team D after halftime
@@ -835,14 +839,16 @@
           { let oob = false; const r = ev.result; if (!special && !ev.fumble && st.yl + (ev.yards || 0) < 100 && (r === 'complete' || r === 'run' || r === 'scramble')) { let p = r === 'complete' ? (hurry ? 0.32 : 0.18) : r === 'scramble' ? 0.25 : ev.call === 'run_out' ? 0.2 : 0.05; if (hurry && r !== 'complete') p *= 1.5; if (fourMin) p *= 0.3; oob = HR() < p; }
             ev.oob = oob; const dur = playDur(ev); ev.clock = dur; g.ld = dur; const tw = tick(dur); if (tw) ev.twoMin = true;
             const stopWin = (g.q === 2 && g.clock <= 120) || (g.q >= 4 && g.clock <= 300), in2 = (g.q === 2 || g.q >= 4) && g.clock <= 120;
-            g.run = r === 'incomplete' || r === 'int' || ev.fumble || tw ? false : r === 'sack' ? !in2 : oob ? (stopWin ? false : 'oob') : true; }
+            g.run = r === 'incomplete' || r === 'grounding' || r === 'int' || ev.fumble || tw ? false : r === 'sack' ? !in2 : oob ? (stopWin ? false : 'oob') : true; }
           plays++; const side = g.stats[mine ? 'me' : 'them']; side.plays++; side.yds += ev.yards || 0;
           g.split[mine ? 'me' : 'them'][ev.type === 'run' || ev.result === 'scramble' ? 'r' : 'p'] += ev.yards || 0;
           if (mine) { if (ev.big) addMom(20); if (ev.result === 'int' || ev.fumble) addMom(-15); } else { if (ev.result === 'int' || ev.fumble) addMom(25); if (ev.result === 'sack') addMom(8); if (ev.big) addMom(-8); }
           if (st.yl + (ev.yards || 0) >= 100) addMom(mine ? 15 : -10);
-          if (ev.fumble && ev.dtd) { // recovered by the defense in the offense's end zone (Chat 3 live ball): their touchdown
-            ev.turnover = true; result = 'fumble TD'; mine ? g.them += 6 : g.me += 6; if (R() < 0.94) mine ? g.them++ : g.me++; yield Object.assign(ev, { g: snap(g) }); yl = 25; g.ko = 1; break; }
-          if (ev.result === 'int' || ev.fumble) { ev.turnover = true; result = ev.result === 'int' ? 'INT' : 'fumble'; const spot = clamp(100 - (st.yl + (ev.yards || 0) + (ev.result === 'int' ? ev.depth : 0)), 1, 99); yl = clamp(spot, 5, 95); yield Object.assign(ev, { g: snap(g) }); g.poss = mine ? 'them' : 'me'; break; }
+          if (ev.retSafety) { // returner tackled in his own end zone (Chat 4): a safety for the offense, who get the free kick
+            ev.turnover = true; result = 'return safety'; mine ? g.me += 2 : g.them += 2; yield Object.assign(ev, { g: snap(g) }); yl = 35; break; }
+          if ((ev.fumble || ev.result === 'int') && ev.dtd) { // run back (or recovered) into the offense's end zone (Chat 3 live ball, Chat 4 returns): their touchdown
+            ev.turnover = true; result = ev.result === 'int' ? 'INT TD' : 'fumble TD'; mine ? g.them += 6 : g.me += 6; if (R() < 0.94) mine ? g.them++ : g.me++; yield Object.assign(ev, { g: snap(g) }); yl = 25; g.ko = 1; break; }
+          if (ev.result === 'int' || ev.fumble) { ev.turnover = true; result = ev.result === 'int' ? 'INT' : 'fumble'; const spot = clamp(100 - (st.yl + (ev.yards || 0) + (ev.result === 'int' ? (ev.retY != null ? ev.retY : ev.depth) : 0)), 1, 99); yl = clamp(spot, 5, 95); yield Object.assign(ev, { g: snap(g) }); g.poss = mine ? 'them' : 'me'; break; }
           st.yl += ev.yards; driveYds += ev.yards;
           if (st.yl >= 100) {
             ev.td = true; mine ? g.me += 6 : g.them += 6; result = 'TD'; yield Object.assign(ev, { g: snap(g) });
@@ -881,7 +887,7 @@
       const won = g.me > g.them;
       return { kind: 'final', me: g.me, them: g.them, won, tie: g.me === g.them, impact: g.impact, stats: g.stats, opp: opp.name };
     }
-    function summary(team, result, yds, plays) { const r = { TD: 'TD', FG: 'FG', 'missed FG': 'missed FG', punt: 'punt', INT: 'INT', fumble: 'fumble', 'fumble TD': 'fumble returned for a TD', downs: 'turnover on downs', safety: 'safety', clock: 'end of half', half: 'end of half' }[result] || result; return `${team} drove ${yds} yds in ${plays} plays, ${r}`; }
+    function summary(team, result, yds, plays) { const r = { TD: 'TD', FG: 'FG', 'missed FG': 'missed FG', punt: 'punt', INT: 'INT', fumble: 'fumble', 'fumble TD': 'fumble returned for a TD', 'INT TD': 'interception returned for a TD', 'return safety': 'safety on the return', downs: 'turnover on downs', safety: 'safety', clock: 'end of half', half: 'end of half' }[result] || result; return `${team} drove ${yds} yds in ${plays} plays, ${r}`; }
     function snap(g) { return { to: g.to ? [g.to.me, g.to.them] : null, run: !!g.run, me: g.me, them: g.them, q: g.q, clock: Math.max(0, g.clock), mom: Math.round(g.mom || 0), armed: g.armed || null, darmed: g.darmed || null }; }
     // pregame scouting (12/10): simulate their snaps the way the game will play them; scheme = your pregame scheme (or null)
     function scoutOff(opp, def, scheme, n) {
@@ -926,7 +932,7 @@
         const look = drillLook(R, last); last.unshift(look);
         const call = yield { kind: 'callPlay', st: Object.assign({}, st, { clock }), drill: true, look, lookInfo: { label: DLOOKS[look].label, tell: DLOOKS[look].tell } };
         const ev = resolvePlay(R, myRoster, def, st, call || 'short', { card: 'dl_' + look, trk: true }); ev.kind = 'play'; ev.mine = true; ev.look = look;
-        clock -= ev.result === 'incomplete' ? DRILL_T.incomplete : ev.result === 'sack' ? DRILL_T.sack : ev.type === 'run' ? DRILL_T.run : DRILL_T.play;
+        clock -= ev.result === 'incomplete' || ev.result === 'grounding' ? DRILL_T.incomplete : ev.result === 'sack' ? DRILL_T.sack : ev.type === 'run' ? DRILL_T.run : DRILL_T.play;
         ev.cardStop = !!(ev.turnover || ev.result === 'int' || ev.fumble || (ev.yards || 0) < st.togo);
         if (ev.turnover || ev.result === 'int' || ev.fumble) { yield ev; return 'depth'; }
         st.yl += ev.yards; if (st.yl >= 100) { ev.td = true; yield ev; return 'elite'; }
@@ -1083,6 +1089,6 @@
 
     return { DB6, DT, chemNext, CHEM_MAX, CLK, setPace: k => { PACEK = k; }, setFam: (k, cap, rep, free, step) => { FAM_K = k; FAM_CAP = cap; FAM_REP = rep; if (free != null) FAM_FREE = free; if (step != null) FAM_SET = { 12: step[0], 14: step[1] }; }, OL5, DL4, TN, PLAYS, PLAY, pickPlay, STARTER, CALLS, BOOK_SIZES, BOOK_MIX, bookCheck, autoBook, routeAlts, modPlay, ACH_PLAYS, playRar, rollPlay, RAR_W, RBAND, FAM_K, FAM_CAP, FAM_REP, lineUp, RT, SCH, scoutOff, MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
-  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h32';
+  root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h33';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
 })(typeof window !== 'undefined' ? window : globalThis);

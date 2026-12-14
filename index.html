@@ -587,12 +587,12 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 <canvas id="fx" aria-hidden="true"></canvas>
 
 
-<script src="sim.js?v=h32"></script>
-<script src="engine.js?v=h32"></script>
-<script src="meta.js?v=h32"></script>
-<script src="hooks.js?v=h32"></script>
-<script src="econ.js?v=h32"></script>
-<script src="rig.js?v=h32"></script>
+<script src="sim.js?v=h33"></script>
+<script src="engine.js?v=h33"></script>
+<script src="meta.js?v=h33"></script>
+<script src="hooks.js?v=h33"></script>
+<script src="econ.js?v=h33"></script>
+<script src="rig.js?v=h33"></script>
 <script>
 {
 'use strict';
@@ -687,7 +687,7 @@ const primeOf=(po,o)=>po||o.offRating>=90||o.ts.w>=13;
 
 
 // ---------- loading ----------
-const BUILD='h32';
+const BUILD='h33';
 function buildMismatch(){return [window.GR_BUILD_ENGINE,window.GridMeta&&window.GridMeta.BUILD,window.GridHooks&&window.GridHooks.BUILD,window.GridEcon&&window.GridEcon.BUILD,window.RIG&&window.RIG.BUILD].some(b=>b!==BUILD)}
 async function freshReload(){let n=0;try{n=+sessionStorage.getItem('grFix')||0}catch(e){}if(n>=2)return false;try{sessionStorage.setItem('grFix',n+1)}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.reload();return true}
@@ -752,11 +752,12 @@ const CRIG={hands:['run','cHands'],basket:['run','cBasket'],overshoulder:['run',
 const RIGP={set:'set',stance:'stance3',block:'block',run:'run',carry:'carry',throw:'throw',catch:'catch',tackle:'wrap',point:'point',flex:'flex',salute:'salute',bow:'bow',robot:'robot',robot2:'robot2',wide:'wide',spikeup:'spike',spikedn:'spikedn'};
 let RIG_LOD=.95;
 const useRig=()=>!!window.RIG&&SAVE.set.rig!==false;
-function figOrRig(x,px,py,s,o){if(!useRig())return fig(x,px,py,s,o);const cp=o.cp,nm=cp?cp[2]:RIGP[o.arm]||'set',g=cp?{name:nm,arms:cp[3]||null,amp:cp[5]||0,ph:cp[4]==null?1.2:cp[4],noBall:!o.ball,live:false,pref:-.45,dt:0,prog:cp[6]||0}:{name:nm,amp:nm==='run'||nm==='carry'?(o.sp||.9):0,ph:o.ph||1.2,noBall:!o.ball,live:false,pref:-.45,dt:0,prog:0};
+function figOrRig(x,px,py,s,o){if(!useRig())return fig(x,px,py,s,o);const cp=o.cp,nm=cp?cp[2]:RIGP[o.arm]||'set',g=cp?{name:nm,arms:cp[3]||null,amp:cp[5]||0,ph:cp[4]==null?1.2:cp[4],noBall:!o.ball,live:false,pref:-.45,dt:0,prog:cp[6]||0}:{name:nm,amp:nm==='run'||nm==='carry'?(o.sp||.9):0,ph:o.ph||1.2,noBall:!o.ball,live:false,pref:-.45,dt:0,prog:0};if(o.hand==='L')g.lefty=1;
   RIG.rig(x,px,py,s,Object.assign({},o,{pose:RIG.motion({},g),yaw:cp&&cp[7]!=null?cp[7]:-.45,cam:.12,cage:nm==='stance3'}))}
 function rigGoal(o,st,live,M,t,dt,s,car,m){
   const id=o.id,off=o.s==='o',cel=!live&&V.cel&&V.cel.id===id&&performance.now()-V.cel.t0<CEL_DUR*1000;
   const g={live:!!live,pref:cel?0:off?Math.PI:0,v:live?st.v||0:0,vx:st.vx,vy:st.vy,air:(st.hop||0)/(s*RIG.U)};
+  if(id==='QB'&&off&&V.mine&&V.my&&V.my.QB&&(V.my.QB.hand||physOf(V.my.QB).hand)==='L')g.lefty=1; // his real throwing hand (tools/build_hand.py)
   if(live){if(m.lt==null||t<m.lt-1e-3){g.reset=1;g.dt=0}else g.dt=t-m.lt;m.lt=t}else{m.lt=null;g.dt=dt*Math.min(1,SPD())}
   const arm=st.arm||'set',v=g.v,hasBall=arm==='carry'||(arm==='throw'&&st.ball)||arm==='spikeup'||(arm==='catch'&&st.cok&&(st.cu==null||st.cu>=st.ca));let name=RIGP[arm]||'set';
   if(live){
@@ -1152,7 +1153,7 @@ function hlArt(cv,p,h){if(!cv||cv.dataset.done)return;cv.dataset.done=1;const x=
  x.strokeStyle='#ffffff30';x.lineWidth=1.2;for(let i=-3;i<=3;i++){x.beginPath();x.moveTo(116+i*30,248);x.lineTo(116+i*95,H);x.stroke()}
  const fl=x.createRadialGradient(116,262,0,116,262,80);fl.addColorStop(0,'#ffffff2a');fl.addColorStop(1,'#fff0');x.fillStyle=fl;x.fillRect(0,200,W,120);
  // the player, big
- const k=kitFor(p.fk),lk=lookOf(p);figOrRig(x,116+(yaw+.45)*-14,266,cp[2]==='c_highpoint'||cp[2]==='c_high'||cp[2]==='c_contested'?4.4:4.9,Object.assign({},k,{tag:'',face:1,arm:CPOSE[p.pos],cp,ball:true,lk,num:lk.num}));
+ const k=kitFor(p.fk),lk=lookOf(p);figOrRig(x,116+(yaw+.45)*-14,266,cp[2]==='c_highpoint'||cp[2]==='c_high'||cp[2]==='c_contested'?4.4:4.9,Object.assign({},k,{tag:'',face:1,arm:CPOSE[p.pos],cp,hand:p.hand||physOf(p).hand,ball:true,lk,num:lk.num}));
  // sparks for playoff moments
  if(h[3]&&!/^Wk/.test(h[3])){x.save();x.globalCompositeOperation='lighter';for(let i=0;i<40;i++){const sx=R()*W,sy=30+R()*200,sr=.6+R()*1.6;x.fillStyle=R()<.5?'#ffe27acc':'#fff';x.beginPath();x.arc(sx,sy,sr,0,7);x.fill()}x.restore()}
  const vg=x.createRadialGradient(W/2,H/2,H*.3,W/2,H/2,H*.75);vg.addColorStop(0,'#0000');vg.addColorStop(1,'#000b');x.fillStyle=vg;x.fillRect(0,0,W,H)}
@@ -1177,7 +1178,7 @@ function cardArt(cv,p){if(!cv||cv.dataset.done)return;cv.dataset.done=1;const x=
   const g=x.createRadialGradient(150,70,0,150,70,140);g.addColorStop(0,'#ffffff33');g.addColorStop(1,'#0000');x.fillStyle=g;x.fillRect(0,0,226,190);
   for(let i=0;i<9;i++){x.strokeStyle='#ffffff0e';x.lineWidth=10;x.beginPath();x.moveTo(-40+i*36,190);x.lineTo(60+i*36,0);x.stroke()}
   if(p.tier==='legend'&&!p.hid){const r=x.createRadialGradient(150,110,0,150,110,90);r.addColorStop(0,'#ffd23f55');r.addColorStop(1,'#0000');x.fillStyle=r;x.fillRect(0,0,226,190)}
-  const k=kitFor(p.fk),pose=CPOSE[p.pos],cp=cpFor(p);const lk=lookOf(p);figOrRig(x,cpX(cp),194,cpS(cp),Object.assign({},k,{tag:'',face:1,arm:pose,cp,sp:pose==='carry'?.9:0,ph:1.2,dir:-1,ball:!['OL','DEF'].includes(p.pos),lk,num:p.pos==='DEF'?null:lk.num,cage:p.pos==='OL'}))}
+  const k=kitFor(p.fk),pose=CPOSE[p.pos],cp=cpFor(p);const lk=lookOf(p);figOrRig(x,cpX(cp),194,cpS(cp),Object.assign({},k,{tag:'',face:1,arm:pose,cp,hand:p.hand||physOf(p).hand,sp:pose==='carry'?.9:0,ph:1.2,dir:-1,ball:!['OL','DEF'].includes(p.pos),lk,num:p.pos==='DEF'?null:lk.num,cage:p.pos==='OL'}))}
 function cardModal(p){modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">${esc(p.slot||p.pos)}</span><span class="c mu sm">${esc(E.DATA.teams[p.fk].city)} · ${p.season}</span></div>${tcard(p,0,'big')}<p class="mu sm" style="text-align:center">${p.tier==='arch'?esc(p.arch+' archetype (old card).'):p.tier?esc(TIERL[p.tier]+' card: the real season'+(p.abil&&p.abil.length?', plus '+p.abil.map(a=>(E.ABIL_BY[a]||{}).label+' ('+(E.ABIL_BY[a]||{}).desc+')').join(' and '):'')+'.'):'Base card: the real season.'}</p>${movesLine(p)}${olFive(p)}${SAVE.pl&&SAVE.pl[GM.pid(p)]?'<button class="btn" id="cmPP">PLAYER PAGE</button>':''}<button class="btn ghost" id="cmX">Close</button>`);
   $('#mbox').classList.add('center');cardArt($('#mbox canvas'),p);countUp($('#mbox .tcard'));$('#cmX').onclick=closeModal;const pp=$('#cmPP');if(pp)pp.onclick=()=>{Snd.tap();playerModal(GM.pid(p))}}
 

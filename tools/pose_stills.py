@@ -14,6 +14,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser()
 ap.add_argument('--out', default='/tmp/gr-poses')
 ap.add_argument('--scale', type=float, default=2)
+ap.add_argument('--lefty', action='store_true', help='draw the QB row left-handed (Chat 4)')
 ap.add_argument('--zoom', type=float, default=1, help='card art magnification (2 = phone-zoom close-up)')
 A = ap.parse_args()
 os.makedirs(A.out, exist_ok=True)
@@ -48,6 +49,7 @@ function card(parent,cls,cap,pos,cp,arm){const [tm,ht,wt,num,skin,hair,beard,vis
  const nm=cp?cp[2]:RIGP[arm]||'set',ball=pos!=='OL'&&pos!=='DEF';
  const g=cp?{name:nm,arms:cp[3]||null,amp:cp[5]||0,ph:cp[4]==null?1.2:cp[4],noBall:!ball,live:false,pref:-.45,dt:0,prog:cp[6]||0}
   :{name:nm,amp:nm==='carry'?.9:0,ph:1.2,noBall:!ball,live:false,pref:-.45,dt:0,prog:0};
+ if(window.LEFTY&&pos==='QB')g.lefty=1;
  RIG.rig(x,cpX(cp),194,cpS(cp),Object.assign({},k,{tag:'',face:1,ball,lk,ht,wt,num:pos==='DEF'?null:num,pose:RIG.motion({},g),yaw:cp&&cp[7]!=null?cp[7]:-.45,cam:.12,cage:nm==='stance3'}))}
 const s=document.createElement('div');s.className='sheet';s.id='P';s.innerHTML='<h2>Card poses · first column = today (gold)</h2>';document.body.appendChild(s);
 for(const pos of ['QB','RB','WR','TE','OL','DEF']){const r=document.createElement('div');r.className='row';r.innerHTML='<div class="lab">'+pos+'</div>';s.appendChild(r);
@@ -70,6 +72,7 @@ try:
         pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.on('console', lambda m: m.type == 'error' and errors.append(m.text))
         pg.route('**/__poses.html', lambda r: r.fulfill(body=PAGE, content_type='text/html'))
+        if A.lefty: pg.add_init_script('window.LEFTY=1')
         pg.goto(f'http://127.0.0.1:{port}/__poses.html')
         pg.wait_for_function('window.__done===1', timeout=15000)
         pg.evaluate('document.fonts.ready')

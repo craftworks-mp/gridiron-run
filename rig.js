@@ -144,6 +144,9 @@ function lerpP(a, b, w) {
 }
 // legs-only mirror (the ball arm stays the ball arm)
 function mirrorLegs(p) { const o = Object.assign({}, p, { L: p.R, R: p.L, roll: -(p.roll || 0), hy: -(p.hy || 0) }); return o; }
+// full mirror for a left-handed QB (12/13 Chat 4, Nick: each QB throws with his real hand): arms and legs swap sides,
+// twist / roll / head turn flip, and the ball moves to the other hand
+function mirrorFull(p) { const o = Object.assign({}, p, { L: p.R, R: p.L, aL: p.aR, aR: p.aL, roll: -(p.roll || 0), hy: -(p.hy || 0), tw: -(p.tw || 0) }); if (p.ball === 'R') o.ball = 'L'; else if (p.ball === 'L') o.ball = 'R'; return o; }
 // throw: load -> release (arm high and forward) -> follow-through across the body
 const TK1 = { lean: .25, tw: -.15, hy: 0, L: { hf: .55, kf: .45, ha: .05 }, R: { hf: -.15, kf: .55, ha: .08, fp: .45 }, aR: { sf: 2.35, sa: .45, ef: .35, to: 'F' }, aL: { sf: .6, sa: .3, ef: 1.4, to: 'In' }, ball: 'R' };
 const TK2 = { lean: .42, tw: -.6, hy: -.1, L: { hf: .35, kf: .35, ha: .05 }, R: { hf: .45, kf: 1.25, ha: .05, fp: .3 }, aR: { sf: .9, sa: -.25, ef: .5 }, aL: { sf: .25, sa: .3, ef: 1.3, to: 'In' } };
@@ -162,6 +165,7 @@ function poseOf(g, ph) {
   p = Object.assign({}, p); delete p.fall; delete p.fallS;
   if (g.arms && ARMS[g.arms]) Object.assign(p, ARMS[g.arms]);
   if (g.mir) p = mirrorLegs(p);
+  if (g.lefty && (nm === 'throw' || nm.slice(0, 2) === 'qb' || nm === 'spike')) p = mirrorFull(p); // his throwing-hand poses
   // g.mix: [[pose name, arms, weight], ...] blended on top in order at the same stride phase (catch fluidity, 12/10)
   if (g.mix) for (const [n, a, w] of g.mix) if (w > 0) p = lerpP(p, poseOf({ name: n, arms: a, amp: g.amp, back: g.back, prog: g.prog }, ph), Math.min(1, w));
   return p;
@@ -482,6 +486,6 @@ function rig(x, px, py, s, o) {
 }
 const lumOf = h => { const n = parseInt(h.slice(1, 7), 16); return .299 * (n >> 16) + .587 * (n >> 8 & 255) + .114 * (n & 255); };
 
-G.RIG = { rig, solve, bodyOf, POSES, U, motion, lerpP, BUILD: 'h32' };
+G.RIG = { rig, solve, bodyOf, POSES, U, motion, lerpP, BUILD: 'h33' };
 G.rig = rig;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -100,7 +100,7 @@
   const posBonus = (lv, stars, k) => lv ? Math.round((POS_B[Math.min(3, lv)] + ((stars || 1) >= 3 ? 1 : 0)) * (POS_K[k] || 1)) : 0; // a ★★★ coach adds +1 more
   const AN = { n: 'Analytics dept', cost: [4, 7, 10], lv: ['+1 to your offense on 3rd down; scouting shows their weakest unit', 'Every game plan +1 (Balanced too); coach ratings shown on every hire', 'Tips: the best deadline offer and the best hire are marked'] };
   const MKT = { cost: 4, hype: 12 }; // once per season section, before its sponsor check
-  const BOOSTS = { hype: ['Hype video', '+1 to your whole offense this game', 4], film: ['Film binge', '+2 team D this game', 4], speech: ['Tunnel speech', 'Momentum starts this game at 50%, and +1 to your offense in the 1st half', 3] };
+  const BOOSTS = { hype: ['Hype video', '+1 to your whole offense this game', 4], film: ['Film binge', '+2 team D this game', 4], speech: ['Tunnel speech', 'Momentum starts this game at 50%, and +1 to your offense and defense in the 1st half', 3] };
   const treeBlank = () => ({ oc: { run: 0, pass: 0, sit: 0 }, dc: { rush: 0, cov: 0, rund: 0 }, st: { kick: 0, ret: 0, kcov: 0 } });
   const foBlank = () => ({ tree: treeBlank(), pos: {}, an: 0, mkt: {}, boost: null });
   // a run saved with the old two-branch trees: every level bought goes back into the season budget (Nick 12/10)
@@ -117,7 +117,7 @@
       staff: { run: t.oc.run, pass: t.oc.pass, sit: t.oc.sit, rush: t.dc.rush, cov: t.dc.cov, rund: t.dc.rund, kick: t.st.kick, ret: t.st.ret, kcov: t.st.kcov },
       caps: Object.keys(CAP).filter(r => capOn(fo, r)).map(r => CAP[r].id), stRange: 3 * t.st.kick, kickAdj: 0.04 * t.st.kick, puntAdj: t.st.kick, koDeep: t.st.kick, plan: a >= 2 ? 1 : 0, scout: a >= 1, rate: a >= 2, tips: a >= 3,
       pos: POS_IDS.reduce((o, k) => { const c = fo.pos[k]; o[k] = c ? posBonus(c.lv, c.stars, k) : 0; return o; }, {}) }; }
-  const BUILD = 'h32';
+  const BUILD = 'h33';
   const E = { BUILD, MAX, COST, FAC, FAC_IDS, XF, XF_SLOTS, blank, migrate, nextCost, unlocked, fx, gameCash, SPONSOR, sponsorCash, GOAL_CASH, hypeAfter, TREE, TREE_COST, CAP, capOn, DC_UNIT, POS, POS_IDS, POS_COST, posHire, posBonus, AN, MKT, BOOSTS, foBlank, foOf, treeNext, boostsOpen, fofx };
   if (typeof module !== 'undefined' && module.exports) module.exports = E; else root.GridEcon = E;
 })(typeof window !== 'undefined' ? window : globalThis);
