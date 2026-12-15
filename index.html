@@ -1525,7 +1525,7 @@ function cmpBox(p,c){const ks=E.ATTRS[p.pos]||[],last=n=>String(n).split(' ').sl
 function attrLine(p){return(E.ATTRS[p.pos]||[]).map(k=>k.toUpperCase()+' '+p[k]).join(' · ')}
 function eraChoices(sp){return E.yearsOf(sp.fk,sp.era)}
 function doSpin(part){
-  if(spinning)return;spinning=true;Snd.tap();const r=SAVE.run,R=gridRng(r.era?seedMix(r.seed+1000+r.draws*131):r.seed+1000+r.draws*131),old=r.spin;r.draws++;let res;
+  if(spinning)return;spinning=true;Snd.tap();const r=SAVE.run,R=gridRng(seedMix(r.seed+1000+r.draws*131))/* every spin's seed is mixed (Chat 7): raw seeds 131 apart made back-to-back spins land on the same year 12% of the time vs 3.7% by chance */,old=r.spin;r.draws++;let res;
   if(part==='team'&&old){for(let k=0;k<6;k++){res=E.spinEra(R,old.era);if(res.fk!==old.fk)break}}
   else if(part==='era'&&old){const L=eraChoices(old),era=L[Math.floor(R()*L.length)];res={era,fk:old.fk,city:old.city}}
   else{part='all';res=r.era?E.spinEra(R,r.era):E.spin(R)}

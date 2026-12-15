@@ -245,9 +245,12 @@ try:
         if not d1: errors.append('daily: same day did not give the same schedule')
         ev(pg, "SAVE.run=null;save();eventModal()"); shot(pg, 'event')
         ev(pg, "closeModal();const ev=GH.eventOf(new Date());newRunModal({era:ev.era,evWk:ev.wk,evName:ev.name})"); shot(pg, 'new-run-heat')
-        eras = ev(pg, "$('#go').click();const eras=[];for(let i=0;i<6;i++){const R=gridRng(SAVE.run.seed+1000+i*131);eras.push(E.spinEra(R,SAVE.run.era).era)}spinning=false;return {era:SAVE.run.era,eras}")
-        lo = int(eras['era'][:4]); bad = [e for e in eras['eras'] if not (lo <= int(e) <= lo + 9)]
-        if bad or len(set(eras['eras'])) < 3: errors.append('event: spin left the era or repeats one year ' + str(eras))
+        # 120 spins seeded the way the game seeds them (seedMix): none may leave the decade and every year in it must come up.
+        # (Chat 7: the old 6-spin check skipped seedMix and needed 3+ different years, so it failed ~6% of runs by chance.)
+        eras = ev(pg, "$('#go').click();const eras=[];for(let i=0;i<120;i++){const R=gridRng(seedMix(SAVE.run.seed+1000+i*131));eras.push(E.spinEra(R,SAVE.run.era).era)}spinning=false;return {era:SAVE.run.era,eras}")
+        lo = int(eras['era'][:4]); hi = min(lo + 9, 2025); got = set(int(e) for e in eras['eras'])
+        bad = sorted(y for y in got if not (lo <= y <= hi)); miss = [y for y in range(lo, hi + 1) if y not in got]
+        if bad or miss: errors.append('event: spin left the era %s or never landed on %s (%s)' % (bad, miss, eras['era']))
         hkinfo = ev(pg, "const r=window.__last;return{hk:r.hk,lv:GH.levelOf(SAVE.hk.xp).lv,ach:Object.keys(SAVE.hk.ach).length,packsOpened:SAVE.hk.cnt.packs,heat:r.heat,grudge:r.grudge||0,marq:Object.values(r.marq||{})}")
         if not hkinfo['hk'] or hkinfo['hk']['lg'] <= 0: errors.append('run end: no league points ' + str(hkinfo['hk']))
         info = ev(pg, """const r=window.__last,M=r.meta||{};return{record:recStr(r),result:r.result,banked:r.banked,goals:(M.goals||[]).map(g=>g.lab+' '+(g.done?'OK':'no')),awards:(M.awards||[]).length,
