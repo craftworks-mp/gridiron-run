@@ -1,0 +1,10 @@
+// Pick geometry (Chat 7): where the clean, uncontested picks happen. node tools/pick_geo.js [seed] [seasons]
+const dir = process.env.GR_DIR || '..'; const { Engine, rng } = require(dir + '/engine.js'); const E = Engine(require(dir + '/data.json'));
+globalThis.PTL = []; const R = rng(+process.argv[2] || 7), NS = +process.argv[3] || 6;
+const f = (pos, lo, hi) => { const c = E.P.filter(p => p.pos === pos && p.ovr >= lo && p.ovr <= hi); return c[Math.floor(R() * c.length)]; };
+for (let s = 0; s < NS; s++) { const t = E.allTS[Math.floor(R() * E.allTS.length)], lo = 80, hi = 99; const my = { QB: f('QB', lo, hi), RB: f('RB', lo, hi), WR1: f('WR', lo, hi), WR2: f('WR', lo, hi), TE: f('TE', lo, hi), FLEX: f('WR', lo, hi), OL: { name: 'OL', pos: 'OL', ovr: t.ol, pb: t.pb, rb: t.rb } }; for (const o of E.schedule(R, 'pro')) E.playAuto(R, my, o, { diff: 'pro' }); }
+const m = v => v.length ? (v.reduce((p, q) => p + q, 0) / v.length).toFixed(2) : '-';
+const grp = { 'clean pick': PTL.filter(r => r.res === 'int' && !r.cont && !r.hit), 'contested pick': PTL.filter(r => r.res === 'int' && r.cont), complete: PTL.filter(r => r.res === 'complete'), inc: PTL.filter(r => r.res && r.res !== 'int' && r.res !== 'complete') };
+for (const [k, v] of Object.entries(grp)) { if (!v.length) continue; const tt = {}; for (const r of v) tt[r.tt] = (tt[r.tt] || 0) + 1;
+  console.log(k.padEnd(14), 'n', v.length, 'len', m(v.map(r => r.L)), 'miss', m(v.map(r => r.miss)), 'er', m(v.map(r => r.er)), 'ball short', m(v.map(r => r.ptPlace)), 'D along', m(v.map(r => r.dAl)), 'R along', m(v.map(r => r.rAl)), 'D underneath%', (100 * v.filter(r => r.dAl < r.rAl - 0.05).length / v.length).toFixed(0), JSON.stringify(tt)); }
+for (const [a, b] of [[-9, 10], [10, 20], [20, 99]]) { const v = PTL.filter(r => r.res && (r.depth || 0) >= a && (r.depth || 0) < b); console.log(`depth ${a}-${b}: att ${v.length} INT% ${(100 * v.filter(r => r.res === 'int').length / v.length).toFixed(1)} cmp% ${(100 * v.filter(r => r.res === 'complete').length / v.length).toFixed(1)} catchable% ${(100 * v.filter(r => r.nR > -0.55).length / v.length).toFixed(1)}`); }

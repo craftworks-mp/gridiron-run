@@ -1,7 +1,8 @@
 """Real starting cover men per franchise-season for size matchups (Update 1): 2 CB, 2 S, 2 LB with height and weight.
 
 python3 tools/build_secondary.py [RAW_DIR]
-RAW_DIR holds nflverse roster_YYYY.csv (1999+) and depth_YYYY.csv (2001+), same files as tools/build_lines.py.
+RAW_DIR holds nflverse roster_YYYY.csv (1999+) and depth_YYYY.csv (2001+), same files as tools/build_lines.py,
+plus def.csv (player_stats/player_stats_def.csv) and st2025.csv (stats_player/stats_player_reg_2025.csv) for ball skills.
 Starters = most regular-season weeks listed first at that spot (2025+ charts: dated snapshots, pos_rank 1).
 1999-2000 have no depth charts: next year's starters still on the roster, then the most experienced at the position.
 Linebackers skip anyone already in that team-season's front four (3-4 rush OLBs). Writes `db` rows into lines.json.
@@ -88,7 +89,29 @@ def pick(fk, y, grp, n, skip):
     return out
 
 
-miss, n = 0, 0
+# ball skills (Chat 8, Nick 12/14): real INTs + passes defended per season (REG), career to date for small samples.
+# player_stats_def.csv covers 1999-2024 by week; stats_player_reg_2025.csv has 2025 by season. Seasons with no stats file
+# (2026) carry only the career line.
+ST = {}
+_f = os.path.join(RAW, 'def.csv')
+if os.path.exists(_f):
+    w = pd.read_csv(_f, usecols=['season', 'season_type', 'player_id', 'def_interceptions', 'def_pass_defended'], low_memory=False)
+    w = w[w.season_type == 'REG'].fillna(0)
+    for (gid, y), x in w.groupby(['player_id', 'season']):
+        ST[(int(y), gid)] = [int(x.def_interceptions.sum()), int(x.def_pass_defended.sum()), len(x)]
+_f = os.path.join(RAW, 'st2025.csv')
+if os.path.exists(_f):
+    w = pd.read_csv(_f, low_memory=False).fillna(0)
+    for x in w.itertuples():
+        if x.games > 0: ST[(2025, x.player_id)] = [int(x.def_interceptions), int(x.def_pass_defended), int(x.games)]
+def career(gid, y):
+    c = [0, 0, 0]
+    for yy in range(1999, y + 1):
+        v = ST.get((yy, gid))
+        if v: c = [c[0] + v[0], c[1] + v[1], c[2] + v[2]]
+    return c
+
+miss, n, nst = 0, 0, 0
 for fk, t in D['teams'].items():
     for s in t['seasons']:
         y = int(s); row = L['t'].get(fk, {}).get(str(y))
@@ -101,11 +124,12 @@ for fk, t in D['teams'].items():
             skip |= set(got)
             for gid in got:
                 v = ros[(y, gid)]; h0, w0 = DEFAULT[grp]
-                db.append([v['name'], grp, v['num'], v['ht'] or h0, v['wt'] or w0])
+                st = ST.get((y, gid)); nst += 1 if st else 0
+                db.append([v['name'], grp, v['num'], v['ht'] or h0, v['wt'] or w0] + (st or [0, 0, 0]) + career(gid, y))
             if len(got) < 2: miss += 1
         row['db'] = db; n += 1
-L['dbCols'] = ['name', 'pos', 'num', 'ht', 'wt']
+L['dbCols'] = ['name', 'pos', 'num', 'ht', 'wt', 'int', 'pd', 'g', 'cInt', 'cPd', 'cG']
 L['note'] = L['note'].split(' + cover men')[0] + ' + cover men (2 CB, 2 S, 2 LB) from tools/build_secondary.py'
 json.dump(L, open(LP, 'w'), separators=(',', ':'))
 hs = {g: [r[3] for t in L['t'].values() for x in t.values() for r in x.get('db', []) if r[1] == g] for g in ('CB', 'S', 'LB')}
-print('team-seasons', n, 'short groups', miss, 'avg ht', {g: round(float(np.mean(v)), 1) for g, v in hs.items()}, 'bytes', os.path.getsize(LP))
+print('team-seasons', n, 'with season stats', nst, 'short groups', miss, 'avg ht', {g: round(float(np.mean(v)), 1) for g, v in hs.items()}, 'bytes', os.path.getsize(LP))
