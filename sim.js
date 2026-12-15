@@ -169,7 +169,10 @@
     if (zoneOf) { for (const d of cover) if (free.has(d.id) && zoneOf[d.id]) { const z = ZL[zoneOf[d.id]]; d.zone = [z[0], z[1], z[2], zoneOf[d.id][0] === 'd' || zoneOf[d.id][0] === 'q']; free.delete(d.id); } }
     else { const order = ['WR1', 'WR2', 'TE', 'FLEX', 'RB'].filter(s => O[s] && O[s].route !== 'block');
       for (const s of order) { const c = MAN[s].map(id => D[id]).filter(d => d && free.has(d.id)).sort((a, b) => hyp(a.x - O[s].x, a.y - O[s].y) - hyp(b.x - O[s].x, b.y - O[s].y))[0]; if (c) { c.man = O[s]; free.delete(c.id); } }
-      for (const id of free) { const d = D[id]; d.zone = id[0] === 'S' || cov === 'c1' ? [C, 17, 14, true] : [C, 8, 8, false]; } }
+      // (12/15 Chat 9) one free safety plays the true deep middle with range across the whole field, carrying the deepest threat; every
+      // other free man plays an underneath hole / robber zone. (It used to stack every free man, linebackers too, on the same deep spot.)
+      const fs = [...free].filter(id => id[0] === 'S').sort((a, b) => Math.abs(D[a].x - C) - Math.abs(D[b].x - C) || D[b].y - D[a].y)[0], holes = ['hm', 'hl', 'hr'];
+      for (const id of free) { const d = D[id]; if (id === fs) d.zone = [C, 17, W / 2, true]; else { const z = ZL[holes.shift() || 'hm']; d.zone = [z[0], z[1], z[2], false]; } } }
     if (I.dbl && O[I.dbl]) { const h = [D.S0, D.S1, D.LB1].find(d => !d.blitz && d.man !== O[I.dbl] && !d.spy); if (h) { h.man = O[I.dbl]; h.zone = null; h.bracket = 1; } }
     // the DC shades whoever has been killing him (I.shade from the game's stats): the nearest deep safety cheats over the top of
     // him in zone, and in man the free safety brackets him on passing downs
@@ -628,7 +631,9 @@
           // up into him (12/13 Chat 2: DBs walked up to the receiver and got run past from a standstill)
           if (deep && d.man.vy > 3 && d.y > d.man.y) { d.ty = Math.max(d.ty, d.y + PHYS.pedal); d.ped = 1; } continue; }
         if (d.zone) { const [zx, zy, zr, deepZ] = d.zone; let thr = null, tb = 1e9;
-          for (const r of rec) { const dz = hyp(r.x - zx, r.y - zy); if (dz < zr && (deepZ ? -r.y : dz) < tb) { tb = deepZ ? -r.y : dz; thr = r; } }
+          // (12/15 Chat 9) a deep defender owns his slice of the field's width at any depth, not a circle around his landmark: a man who runs past
+          // ~28-30 yd used to leave the circle and get dropped. He carries the deepest man in his slice as far as his read and legs allow.
+          for (const r of rec) { const dz = hyp(r.x - zx, r.y - zy), inZ = deepZ ? Math.abs(r.x - zx) < zr && r.y > zy - 9 : dz < zr; if (inZ && (deepZ ? -r.y : dz) < tb) { tb = deepZ ? -r.y : dz; thr = r; } }
           if (thr) { const [lx, ly] = lagAhead(thr, Math.round(d.react / DT), d.react + PHYS.look); d.tx = clamp(lx * 0.75 + zx * 0.25, zx - zr, zx + zr); if (deepZ && thr.vy > 3 && d.y > thr.y) d.ped = 1; d.ty = deepZ ? Math.max(thr.y + 2.5, zy - 4, thr.vy > 3 && d.y > thr.y ? d.y + PHYS.pedal : -99) : clamp(ly * 0.7 + zy * 0.3, zy - zr, zy + zr); }
           else { d.tx = zx + (O.QB.x - C) * 0.15; d.ty = zy; } } }
       // QB
