@@ -38,7 +38,7 @@
   // Anchors are real measurements (tools/pass_benchmarks.md): each base value sets what an average player does with an
   // average rep (e.g. a 64-hands receiver on a routine ball), the ratings and the situation do the rest.
   const PHYS = { look: 0, wind: 0.3, pedal: 1, rel: 0.3, stem: 0.8, cutT: 0.3, drop0: 1.1, drop3: 1.65, drop5: 2.35, drop7: 2.8, dropAl: { gun: 0, pistol: 0, uc: 0.05 }, paT: { gun: 0.2, pistol: 0.4, uc: 0.45 }, paB: { gun: 0.2, pistol: 0.65, uc: 0.65 }, reachK: 0.52, reachB: 4, dive: 0.55, relH: 1.17, dlReach: 1.31, catch0: 1.3, catchN: 0.55, dbHands: 0.7, esc0: -0.15, escN: 0.6, seeHim: 0.35, feel: 4.5, scrL: 5,
-    tk0: 0.68, tkN: 0.6, mv0: -0.55, mvN: 0.9, fum0: 2.45, fumN: 0.5, strip0: 2.65, pickT: 0.5, hotRel: 0.3, percB: 0.2, percK: 0.04, er0: 1.3 }; // er0: QB ball placement, anchored to FTN 2023-24 catchable rates by depth (84/80/65/43%)
+    tk0: 0.68, tkN: 0.6, mv0: -0.55, mvN: 0.9, fum0: 2.45, fumN: 0.5, strip0: 2.65, pickT: 0.5, hotRel: 0.3, percB: 0.2, percK: 0.04, er0: 1.3, zone0: 0.13 }; // er0: QB ball placement, anchored to FTN 2023-24 catchable rates by depth (84/80/65/43%)
   const reachOf = h => (PHYS.reachK * (h || 73) + PHYS.reachB) / 36; // arm reach from the body (yd): half a wingspan plus the hands
   // ---------- ball height + jumping (12/14 Chat 7, Nick: no ball is catchable just because it's near a man) ----------
   // Every pass flies in 3D under gravity. Standing reach 1.33 x height (an assumption). Max vertical from the nflverse combine fit
@@ -132,17 +132,26 @@
         q.wps = (RS[nm] || RS.curl).map(([dx, dy]) => [clamp(sp0[0] + dx * o, 1.5, W - 1.5), Math.min(back - 1, nm === 'flat' ? Math.max(1, sp0[1] + dy) : sp0[1] + dy)]); q.wp = 0; q.deep = !!DEEP[r]; q.run = !!RUN[nm]; q.eb = back; { const n = q.wps.length, a = n > 1 ? q.wps[n - 2] : sp0, b = q.wps[n - 1], l = Math.max(0.1, hyp(b[0] - a[0], b[1] - a[1])); q.ld = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; } q.o = o; rec.push(q); } }
     // ---------- defense ----------
     const D = {}, dc = I.dCov, dr = I.dRun, db = I.db || [], LU = I.lu;
+    // ball skills (Chat 8, Nick 12/14): from his real INTs and passes defended (nflverse, career to date). Hands = how many of
+    // the balls he got a hand on he caught, measured against his position (where a safety plays is the sim's job, not his hands),
+    // pulled toward the average on a small sample. Ball skills = how often he gets a hand on one (passes defended per game).
+    // [real INT share of balls defended, passes defended per game, hands offset]: the offset anchors each position so the sim's
+    // INT / (INT + breakups) matches the real share (safeties and linebackers face the QB more in the sim, so they need it)
+    const BSK = { CB: [0.20, 0.78, -4], S: [0.31, 0.43, -5], LB: [0.19, 0.27, -12] };
+    const bsk = row => { if (!row || !row.cG || !BSK[row.pos]) return {}; const [sh, pg, ho] = BSK[row.pos];
+      const hs = (row.cInt + sh * 10) / (row.cPd + 10), rate = (row.cPd + pg * 16) / (row.cG + 16) / pg;
+      return { hands: clamp(64 + ho + (hs - sh) * 90, 40, 84), hawk: clamp(rate, 0.6, 1.6) }; };
     const dSp = (k, x) => vCap(k + (x - 70) * 0.03);
     LU.D.forEach((d, i) => { D['DL' + i] = mkP('DL' + i, [C - 3.4, C - 1.1, C + 1.1, C + 3.4][i], 0.9, bigTop(d.wt || 290, d.rush - 6), { rush: d.rush - (I.bump || 0) - KS.c0, tack: dr - 4, name: d.name, ht: d.ht || 76, wt: d.wt || 290, win: 0, shed: 0 }); });
     const shell = I.shell || 'base', box = I.box;
     const lbY = shell === 'box' || box ? 3.4 : shell === 'blitz' ? 2.3 : 4.9;
-    [[C - 6, lbY], [C, lbY + 0.3], [C + 6, lbY]].forEach(([x, y], i) => D['LB' + i] = mkP('LB' + i, x, y, dSp(8.9, dr), { cov: (dc + dr) / 2 - 3, tack: dr + 2, ht: (db[4 + (i === 2 ? 1 : 0)] || {}).ht || 74, wt: (db[4] || {}).wt || 240, iq: dc }));
+    [[C - 6, lbY], [C, lbY + 0.3], [C + 6, lbY]].forEach(([x, y], i) => D['LB' + i] = mkP('LB' + i, x, y, dSp(8.9, dr), Object.assign({ cov: (dc + dr) / 2 - 3, tack: dr + 2, ht: (db[4 + (i === 2 ? 1 : 0)] || {}).ht || 74, wt: (db[4] || {}).wt || 240, iq: dc }, bsk(db[4 + (i === 2 ? 1 : 0)]))));
     const cbY = shell === 'c2' ? 3.5 : 6.5, w1 = O.WR1 ? O.WR1.x : 5, w2 = O.WR2 ? O.WR2.x : 48;
-    D.CB0 = mkP('CB0', w1 + 0.6, cbY, dSp(9.5, dc + 1), { cov: dc + 1, tack: dc - 4, ht: (db[0] || {}).ht || 72, wt: (db[0] || {}).wt || 195, iq: dc });
-    D.CB1 = mkP('CB1', w2 - 0.6, cbY, dSp(9.5, dc - 1), { cov: dc - 1, tack: dc - 4, ht: (db[1] || {}).ht || 72, wt: (db[1] || {}).wt || 195, iq: dc });
+    D.CB0 = mkP('CB0', w1 + 0.6, cbY, dSp(9.5, dc + 1), Object.assign({ cov: dc + 1, tack: dc - 4, ht: (db[0] || {}).ht || 72, wt: (db[0] || {}).wt || 195, iq: dc }, bsk(db[0])));
+    D.CB1 = mkP('CB1', w2 - 0.6, cbY, dSp(9.5, dc - 1), Object.assign({ cov: dc - 1, tack: dc - 4, ht: (db[1] || {}).ht || 72, wt: (db[1] || {}).wt || 195, iq: dc }, bsk(db[1])));
     const sY = shell === 'c2' ? 15 : 13;
-    D.S0 = mkP('S0', shell === 'c2' ? 13 : 18, sY, dSp(9.35, dc), { cov: dc, tack: (dc + dr) / 2, ht: (db[2] || {}).ht || 73, wt: (db[2] || {}).wt || 205, iq: dc });
-    D.S1 = mkP('S1', shell === 'c2' ? 40.3 : 35.3, shell === 'blitz' ? 8 : sY, dSp(9.35, dc), { cov: dc, tack: (dc + dr) / 2, ht: (db[3] || {}).ht || 73, wt: (db[3] || {}).wt || 205, iq: dc });
+    D.S0 = mkP('S0', shell === 'c2' ? 13 : 18, sY, dSp(9.35, dc), Object.assign({ cov: dc, tack: (dc + dr) / 2, ht: (db[2] || {}).ht || 73, wt: (db[2] || {}).wt || 205, iq: dc }, bsk(db[2])));
+    D.S1 = mkP('S1', shell === 'c2' ? 40.3 : 35.3, shell === 'blitz' ? 8 : sY, dSp(9.35, dc), Object.assign({ cov: dc, tack: (dc + dr) / 2, ht: (db[3] || {}).ht || 73, wt: (db[3] || {}).wt || 205, iq: dc }, bsk(db[3])));
     // coverage call: blitzes play man (0 or 1 deep), Cover 2 shows its shell; otherwise the DC mixes his calls the way that
     // defense really did (I.dt: man share, two-high share from tools/build_dtend.py), shifted by the situation. A call is a
     // choice a real DC randomizes on purpose so he can't be read, so this is the one weighted pick left on the defense.
@@ -168,7 +177,7 @@
       if (h && h.zone) { h.zone = [h.zone[0] * 0.4 + h0.x * 0.6, Math.max(h.zone[1] - 2, 11), h.zone[2], true]; ev.shade = I.shade; }
       else if (h && !h.man && (I.down >= 3 || I.togo >= 7)) { h.man = h0; h.zone = null; h.bracket = 1; ev.shade = I.shade; } }
     // reaction time: coverage rating vs the receiver's route running; play-action freezes the second level for a beat
-    for (const d of cover) d.react = clamp(0.28 + ((d.man ? (d.man.p.route || 64) : 66) - d.cov) * 0.006 + (I.hot ? 0.06 : 0), 0.06, 0.42);
+    for (const d of cover) d.react = clamp(0.28 + ((d.man ? (d.man.p.route || 64) : 66) - d.cov) * 0.006 + (I.hot ? 0.06 : 0) - (d.hawk ? (d.hawk - 1) * 0.06 : 0), 0.06, 0.42);
     // ---------- line: each pair fights; the winner's progress is real time ----------
     const blockers = LU.m.map(x => ({ o: O['OL' + x.o], d: D['DL' + x.d], pb: x.pb + (I.wall || 0) + (I.hot ? 3 : 0) }));
     const freeOL = [O.OL2]; // the center helps (lineUp's help flag)
@@ -281,16 +290,33 @@
       const trail = nd && ndd < 4 && nd.y < r.y - 0.4; let tt = r.deep && deepCall ? (trail || !nd || ndd > 3 ? 'lob' : 'bullet') : dq < 12 ? (under ? 'touch' : 'bullet') : under || trail ? 'touch' : 'bullet';
       const v = (tt === 'lob' ? armV * 0.72 : tt === 'touch' ? armV * 0.85 : armV), ft = 0.12 + dq / v;
       let [ax, ay] = routeAhead(r, ft); ay = Math.min(ay, back - 1); ax = clamp(ax, 0.6, W - 0.6);
-      // leverage (Chat 7, Nick 12/14): he puts it on his man's side away from the nearest defender, so a miss goes where only his
-      // man (or nobody) can get it: ~0.5-1.2 yd, more with accuracy + football IQ, less with a rusher on him or on the run
-      { let ld = null, ldd = 4; for (const d of cover) { const dd = hyp(d.x - ax, d.y - ay); if (dd < ldd) { ldd = dd; ld = d; } }
-        if (ld && ldd > 0.05) { const k = clamp(0.5 + ((qb.acc || 64) - 64) * 0.012 + ((qb.iq || 64) - 64) * 0.008, 0.5, 1.2) * ((pressT != null && t - pressT < 0.8) || onRun ? 0.5 : 1);
-          ax = clamp(ax + (ax - ld.x) / ldd * k, 0.6, W - 0.6); ay = Math.min(ay + (ay - ld.y) / ldd * k, back - 1); ev.lev = +k.toFixed(2); } }
+      // the window (Chat 8, Nick 12/14): he throws to a spot, not a man. Every defender within ~3.5 yd of where his man will be
+      // moves it: a trail man = out in front, away from him; a man over the top = back shoulder on a deep ball, low and away
+      // short; an underneath man in the lane = up over him; inside/outside leverage = the other shoulder. Two or three close men
+      // leave ~one spot (the nudge shrinks, so the same miss hurts more). Height is part of the spot: chest, high or low.
+      const rsp = hyp(r.vx, r.vy), mu = rsp > 1 ? [r.vx / rsp, r.vy / rsp] : [0, 1]; let zAim = 0.72, wN = 0;
+      { let px = 0, py = 0, wS = 0, hi = 0, lo = 0;
+        for (const d of cover) { const ddx = d.x - ax, ddy = d.y - ay, dd = hyp(ddx, ddy); if (dd > 3.5 || d.down > 0) continue;
+          wN++; const al = ddx * mu[0] + ddy * mu[1], sd = ddx * -mu[1] + ddy * mu[0], w = 1 / Math.max(0.6, dd); wS += w;
+          let vx = -ddx / Math.max(dd, 0.1), vy = -ddy / Math.max(dd, 0.1); // away from him
+          if (al < -0.5) { vx += mu[0] * 0.8; vy += mu[1] * 0.8; } // trailing: lead him away from the chase
+          else if (al > 0.8 && ay >= 15) { vx -= mu[0] * 0.6; vy -= mu[1] * 0.6; lo += w * 0.3; } // over the top on a deep ball: back shoulder
+          else if (al > 0.8) lo += w; // over the top short: low and away
+          const qa = (d.x - O.QB.x) * (ax - O.QB.x) + (d.y - O.QB.y) * (ay - O.QB.y), ql = hyp(ax - O.QB.x, ay - O.QB.y);
+          if (qa > 0 && qa < ql * ql && Math.abs(sd) < 1.6 && al < 0.3 && dd < 2.5) hi += w; // underneath in the lane: over him
+          px += vx * w; py += vy * w; }
+        if (wN) { const pl = Math.max(0.01, hyp(px, py)), k = clamp(0.5 + ((qb.acc || 64) - 64) * 0.012 + ((qb.iq || 64) - 64) * 0.008, 0.5, 1.2) * ((pressT != null && t - pressT < 0.8) || onRun ? 0.5 : 1) / (1 + 0.6 * (wN - 1));
+          ax = clamp(ax + px / pl * k, 0.6, W - 0.6); ay = Math.min(ay + py / pl * k, back - 1); ev.lev = +k.toFixed(2);
+          zAim = hi > lo && hi > 0.3 * wS ? 0.95 : lo > hi && lo > 0.3 * wS ? 0.5 : 0.72; }
+        ev.winN = wN; ev.zAim = zAim; }
       const deepAb = ay >= 15 ? use0('QB:deepball') : 0, clutchQ = I.tight ? use0('QB:clutch') : 0;
       let er = PHYS.er0 + (64 - (qb.acc || 64)) * 0.025 + ay * KS.er + (pressT != null && t - pressT < 0.8 ? 0.45 : 0) + (onRun ? 0.55 : 0) + Math.max(0, 70 - (qb.arm || 64)) * (ay > 15 ? 0.03 : 0);
       er *= (1 - deepAb * 0.35) * (1 - clutchQ * 0.3); er = Math.max(0.15, er);
       if (deepAb) use('QB', 'deepball'); if (clutchQ) use('QB', 'clutch'); if (gen) use('QB', 'general');
-      const ex = gauss(R) * er * 0.8, ey = gauss(R) * er; ev.miss = +hyp(ex, ey).toFixed(2);
+      // two ways to miss: placement (accuracy, pressure, on the run) and timing along his path (ball ahead of or behind him).
+      // Chemistry is the timing: a QB who trusts this man knows exactly where he'll be (Nick 12/14: lead from his speed + trust)
+      const chm = I.chem && I.chem[r.slot] ? I.chem[r.slot] : 0, eL = gauss(R) * er * 0.5 * (1 - 0.6 * chm) * (rsp > 1 ? 1 : 0.4);
+      const ex = gauss(R) * er * 0.8 * 0.85 + mu[0] * eL, ey = gauss(R) * er * 0.85 + mu[1] * eL; ev.miss = +hyp(ex, ey).toFixed(2); ev.leadE = +eL.toFixed(2);
       let lx = ax + ex, ly = ay + ey, ftA = ft, vA = v, wob = 0, wild = false;
       if (HT) { const Q = O.QB, ux = (ax - Q.x) / Math.max(dq, 0.1), uy = (ay - Q.y) / Math.max(dq, 0.1), hd = HT.d;
         Q.down = Math.max(Q.down, 0.5 + HT.F * 0.15); // he takes the hit
@@ -315,7 +341,7 @@
       lx = clamp(lx, 0.3, W - 0.3);
       // the throw type sets the ball's speed; the QB aims his arc so it gets to the man's chest on the spot he picked (the launch
       // angle comes out of that). A hit as he lets it go changes the launch too, so the ball comes in higher or lower than he meant.
-      const z0 = (qb.ht || 75) * PHYS.relH / 36, zc = (r.ht || 73) * 0.72 / 36, L0 = Math.max(0.5, hyp(lx - O.QB.x, ly - O.QB.y)), vh = L0 / ftA;
+      const z0 = (qb.ht || 75) * PHYS.relH / 36, zc = (r.ht || 73) * (zAim === 0.95 ? 1.0 : zAim) / 36, L0 = Math.max(0.5, hyp(lx - O.QB.x, ly - O.QB.y)), vh = L0 / ftA;
       let vz = (zc - z0 + 0.5 * GRAV * ftA * ftA) / ftA;
       if (HT) { vz += gauss(R) * HT.F * (HT.arm ? 1 : 0.4) * (0.3 + (1 - HT.f)) * 2;
         const disc = vz * vz + 2 * GRAV * (z0 - zc), tau = disc >= 0 ? (vz + Math.sqrt(disc)) / GRAV : (vz + Math.sqrt(vz * vz + 2 * GRAV * z0)) / GRAV; // where it gets to chest height (or the turf)
@@ -373,6 +399,18 @@
         const m = rr - Math.max(0, hyp(px - bx, py - by) - mv) - (z < 0.3 ? (0.3 - z) * 1.5 : 0);
         if (m > best.m) best = { m, need: Math.max(0, z - sr), x: bx, y: by, z, s, blind: best.blind }; }
       return best; }
+    // where the ball meets his body (Chat 8, Nick 12/14): chest/palms in stride is the easy one; arms out, behind him, at his
+    // shoe tops, at the top of a jump and a dive each get harder; past a dive nobody gets it (pathBest). Same for defenders.
+    function zoneHard(p, B) { const h = p.ht || (p.p && p.p.ht) || 72, rr = reachOf(h), ext = clamp((rr - B.m) / rr, 0, 2), ch = h * 0.72 / 36;
+      let x = 0;
+      x += Math.max(0, Math.min(ext, 1) - 0.45) * 0.5; // arms out (0 into the chest, ~0.27 at full reach)
+      if (B.m < 0) x += 0.25 + (-B.m) * 1.8; // laid out past his arms
+      if (B.need > 0) x += 0.3 + B.need * 0.6; // top of a jump
+      else if (B.z > ch + 0.45) x += 0.12; // up over his head
+      if (B.z < 0.3) x += 0.3; else if (B.z < ch - 0.5) x += 0.15; // shoe tops / knees
+      const vv = hyp(p.vx || 0, p.vy || 0); if (vv > 1 && (B.x - p.x) * p.vx + (B.y - p.y) * p.vy < -0.3 * vv) x += 0.35; // behind him
+      if (globalThis.PT && O[p.id]) ev.zp = [+ext.toFixed(2), +B.need.toFixed(2), +(B.z - ch).toFixed(2), B.m < 0 ? 1 : 0, x > 0.34 ? 1 : 0];
+      return x - PHYS.zone0; } // zone0: the average in-reach ball (0.13) keeps the old catch scale (anchored to real drop rates); chest in stride is easier
     function resolveCatch() {
       if (ball.wild) { let bo = ball.to, bm = pathBest(bo).m; for (const q of rec) { if (q.down > 0) continue; const m = pathBest(q).m; if (m > bm + 0.2) { bm = m; bo = q; } }
         if (bo !== ball.to) { ev.intended = ball.to.slot; ball.to = bo; ev.target = bo.slot; } }
@@ -387,11 +425,11 @@
       const lg = (tight ? 0.35 : 0) + (pos3 ? 0.4 : 0) + (rzA ? 0.5 : 0) + (valve ? 0.5 : 0) + (I.conf && I.conf[r.slot] ? I.conf[r.slot] * 0.25 : 0); // rattled hands or a hot hand (today's confidence)
       const facing = !!cd.zone || !!cd.spy || hyp(cd.x - ball.sx, cd.y - ball.sy) < hyp(r.x - ball.sx, r.y - ball.sy) - 0.2 || (cd.man === r && cd.react < 0.15);
       const behind = (tx - r.x) * r.vx + (ty - r.y) * r.vy < -0.3 * hyp(r.vx, r.vy);
-      const wb = (ball.wob || 0) * 0.5, hard = (extra) => (vb - 16) * 0.04 + Math.max(0, -rM) * 1.8 + (behind ? 0.35 : 0) + wb + extra;
-      const rSkill = PHYS.catch0 + (hands - 64) * 0.04 + lg, dSkill = PHYS.dbHands + ((cd.cov || 64) - 64) * 0.03 + (I.hawk ? 0.45 : 0) + (I.intX && I.call === 'short' ? (I.intX - 1) * 0.8 : 0);
+      const wb = (ball.wob || 0) * 0.5, hard = (extra) => (vb - 16) * 0.04 + zoneHard(r, rB) + wb + extra; ev.zone = +zoneHard(r, rB).toFixed(2);
+      const rSkill = PHYS.catch0 + (hands - 64) * 0.04 + lg, dSkill = PHYS.dbHands + (cd.hands != null ? (cd.hands - 64) * 0.04 + ((cd.cov || 64) - 64) * 0.01 : ((cd.cov || 64) - 64) * 0.03) + (I.hawk ? 0.45 : 0) + (I.intX && I.call === 'short' ? (I.intX - 1) * 0.8 : 0);
       const holds = (skill, diff) => skill + gauss(R) * PHYS.catchN > diff;
       const dBehind = (dB.x - cd.x) * cd.vx + (dB.y - cd.y) * cd.vy < -0.3 * hyp(cd.vx, cd.vy);
-      const pick = (extra) => !dB.blind && holds(dSkill, (vb - 16) * 0.04 + Math.max(0, -dM) * 1.8 + (dBehind ? 0.35 : 0) + wb + extra);
+      const pick = (extra) => !dB.blind && holds(dSkill, (vb - 16) * 0.04 + zoneHard(cd, dB) + wb + extra);
       const over = () => ({ result: 'incomplete', how: ty > r.y + 1.2 || hyp(ball.sx - tx, ball.sy - ty) > hyp(ball.sx - r.x, ball.sy - r.y) + 1 ? 'overthrow' : 'underthrow' });
       ev.reachM = +rM.toFixed(2); // > -dive: a catchable ball (FTN's 'catchable' is the real-world anchor for QB placement)
       ev.pComp = +(1 / (1 + Math.exp(-1.7 * (rSkill - hard(dM > -0.45 ? 0.8 + 0.6 * clamp((dM + 0.45) / 0.6, 0, 1) : 0)) / PHYS.catchN))).toFixed(2);
