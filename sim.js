@@ -166,7 +166,7 @@
     const free = new Set(cover.map(d => d.id));
     if (I.spy) { const s = D.LB1.blitz ? D.LB0 : D.LB1; s.spy = 1; free.delete(s.id); }
     const zoneOf = { c2: { CB0: 'fl', CB1: 'fr', S0: 'd2l', S1: 'd2r', LB0: 'hl', LB1: 'hm', LB2: 'hr' }, c3: { CB0: 'd3l', CB1: 'd3r', S0: 'd3m', S1: 'fr', LB0: 'fl', LB1: 'hm', LB2: 'hr' }, c4: { CB0: 'q1', CB1: 'q4', S0: 'q2', S1: 'q3', LB0: 'hl', LB1: 'hm', LB2: 'hr' } }[cov];
-    if (zoneOf) { for (const d of cover) if (free.has(d.id) && zoneOf[d.id]) { const z = ZL[zoneOf[d.id]]; d.zone = [z[0], z[1], z[2], zoneOf[d.id][0] === 'd' || zoneOf[d.id][0] === 'q']; free.delete(d.id); } }
+    if (zoneOf) { for (const d of cover) if (free.has(d.id) && zoneOf[d.id]) { const z = ZL[zoneOf[d.id]]; d.zone = [z[0], z[1], z[2], zoneOf[d.id][0] === 'd' || zoneOf[d.id][0] === 'q']; d.flat = zoneOf[d.id][0] === 'f'; free.delete(d.id); } }
     else { const order = ['WR1', 'WR2', 'TE', 'FLEX', 'RB'].filter(s => O[s] && O[s].route !== 'block');
       for (const s of order) { const c = MAN[s].map(id => D[id]).filter(d => d && free.has(d.id)).sort((a, b) => hyp(a.x - O[s].x, a.y - O[s].y) - hyp(b.x - O[s].x, b.y - O[s].y))[0]; if (c) { c.man = O[s]; free.delete(c.id); } }
       // (12/15 Chat 9) one free safety plays the true deep middle with range across the whole field, carrying the deepest threat; every
@@ -231,18 +231,30 @@
     function pursue(list, c, gy) { if (!list.length) return;
       const cs = hyp(c.vx, c.vy), side = c.vx > 0.8 ? 1 : c.vx < -0.8 ? -1 : (c.x < C ? -1 : 1), gl = gy > 0 ? goal : -I.yl;
       let cont = null, cb = -1e9;
-      for (const q of list) { const ah = (q.y - c.y) * gy; if (ah > 0.5 && hyp(q.x - c.x, q.y - c.y) < 18) { const o = (q.x - c.x) * side + ah * 0.2; if (o > cb) { cb = o; cont = q; } } }
+      for (const q of list) { const ah = (q.y - c.y) * gy; if (gy > 0 && !(q.id[0] === 'C' || q.flat)) continue; /* (12/15 Chat 10) contain is a corner's or a flat defender's job, never a lineman's or a linebacker's */ if (ah > 0.5 && hyp(q.x - c.x, q.y - c.y) < 18) { const o = (q.x - c.x) * side + ah * 0.2; if (o > cb) { cb = o; cont = q; } } }
       for (const q of list) {
         if (q.aimE == null) { const iq = q.iq || (q.p && (q.p.iq || q.p.route)) || 60; q.aimE = gauss(R) * clamp(0.14 - (iq - 64) * 0.003, 0.03, 0.25); }
         const rx = c.x - q.x, ry = c.y - q.y, a2 = cs * cs - q.top * q.top, b2 = 2 * (rx * c.vx + ry * c.vy), c2 = rx * rx + ry * ry; let T = null;
         if (Math.abs(a2) > 1e-6) { const dsc = b2 * b2 - 4 * a2 * c2; if (dsc >= 0) { const rr = [(-b2 - Math.sqrt(dsc)) / (2 * a2), (-b2 + Math.sqrt(dsc)) / (2 * a2)].filter(u => u > 0); if (rr.length) T = Math.min(...rr); } }
         else if (b2 < 0) T = -c2 / b2;
+        if ((T == null || T > 4) && gy > 0 && rushers.includes(q.id)) { chase(q, c); continue; } // (12/15 Chat 10) a rusher who can't run him down trails him from behind; the goal-line angle is the secondary's job
         if (T == null || T > 4) { const tg = c.vy * gy > 0.3 ? (gl - c.y) / c.vy : 2, tt = clamp(tg, 0.5, 4); q.tx = c.x + c.vx * tt; q.ty = c.y + c.vy * tt; }
         else { T *= 1 + q.aimE; q.tx = c.x + c.vx * T; q.ty = c.y + c.vy * T; }
         const ah = (q.y - c.y) * gy;
         if (q === cont) q.tx += side; else if (ah > 0.5) q.tx -= side * 0.5;
         q.tx = clamp(q.tx, 0.3, W - 0.3); } }
     const tackleTries = [];
+    // (12/15 Chat 10, Nick: every defender keeps his position's role for the whole play) once he reads the throw: the man on the
+    // target, the zone it lands in, or anyone who can get there before it arrives plays the ball. Everyone else keeps his level:
+    // deep men work over the top of the catch, underneath men (a linebacker never turns into a safety) flow to a spot under and
+    // inside it, so they come at the catch inside-out instead of every defender running to the ball
+    function airJob(d) {
+      if (d.aj == null) { const z = d.zone, left = Math.max(0, ball.ft - ball.t), inZ = z && (z[3] ? Math.abs(ball.tx - z[0]) < z[2] && ball.ty > z[1] - 9 : hyp(ball.tx - z[0], ball.ty - z[1]) < z[2]);
+        d.aj = d.man === ball.to || inZ || gapTo(d, ball.tx, ball.ty, left) < 1.5 ? 'ball' : (z ? z[3] : d.id[0] !== 'L' && d.y > 12) ? 'top' : 'under'; }
+      d.thru = 2;
+      if (d.aj === 'ball') { d.tx = ball.tx; d.ty = ball.ty; }
+      else if (d.aj === 'top') { d.tx = ball.tx * 0.8 + d.x * 0.2; d.ty = ball.ty + 4; }
+      else { d.tx = clamp(ball.tx + (ball.tx < C ? 2 : -2), 1, W - 1); d.ty = ball.ty - 3; } }
     // can he get there? Where his current run takes him by the time the ball arrives, then how far he can bend that path in
     // the time he has after reading it (acceleration-limited; he can't gain on a man running away at his own top speed)
     function gapTo(d, ax, ay, ft) {
@@ -616,7 +628,7 @@
         else if (!r.look || t > r.look) { r.look = t + 0.45 - ((r.p.iq || r.p.route || 64) - 64) * 0.004; // find the space in front of the QB
           let bx = r.x, by = r.y, bs = -9; for (let a = 0; a < 6; a++) { const sx = clamp(r.x + Math.cos(a * 1.047) * 3, 2, W - 2), sy = clamp(r.y + Math.sin(a * 1.047) * 2.2, Math.max(-1, r.wps[r.wps.length - 1][1] - 1.5), Math.min(back - 2, r.wps[r.wps.length - 1][1] + 1.5)); let m = 9; for (const d of cover) m = Math.min(m, hyp(d.x - sx, d.y - sy)); m -= hyp(sx - O.QB.x, sy - O.QB.y) * 0.03; if (m > bs) { bs = m; bx = sx; by = sy; } } r.tx = bx; r.ty = by; } }
       // coverage
-      for (const d of cover) { d.ped = 0; if (ball && phase === 'air') { if (t - ball.rel > (d.react || 0.25)) { d.tx = ball.tx; d.ty = ball.ty; d.thru = 2; } continue; }
+      for (const d of cover) { d.ped = 0; if (ball && phase === 'air') { if (t - ball.rel > (d.react || 0.25)) airJob(d); continue; }
         // a QB scramble: men in man coverage have their backs to him and zone players need a beat to see it, so they stay with
         // their coverage until they do (real scrambles gain ~7.5 yd because the coverage turns late)
         if (carrier && !(carrier === O.QB && t - (ev.scrT || t) < (d.man ? 0.9 : (d.react || 0.25) + 0.3))) { chase(d, carrier); continue; }
@@ -718,15 +730,21 @@
         pursue(DEF.filter(okD), c, 1);
         for (const d of DEF) { if (!okD(d)) continue;
           if (hyp(d.x - c.x, d.y - c.y) < KS.tk) { // contact: the tackle comes out of the angle, the speeds and the two men
-            const cs = hyp(c.vx, c.vy), dsp = hyp(d.vx, d.vy), rv = hyp(d.vx - c.vx, d.vy - c.vy), qbC = c === O.QB;
-            const head = cs > 0.5 && dsp > 0.5 ? -(d.vx * c.vx + d.vy * c.vy) / (cs * dsp) : 0; // +1 head on, 0 from the side, -1 from behind
+            const cs = hyp(c.vx, c.vy), rv = hyp(d.vx - c.vx, d.vy - c.vy), qbC = c === O.QB;
+            // (12/15 Chat 10) where he is, not which way he's running: +1 in front of the carrier's run, 0 beside him, -1 behind him.
+            // Comparing running directions graded a man on a true pursuit angle (running the same way, coming from the side) as a
+            // grab from behind: 24% of tries, missing 36%. close = how fast the gap is shrinking (a grab at a man pulling away is the
+            // hard one). The carrier only makes a man miss if he sees him coming and has momentum, the same as on returns.
+            const ux = c.x - d.x, uy = c.y - d.y, ud = Math.max(hyp(ux, uy), 1e-3), head = cs > 0.5 ? -(ux * c.vx + uy * c.vy) / (ud * cs) : 0, close = ((d.vx - c.vx) * ux + (d.vy - c.vy) * uy) / ud, sees = seesOf(c, d), mo = momOf(c);
             const tack = (d.tack || 64) - ((c.p.wt || 205) - (d.wt || 210)) * 0.06 + (I.rty && !qbC ? -6 : 0), agil = qbC ? (qb.mob || 64) : (c.p.yac || c.p.burst || 64), inIt = c.ctd === d.id && t - c.ctT < 0.8 ? 0.7 : 0; // he was in on the catch: already wrapped up
             // one test per tackle: his tackling, the angle (head on is surest, from behind he's grabbing at a man running away), the
             // speed difference and the sizes, against the carrier's elusiveness. If the carrier sees him coming (not from behind)
             // his best move for the spot is what he beats him with (moves fire their abilities). League anchor: ~13% missed (NGS 2024)
-            let k = null, ab = 0, el = agil; if (!qbC && head > -0.3 && I.mv) { const short = I.togo <= 2, sc = k0 => I.mv.rate(c.p, k0) + I.mv.ab(c.p, k0) * 6 + (short && (k0 === 'truck' || k0 === 'stiff') ? 8 : 0) + (Math.abs(head) < 0.45 && k0 === 'stiff' ? 5 : 0) + (head > 0.6 && (k0 === 'juke' || k0 === 'spin') ? 4 : 0);
+            let k = null, ab = 0, el = agil; if (!qbC && sees && I.mv) { const short = I.togo <= 2, sc = k0 => I.mv.rate(c.p, k0) + I.mv.ab(c.p, k0) * 6 + (short && (k0 === 'truck' || k0 === 'stiff') ? 8 : 0) + (Math.abs(head) < 0.45 && k0 === 'stiff' ? 5 : 0) + (head > 0.6 && (k0 === 'juke' || k0 === 'spin') ? 4 : 0);
               k = I.mv.set(c.p).sort((a, b) => sc(b) - sc(a))[0]; ab = I.mv.ab(c.p, k); el = Math.max(agil, I.mv.rate(c.p, k) + ab * 6); }
-            if (!d.tried && PHYS.tk0 + (tack - 64) * 0.035 + head * 0.45 - Math.max(0, cs - dsp) * 0.12 - (el - 64) * 0.03 + inIt + gauss(R) * PHYS.tkN < 0) { d.tried = 1;
+            const tv = PHYS.tk0 + (tack - 64) * 0.035 + head * 0.45 - Math.max(0, 2 - close) * 0.12 + Math.min(0.12, Math.max(0, close - 2) * 0.02) - (el - 64) * 0.03 * mo * sees + inIt, first = !d.tried, miss = first && tv + gauss(R) * PHYS.tkN < 0;
+            if (globalThis.TKT && first && !qbC) TKT.push({ id: d.id, role: d.spy ? 'spy' : rushers.includes(d.id) ? 'rush' : d.man ? 'man' : d.zone ? (d.zone[3] ? 'deep' : 'zone') : '?', head: +head.toFixed(2), close: +close.toFixed(1), sees, mv: k, v: +tv.toFixed(2), miss, n: tackleTries.length }); // tools/tackle_trace.js
+            if (miss) { d.tried = 1;
               if (k && tackleTries.length < 2) { tackleTries.push({ k, ok: true }); TM.mv.push([c.id, k, +t.toFixed(2), d.id, 1]); if (ab) I.mv.fire(c.p, k); d.down = 1.1; d.vx = -d.vx; } else d.down = 0.7; continue; }
             if (k && !d.tried && tackleTries.length < 2 && el > agil + 4) { tackleTries.push({ k, ok: false }); TM.mv.push([c.id, k, +t.toFixed(2), d.id, 0]); } // tried a move and got wrapped up
             const fall = qbC ? 0.3 : clamp(0.6 + ((c.p.wt || 205) - (d.wt || 210)) * 0.012 + gauss(R) * 0.4, 0, 2);
