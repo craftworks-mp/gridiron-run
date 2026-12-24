@@ -383,7 +383,7 @@ p{margin:0}
 .cosT .sw{height:44px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px}
 .goals{display:grid;gap:6px}.goal{padding:10px 12px}.goal .gl{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:6px}.goal.ok{border-color:#5cf28a66}
 .chase{padding:14px;border-color:#ffd23f99;background:linear-gradient(120deg,#2a2206f0,#0e1730f0 60%);margin:8px 0}.chase .pill{background:var(--ye);color:#1a1400}
-.troph.perf{border-color:#ffd23f;background:linear-gradient(140deg,#2a2206,#0e1730)}
+.troph.perf{border-color:var(--tc,#ffd23f);background:linear-gradient(140deg,color-mix(in srgb,var(--tc,#ffd23f) 26%,#0e1730),#0e1730)}
 .setR{display:grid;grid-template-columns:48px minmax(0,1fr) 56px;align-items:center;gap:8px;padding:8px 12px;color:inherit;border:1px solid #ffffff0d;cursor:pointer;margin-bottom:4px;width:100%;font:inherit;text-align:left}
 .tblW{overflow-x:auto;padding:4px}.stT{border-collapse:collapse;font-size:12px;white-space:nowrap;width:100%}
 .stT th{font-size:10px;opacity:.7;text-align:right;padding:6px 8px;letter-spacing:1px}.stT td{text-align:right;padding:6px 8px;border-top:1px solid #ffffff10}
@@ -433,6 +433,7 @@ p{margin:0}
   <div class="lgNav" id="lgNav"></div>
   <div class="card stat3" id="lgStats"></div>
   <div class="sec"><span class="d">TROPHY ROOM</span><span class="c mu sm" id="lgTroN"></span></div>
+  <div class="filt" id="lgTroF"></div>
   <div class="tro" id="lgTro"></div>
   <div class="sec"><span class="d">HALL OF FAME</span><span class="c mu sm">title-run players · tap for card</span></div>
   <div class="ros" id="lgHof"></div>
@@ -537,7 +538,7 @@ p{margin:0}
 .scards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.scard{padding:10px;border-radius:14px;min-width:0}.scard .nm{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .potg{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border-radius:16px}
 .nrec{display:flex;flex-wrap:wrap;gap:6px}.nrec .pill{height:auto;min-height:26px;padding:5px 10px;white-space:normal;background:#ffd23f;color:#1a1200}
-.tro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.troph{padding:10px 6px;text-align:center;border-radius:14px}.troph svg{display:block;margin:0 auto 4px}.troph .d{font-size:20px}
+.tro{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.troph{padding:10px 6px;text-align:center;border-radius:14px}.troph{border-top:3px solid var(--tc,#ffd23f)}.troph svg{display:block;margin:0 auto 4px;width:58px;height:58px}.troph .tk{font:800 12px BC;letter-spacing:.8px;text-transform:uppercase;color:var(--tc,#ffd23f);margin:0 0 2px}#lgTroF{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}#lgTroF:empty{display:none}#lgTroF .chip{min-height:40px}#lgTroF .chip.on{background:var(--tc,var(--cy));border-color:var(--tc,var(--cy))}.troph .d{font-size:20px}
 .rrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #ffffff12}.rrow:last-child{border:0}.rrow b{font-size:24px}
 #modal.on{display:flex}
 #mbox{width:100%;max-height:92%;overflow-y:auto;background:linear-gradient(180deg,#101a36,#070b16);border-top:2px solid var(--or);border-radius:24px 24px 0 0;padding:20px 16px calc(24px + env(safe-area-inset-bottom));display:grid;gap:10px;animation:rise .25s cubic-bezier(.2,.9,.3,1)}
@@ -587,12 +588,12 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 <canvas id="fx" aria-hidden="true"></canvas>
 
 
-<script src="sim.js?v=h36"></script>
-<script src="engine.js?v=h36"></script>
-<script src="meta.js?v=h36"></script>
-<script src="hooks.js?v=h36"></script>
-<script src="econ.js?v=h36"></script>
-<script src="rig.js?v=h36"></script>
+<script src="sim.js?v=h37"></script>
+<script src="engine.js?v=h37"></script>
+<script src="meta.js?v=h37"></script>
+<script src="hooks.js?v=h37"></script>
+<script src="econ.js?v=h37"></script>
+<script src="rig.js?v=h37"></script>
 <script>
 {
 'use strict';
@@ -614,7 +615,10 @@ const show=id=>{$$('.scr').forEach(s=>s.classList.toggle('on',s.id===id));const 
 
 // ---------- save ----------
 const fresh=()=>({v:1,speed:1,set:{sound:true,shake:true},legacy:{points:0,prestige:0,perks:{},unlocks:{}},run:null,history:[]});
-const withSet=s=>{s.set=Object.assign({sound:true,shake:true},s.set||{});s.legacy=Object.assign({points:0,prestige:0,perks:{},unlocks:{}},s.legacy||{});const L=s.legacy;L.pp=L.pp||{};L.ppPts=L.ppPts||0;L.cos=Object.assign({own:[],field:'classic',uni:'classic'},L.cos||{});if(L.tsp==null)L.tsp=(s.history||[]).filter(h=>h.champ).length;s.col=s.col||{};s.pl=s.pl||{};s.perfect=s.perfect||[];s.hk=hkInit(s.hk,s);const sp=s.run&&s.run.spin;if(sp&&sp.cards&&E&&E.POOL_SIZE&&sp.cards.length>E.POOL_SIZE)delete sp.cards;return s};
+// titles live in their own list with the mode they were won in (12/23; the run history only keeps the last 30 runs). Titles from before
+// that never saved a mode, so they sort by games played: a Quick Season is 8, a full one 17.
+const oldMode=rec=>String(rec).split('-').reduce((a,x)=>a+(+x||0),0)<=10?'quick':'full',modeKey=r=>r.daily?'daily':r.era?'event':r.mode==='quick'?'quick':'full';
+const withSet=s=>{s.set=Object.assign({sound:true,shake:true},s.set||{});s.legacy=Object.assign({points:0,prestige:0,perks:{},unlocks:{}},s.legacy||{});const L=s.legacy;L.pp=L.pp||{};L.ppPts=L.ppPts||0;L.cos=Object.assign({own:[],field:'classic',uni:'classic'},L.cos||{});if(L.tsp==null)L.tsp=(s.history||[]).filter(h=>h.champ).length;s.col=s.col||{};s.pl=s.pl||{};s.perfect=s.perfect||[];if(!s.tro)s.tro=(s.history||[]).filter(h=>h.champ).map(h=>({date:h.date,diffL:h.diffL,rec:h.rec||h.w+'-'+h.l,m:oldMode(h.rec||h.w+'-'+h.l)}));s.hk=hkInit(s.hk,s);const sp=s.run&&s.run.spin;if(sp&&sp.cards&&E&&E.POOL_SIZE&&sp.cards.length>E.POOL_SIZE)delete sp.cards;return s};
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1)return withSet(s)}catch(e){}return withSet(fresh())}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(SAVE))}catch(e){}}
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
@@ -687,7 +691,7 @@ const primeOf=(po,o)=>po||o.offRating>=90||o.ts.w>=13;
 
 
 // ---------- loading ----------
-const BUILD='h36';
+const BUILD='h37';
 function buildMismatch(){return [window.GR_BUILD_ENGINE,window.GridMeta&&window.GridMeta.BUILD,window.GridHooks&&window.GridHooks.BUILD,window.GridEcon&&window.GridEcon.BUILD,window.RIG&&window.RIG.BUILD].some(b=>b!==BUILD)}
 async function freshReload(){let n=0;try{n=+sessionStorage.getItem('grFix')||0}catch(e){}if(n>=2)return false;try{sessionStorage.setItem('grFix',n+1)}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.reload();return true}
@@ -1317,7 +1321,7 @@ const goalPay=r=>Math.round(GM.GOAL_PAY*E.DIFF[r.diff].pay*lpMul());
 // ---------- end of run: goals, perfect season, awards, mastery ----------
 function runMeta(r){const f=r.sched.length/17,w=r.res.filter(x=>x.won).length,pay=E.DIFF[r.diff].pay,out={goals:[],perfect:0,awards:[],mast:[],lp:0},d=new Date(),ds=(d.getMonth()+1)+'/'+d.getDate();
   if(r.goals&&r.goals.length){const st=goalSt(r);st.over=true;r.goals.forEach(id=>{const g=GM.goalState(id,st);out.goals.push(g);if(g.done)out.lp+=goalPay(r)})}
-  if(r.res.length===r.sched.length&&perfOn(r)){out.perfect=Math.round(25*pay*lpMul())*(r.champ?2:1);out.lp+=out.perfect;(SAVE.perfect||(SAVE.perfect=[])).unshift({date:ds,diffL:E.DIFF[r.diff].label,rec:recStr(r),champ:!!r.champ,quick:r.mode==='quick'})}
+  if(r.res.length===r.sched.length&&perfOn(r)){out.perfect=Math.round(25*pay*lpMul())*(r.champ?2:1);out.lp+=out.perfect;(SAVE.perfect||(SAVE.perfect=[])).unshift({date:ds,diffL:E.DIFF[r.diff].label,rec:recStr(r),champ:!!r.champ,quick:r.mode==='quick',m:modeKey(r)})}
   const P=SAVE.pl||(SAVE.pl={}),AL=SAVE.awLog||(SAVE.awLog=[]);
   E.SLOTS.forEach(s=>{const p=r.roster[s],k=pkey(p),t=Object.assign({},(r.ps||{})[k]||{}),id=GM.pid(p);
     t.aw=GM.awardsFor(t,p.pos,{f,wins:w});t.aw.forEach(a=>{out.awards.push({a,p,s});AL.unshift({a,name:p.name,pos:p.pos,season:p.season,fk:p.fk,date:ds})});
@@ -1409,16 +1413,30 @@ function statsScr(){show('stats');const r=SAVE.run&&SAVE.run.ps?SAVE.run:null,lp
 // ---------- Legacy tab extras ----------
 function lgExtra(){const L=LGP();
   $('#lgNav').innerHTML=`<button class="glass lgB" id="lgShop"><span class="ic">🛒</span><b>SHOP</b><span class="sm mu">${L.points} LP</span></button><button class="glass lgB" id="lgCol"><span class="ic">🃏</span><b>COLLECTION</b><span class="sm mu">${Object.keys(colGroups()).length} players</span></button><button class="glass lgB" id="lgSt"><span class="ic">📊</span><b>NFL STATS</b><span class="sm mu">run · career</span></button><button class="glass lgB" id="lgPr"><span class="ic">⭐</span><b>PRESTIGE</b><span class="sm mu">level ${L.prestige||0}</span></button>`;
-  $('#lgShop').onclick=()=>{Snd.tap();shop()};$('#lgCol').onclick=()=>{Snd.tap();collection()};$('#lgSt').onclick=()=>{Snd.tap();statsScr()};$('#lgPr').onclick=()=>{Snd.tap();prestigeModal()};
-  const PF=SAVE.perfect||[];if(PF.length)$('#lgTro').insertAdjacentHTML('afterbegin',PF.map(h=>`<div class="glass troph perf"><div class="d" style="font-size:26px">${h.champ?'PERFECT':'UNBEATEN'}</div><div class="d">${esc(h.rec)}</div><div class="c mu sm">${esc(h.diffL)} · ${esc(h.date)}${h.quick?' · quick':''}</div></div>`).join(''))}
+  $('#lgShop').onclick=()=>{Snd.tap();shop()};$('#lgCol').onclick=()=>{Snd.tap();collection()};$('#lgSt').onclick=()=>{Snd.tap();statsScr()};$('#lgPr').onclick=()=>{Snd.tap();prestigeModal()};}
 
 // ---------- legacy + settings ----------
-function legacy(){show('legacy');const H=SAVE.history,best=H.reduce((m,h)=>Math.max(m,h.w),0),titles=H.filter(h=>h.champ).length;
+// one trophy per mode: a gold cup (Full Season), a cyan bolt (Quick), a green sun medal (Daily), a violet hourglass (Weekly Event)
+const TRM={full:['Full Season','#ffd23f'],quick:['Quick Season','#3fe0e8'],daily:['Daily Draft','#5cf28a'],event:['Weekly Event','#c58bff']};
+const TRB='<path d="M22 56h20l2 5H20z" fill="#24365f" stroke="C"/><path d="M29 47h6v9h-6z" fill="D"/>';
+const TRS={full:'<path d="M18 14H8c0 10 5 15 12 16M46 14h10c0 10-5 15-12 16" fill="none" stroke="C" stroke-width="3"/><path d="M17 8h30v14c0 10-6 17-15 17s-15-7-15-17z" fill="url(#G)" stroke="C"/><path d="M29 38h6v10h-6z" fill="D"/><path d="M32 13l2.4 5 5.4.7-4 3.7 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.7 5.4-.7z" fill="#0b1430"/>'+TRB,
+  quick:'<path d="M37 4L15 32h13l-6 18 25-29H33z" fill="url(#G)" stroke="C"/><path d="M6 18h9M4 26h8M7 34h7" stroke="C" stroke-width="2.6" stroke-linecap="round"/>'+TRB.split('<path d="M29')[0],
+  daily:'<g stroke="C" stroke-width="3.4" stroke-linecap="round">'+Array.from({length:12},(_,i)=>{const a=i*Math.PI/6,c=Math.cos(a),s=Math.sin(a);return`<path d="M${(32+18*c).toFixed(1)} ${(26+18*s).toFixed(1)}L${(32+22.5*c).toFixed(1)} ${(26+22.5*s).toFixed(1)}"/>`}).join('')+'</g><circle cx="32" cy="26" r="14" fill="url(#G)" stroke="C"/><path d="M25.5 26.5l4.6 4.6 8.6-9.4" fill="none" stroke="#0b1430" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>'+TRB,
+  event:'<path d="M17 6h30M17 48h30" stroke="C" stroke-width="5" stroke-linecap="round"/><path d="M20 9h24c0 9-4 13-9 18 5 5 9 9 9 18H20c0-9 4-13 9-18-5-5-9-9-9-18z" fill="#c58bff22" stroke="C"/><path d="M24 15h16c-1.5 4-4.500 7-8 10.500C28.500 22 25.500 19 24 15z" fill="url(#G)"/><path d="M23 43.500c.8-5 4-8 9-10 5 2 8.200 5 9 10z" fill="url(#G)"/><path d="M32 25v9" stroke="C" stroke-width="1.600"/>'+TRB.split('<path d="M29')[0]};
+const troSvg=k=>{const c=TRM[k][1];return`<svg viewBox="0 0 64 64" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><defs><linearGradient id="tg-${k}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity=".55"/></linearGradient></defs>${TRS[k].replace(/"C"/g,`"${c}"`).replace(/"D"/g,`"${c}"`).replace(/#G\)/g,`#tg-${k})`)}</svg>`};
+let troF='all';
+function trophies(){const PF=(SAVE.perfect||[]).map(h=>Object.assign({perf:1},h,{m:h.m||(h.quick?'quick':'full')})),left=SAVE.tro.slice();
+  /* a perfect title is one trophy, not two */PF.forEach(p=>{if(!p.champ)return;const i=left.findIndex(t=>t.rec===p.rec&&t.date===p.date&&t.m===p.m);if(i>=0)left.splice(i,1)});
+  const A=[...PF,...left],n=SAVE.tro.length,ks=Object.keys(TRM).filter(k=>A.some(h=>h.m===k));if(troF!=='all'&&!ks.includes(troF))troF='all';
+  $('#lgTroN').textContent=n?n+(n>1?' titles':' title'):'';
+  $('#lgTroF').innerHTML=ks.length>1?[['all','All',A.length],...ks.map(k=>[k,TRM[k][0],A.filter(h=>h.m===k).length])].map(([k,l,c])=>`<button class="chip ${troF===k?'on':''}" data-tm="${k}" style="${k==='all'?'':'--tc:'+TRM[k][1]}">${l} · ${c}</button>`).join(''):'';
+  $$('#lgTroF [data-tm]').forEach(b=>b.onclick=()=>{Snd.tap();troF=b.dataset.tm;trophies()});
+  $('#lgTro').innerHTML=A.length?A.filter(h=>troF==='all'||h.m===troF).map(h=>`<div class="glass troph ${h.perf?'perf':''}" style="--tc:${TRM[h.m][1]}">${troSvg(h.m)}<div class="tk">${TRM[h.m][0]}</div><div class="d">${esc(h.rec)}</div>${h.perf?`<div class="c">${h.champ?'PERFECT':'UNBEATEN'}</div>`:''}<div class="c mu sm">${esc(h.diffL)} · ${esc(h.date)}</div></div>`).join(''):'<p class="mu sm">Win a title to put a trophy here.</p>'}
+function legacy(){show('legacy');const H=SAVE.history,best=H.reduce((m,h)=>Math.max(m,h.w),0),titles=SAVE.tro.length;
   $('#lgPts').textContent=SAVE.legacy.points;
   $('#lgStats').innerHTML=`<div><div class="d">${H.length}</div><div class="k">Runs</div></div><div><div class="d">${best}</div><div class="k">Best wins</div></div><div><div class="d ye">${titles}</div><div class="k">Titles</div></div>`;
   $('#lgHist').innerHTML=H.length?H.slice(0,30).map(h=>`<div><span class="mu">${esc(h.date)}</span><span>${esc(h.diffL)} · ${h.w}-${h.l} · ${esc(h.result)}</span><span class="gr">+${h.pts}</span></div>`).join(''):'<p class="mu sm">No finished runs yet.</p>';
-  const T=H.filter(h=>h.champ);$('#lgTroN').textContent=T.length?T.length+(T.length>1?' titles':' title'):'';
-  $('#lgTro').innerHTML=T.length?T.map(h=>`<div class="glass troph"><svg width="34" height="34" viewBox="0 0 24 24" fill="#ffd23f33" stroke="#ffd23f" stroke-width="1.8"><path d="M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M12 13v4M8 20h8M7 6H4a3 3 0 0 0 3 3M17 6h3a3 3 0 0 1-3 3"/></svg><div class="d">${esc(h.rec||h.w+'-'+h.l)}</div><div class="c mu sm">${esc(h.diffL)} · ${esc(h.date)}</div></div>`).join(''):'<p class="mu sm">Win a title to put a trophy here.</p>';
+  trophies();
   const HF=SAVE.hof||[];$('#lgHof').innerHTML=HF.length?HF.map((h,i)=>{const p=h.p,c=TEAMC[p.fk]||YOU;return`<button class="glass rc ${p.tier?'tb-'+p.tier:''}" data-h="${i}" style="background:linear-gradient(110deg,${c[0]},#0e1730 70%)"><span class="ovr ${ovc(p.ovr)}">${p.ovr}</span><span style="min-width:0"><div class="c">${h.slot} · ${yy(p.season)} ${esc(p.fk)}${h.titles>1?' · '+h.titles+'× champ':''}</div><div class="d">${esc(shortNm(p))}</div></span></button>`}).join(''):'<p class="mu sm">Win a title and that roster is enshrined here.</p>';
   $$('#lgHof [data-h]').forEach(b=>b.onclick=()=>{Snd.tap();hofModal(HF[+b.dataset.h])});
   const RC=SAVE.rec||{};$('#lgRec').innerHTML=REC_O.filter(k=>RC[k]).map(k=>`<div class="rrow"><div style="min-width:0"><div class="sm li">${REC_L[k]}</div><div class="mu sm">${esc(RC[k].who)} · ${esc(RC[k].ctx)}</div></div><b class="d ye">${RC[k].v}</b></div>`).join('')||'<p class="mu sm">Play a game to start the book.</p>';
@@ -1662,7 +1680,7 @@ async function runDrill(week){
 function runEnd(){
   const r=SAVE.run,pay=E.DIFF[r.diff].pay;if(!r.banked){const w=r.res.filter(x=>x.won).length,l=r.res.filter(x=>!x.won&&!x.tie).length,base=Math.round(legacyFor(r,w,r.poWins,r.champ)*lpMul()*GH.heatMul(r.heat));
     r.meta=runMeta(r);r.base=base;const pts=base+r.meta.lp;
-    r.banked=pts;SAVE.legacy.points+=pts;r.newRecs=commitRun(r);r.hk=hkRunEnd(r,w);SAVE.legacy.points+=r.hk.lp;r.banked+=r.hk.lp;const d=new Date();SAVE.history.unshift({date:(d.getMonth()+1)+'/'+d.getDate(),diffL:E.DIFF[r.diff].label,w,l,rec:recStr(r),result:r.result,champ:!!r.champ,pts:r.banked});SAVE.history=SAVE.history.slice(0,30);save()}
+    r.banked=pts;SAVE.legacy.points+=pts;r.newRecs=commitRun(r);r.hk=hkRunEnd(r,w);SAVE.legacy.points+=r.hk.lp;r.banked+=r.hk.lp;const d=new Date();SAVE.history.unshift({date:(d.getMonth()+1)+'/'+d.getDate(),diffL:E.DIFF[r.diff].label,w,l,rec:recStr(r),result:r.result,champ:!!r.champ,pts:r.banked});SAVE.history=SAVE.history.slice(0,30);SAVE.history[0].m=modeKey(r);if(r.champ)SAVE.tro.unshift({date:SAVE.history[0].date,diffL:SAVE.history[0].diffL,rec:recStr(r),m:modeKey(r),era:r.era||undefined});save()}
   const w=r.res.filter(x=>x.won).length,M=r.meta||{goals:[],awards:[],mast:[],perfect:0,lp:0},gl=M.goals.filter(g=>g.done).length;
   if(r.champ&&!r.cheered){r.cheered=1;save();setTimeout(()=>{confetti(220);Snd.fanfare();Snd.crowd(1,3)},250)}
   else if(M.perfect&&!r.cheered){r.cheered=1;save();setTimeout(()=>{confetti(160);Snd.fanfare()},250)}
@@ -1770,6 +1788,13 @@ function vOf(id,ro,D){const p=ro&&ro[id],r=k=>(p&&p[k])||70,d=D||{rush:70,cov:70
 function runPts(P,v,v0,stop){const o=[P[0]];let t=P[0][0],cv=v0||0;for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i],d=Math.hypot(b[1]-a[1],b[2]-a[2]),n=Math.max(1,Math.ceil(d/3)),od=Math.max(0,b[0]-a[0])/n,dd=d/n;
   for(let k=1;k<=n;k++){let dt;if(stop&&i===P.length-1&&k===n){dt=2*dd/Math.max(1.5,cv);cv=0}else{const da=(v*v-cv*cv)/(2*MV.a);if(dd<=da){dt=(-cv+Math.sqrt(cv*cv+2*MV.a*dd))/MV.a;cv+=MV.a*dt}else{dt=Math.max(0,v-cv)/MV.a+(dd-Math.max(0,da))/v;cv=v}}
     if(od>dt){dt=od;cv=Math.min(cv,dd/Math.max(dt,1e-3))}t+=dt;o.push([t,a[1]+(b[1]-a[1])*k/n,a[2]+(b[2]-a[2])*k/n])}}return o}
+// MVS = [fake toward the defender, sidestep away from him, how much he slows into it (s of ground he gives up)]; yards. A move that didn't work is a smaller version.
+const MVS={juke:[.18,.8,.07],spin:[0,.4,.07],stiff:[0,.3,.03],truck:[0,0,.08],hurdle:[0,0,.03]};
+function movePath(r0,mv,side,v,tEnd,dur){const S=u=>{u=Math.max(0,Math.min(1,u));return u*u*(3-2*u)},DT=.025,N=Math.ceil((dur+.1)/DT)+1;
+  const m=mv.map((q,i)=>{const s=MVS[q.k]||MVS.stiff,tc=q.t0+.22,room=Math.max(0,Math.min(1,(tEnd-tc-.45)/.6)),k=q.fail?.35:1;return{t0:q.t0,tc,te:Math.min(tc+1.5,Math.max(tc+1,tEnd)),sd:q.sd||(i%2?-side:side),fk:s[0]*k,st:s[1]*k*room,lag:s[2]*k}});
+  const want=t=>{let lag=0,dx=0;for(const q of m){if(t<q.t0)continue;lag+=q.lag*(S((t-q.t0)/.3)-S((t-q.tc-.1)/1));const f=S((t-q.t0)/.18)-S((t-q.tc+.04)/.3),c=S((t-q.tc+.04)/.5)-S((t-q.tc-.46)/(q.te-q.tc-.46));dx+=q.sd*(q.fk*f-q.st*c)}const p=r0(t-lag);return[fxc(p[0]+dx),p[1]]};
+  let p=want(0);const a=[p];for(let i=1;i<N;i++){const w=want(i*DT),dx=w[0]-p[0],dy=w[1]-p[1],d=Math.hypot(dx,dy),k=d>v*DT?v*DT/d:1;p=[p[0]+dx*k,p[1]+dy*k];a.push(p)}
+  return t=>{const u=Math.max(0,t/DT),i=Math.min(N-2,Math.floor(u)),w=Math.min(1,u-i);return[a[i][0]+(a[i+1][0]-a[i][0])*w,a[i][1]+(a[i+1][1]-a[i][1])*w]}}
 function buildAnim(ev){
   const L=ev.yl,fm=FMN[ev.form]?ev.form:pickForm(ev),sh=shellOf(ev),F=form(L,fm,sh),tr={},end=Math.min(110,L+(ev.yards||0)),side=ev.type==='run'&&ev.hole&&ev.hole.side?ev.hole.side:hsh(ev),ov=[];let PRE=.45,dur,ball,hud,metric;
   const M={type:ev.type==='run'?'run':ev.result==='sack'||ev.result==='scramble'?'qb':'pass',res:ev.result,carrier:ev.type==='run'?'RB':'QB',dive:!!ev.td||(ev.type==='run'&&(ev.yards||0)<=2&&ev.togo<=2&&!ev.fumble),big:ev.result==='sack'||ev.result==='int'||!!ev.fumble,tackle:!ev.td&&!ev.safety&&ev.result!=='incomplete',contested:!!ev.contested};M.falls={};M.face={};M.eyes=null;const mvL=[],rxL=[];CJ=hN(ev,40)+(ev.down||1)*.13;
@@ -1812,7 +1837,7 @@ function buildAnim(ev){
       if(ev.broken>1&&F.S0){const tb2=Math.min(rbT-.25,tb+.7),k1=mvs[1]||k0;tr.S0=rxPath(tr.S0||(()=>F.S0),tr.RB,tb2,k1,-side);M.falls.S0=tb2+RX_FALL[k1];rxL.push({id:'S0',t:tb2,k:k1,sd:-side,c:'RB'});
         mvL.push({id:'RB',k:k1,t0:tb2-.22,t1:tb2+.3});ov.push(t=>t>tb2-.1&&t<tb2+.8?{k:'tag',p:tr.RB(t),t:MVL[k1]||'BROKEN TACKLE',c:'#ffd23f'}:null)}}
     // a move that didn't work: he tries it just before he's brought down
-    if(ev.mvFail&&rbT>1.4)mvL.push({id:'RB',k:ev.mvFail,t0:rbT-.75,t1:rbT-.45});
+    if(ev.mvFail&&rbT>1.4)mvL.push({id:'RB',k:ev.mvFail,t0:rbT-.75,t1:rbT-.45,fail:1});
     if(cut&&!tr.LB0){const s0=F.LB0,cp=tr.RB(1.15),lx=cp[0]+side*1.1,ly=cp[1]+.7;tr.LB0=path([[0,...s0],[1.1,lx,ly],[1.45,lx+side*1.8,ly-.5]]);M.falls.LB0=1.2;ov.push(t=>t>1.1&&t<1.9?{k:'tag',p:tr.LB0(t),t:'JUKED',c:'#3fe0e8'}:null)}
     converge(tr,F,['DL0','DL1','DL2','DL3','LB0','LB1','LB2','CB0','CB1','S0','S1'],.55,rbT,t=>tr.RB(t),ev.gang?1:ev.td&&ev.big?.8:.95);
     ['WR1','WR2','TE','FLEX'].forEach(id=>{if(tr[id])return;const[x,y]=F[id];tr[id]=(id==='TE'&&(fm==='jumbo'||fm==='ace'))||(id==='FLEX'&&fm==='ace')?path([[0,x,y],[.6,x+(x<C?-.3:.3),y+1.2]]):path([[0,x,y],[1.4,x+(C-x)*.15,y+4]])});
@@ -1941,7 +1966,7 @@ function buildAnim(ev){
       if(sh==='blitz')ov.push(t=>t>.15&&t<thr?{k:'tag',p:tr[blitzers[0]](t),t:rushN+'-MAN BLITZ',c:'#ff5a5a'}:null);
       {const CT={onehand:'ONE-HANDED!',dive:'DIVING CATCH',toetap:'TOE-TAP!',highpoint:'HIGH-POINTED',overshoulder:'OVER THE SHOULDER'}[res==='complete'?M.ct:''];if(CT)ov.push(t=>t>arr-.05&&t<arr+1.2?{k:'tag',p:[tr[tg](t)[0],tr[tg](t)[1]-2.2],t:CT,c:M.ct==='onehand'?'#ffd23f':'#3fe0e8'}:null)}
       if(res==='complete'&&ev.broken){const mk=(ev.moves||['juke'])[0],tf=arr+Math.min(yT*.4,.6);mvL.push({id:tg,k:mk,t0:tf-.22,t1:tf+.3});ov.push(t=>t>tf-.15&&t<tf+.85?{k:'tag',p:tr[tg](t),t:MVL[mk]||'BROKEN TACKLE',c:'#ffd23f'}:null)}
-      if(res==='complete'&&!ev.broken&&ev.mvFail&&yT>1.1)mvL.push({id:tg,k:ev.mvFail,t0:arr+yT-.75,t1:arr+yT-.45});
+      if(res==='complete'&&!ev.broken&&ev.mvFail&&yT>1.1)mvL.push({id:tg,k:ev.mvFail,t0:arr+yT-.75,t1:arr+yT-.45,fail:1});
       if(res==='incomplete'){const how=ev.how||'breakup';M.how=how;let lp=cp,bA=arr,after;
         const bounce=(p0,dx,dy,T)=>t=>{const b=Math.min(1,t/T);return{fx:p0[0]+dx*b,ay:p0[1]+dy*b,h:Math.abs(Math.sin(b*Math.PI*2.2))*.7*(1-b)}};
         if(how==='overthrow'){lp=[fxc(cp[0]+dir*.6),cp[1]+3+dep*.06];bA=arr+.12;after=bounce(lp,dir*.6,2.2,.7);const f0=tr[tg];tr[tg]=t=>{if(t<arr)return f0(t);const u=Math.min(1,(t-arr)/.3);return[cp[0]+(lp[0]-cp[0])*u*.7,cp[1]+(lp[1]-cp[1])*u*.6]};M.falls[tg]=arr+.08;
@@ -2007,7 +2032,7 @@ function buildAnim(ev){
     dur=Tend+TAIL;if(thr!=null){M.thr=thr;M.arr=arr}else{delete M.thr;delete M.arr}
     if(car)M.carrier=car;if(res==='int'&&K.by){M.cd=K.by;M.carrier=K.by;M.tackle=false}
     M.falls={};for(const id in down)if(id!==car)M.falls[id]=down[id];
-    mvL.length=0;rxL.length=0;(K.mv||[]).forEach(([id,k,t,by,ok])=>{mvL.push({id,k,t0:Math.max(0,t-.22),t1:t+(ok?.38:.2)});rxL.push({id:by,t})});
+    mvL.length=0;rxL.length=0;(K.mv||[]).forEach(([id,k,t,by,ok])=>{{const cp=tr[id]&&tr[id](t),dp=tr[by]&&tr[by](t);mvL.push({id,k,t0:Math.max(0,t-.22),t1:t+(ok?.38:.2),fail:!ok,sd:cp&&dp&&Math.abs(cp[0]-dp[0])>.05?Math.sign(dp[0]-cp[0]):0})};rxL.push({id:by,t})});
     if(ev.how!=='batted')delete M.bat;
     if(ev.fumble&&car&&!K.lb){M.loose=Tend;M.lh=car}
     // live ball (Chat 3): the sim's own bounces (x, y and height every tick) from the moment it came loose until someone has it
@@ -2042,10 +2067,12 @@ function buildAnim(ev){
     const b0=ball;ball=t=>{if(t<la)return b0(t);const u=Math.min(1,(t-la)/.22),a=o0(la),p=tr.RB(t);return u<1?{fx:a[0]+(p[0]-a[0])*u,ay:a[1]+(p[1]-a[1])*u,h:1+Math.sin(u*Math.PI)*.5}:{fx:p[0],ay:p[1],h:1}};M.carrier='RB';M.lat=la;
     ov.push(t=>t>la-.05&&t<la+.9?{k:'tag',p:tr.RB(t),t:'…AND THE LATERAL!',c:'#3fe0e8'}:null)}
   if(tk==='fakepunt'||tk==='fakefg')ov.push(t=>t<1.2?{k:'tag',p:(ev.type==='run'?tr.RB:tr.QB)(t),t:tk==='fakepunt'?'FAKE PUNT!':'FAKE FIELD GOAL!',c:'#ff7a1a'}:null);
-  if(mvL.length){const cid=mvL[0].id,r0=tr[cid];if(r0)tr[cid]=t=>{const q=r0(t);let dx=0;mvL.forEach((m,i)=>{if(t>m.t0&&t<m.t1){const u=(t-m.t0)/(m.t1-m.t0);const sd=i%2?-side:side;dx+=m.k==='juke'?sd*(u<.3?.5*Math.sin(u/.3*Math.PI):-1.5*Math.sin((u-.3)/.7*Math.PI)):m.k==='spin'?sd*.5*Math.sin(u*Math.PI):m.k==='stiff'?-sd*.45*Math.sin(u*Math.PI):0}});return[fxc(q[0]+dx),q[1]]}}
+  // the ball carrier's moves are run, not added on top of his run (12/23): he slows into the plant, steps sideways and builds back up, within his own top speed
+  if(mvL.length){const cid=mvL[0].id,r0=tr[cid];if(r0)tr[cid]=movePath(r0,mvL,side,vOf(cid,off,D),dur-(M.sim?.8:.35),dur)}
   // speed governor (motion realism part 1): nobody outruns his top speed or a human acceleration. The QB, the ball carrier, the target,
   // the sacker and any defender who touches the ball keep their own (re-timed) paths; everyone else follows his planned path within those limits.
-  {const keep=new Set(['QB',M.carrier,M.tg,M.res==='int'?M.cd:null,M.bat&&M.bat.id,M.sk,M.keepRc].filter(Boolean)),DT=.05,NS=Math.ceil((dur||3)/DT)+3;
+  // Plays from the player sim skip it: those men already move by their own bodies in sim.js, and limiting them twice made turns wide and left them yards behind (12/23).
+  if(!M.sim){const keep=new Set(['QB',M.carrier,M.tg,M.res==='int'?M.cd:null,M.bat&&M.bat.id,M.sk,M.keepRc].filter(Boolean)),DT=.05,NS=Math.ceil((dur||3)/DT)+3;
     for(const id of [...OFF.filter(i=>!/^OL/.test(i)),...OFF.filter(i=>/^OL/.test(i)),...DEF]){const f=tr[id];if(!f||keep.has(id))continue;const v=vOf(id,off,D);let p=f(0),vx=0,vy=0;const a=[p];
       for(let k=1;k<NS;k++){const q=f(k*DT),dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy);let wx=0,wy=0;if(d>1e-4){const sp=Math.min(v,d/.12);wx=dx/d*sp;wy=dy/d*sp}
         let ax=(wx-vx)/DT,ay=(wy-vy)/DT;const am=Math.hypot(ax,ay),lim=wx*vx+wy*vy<0||Math.hypot(wx,wy)<Math.hypot(vx,vy)?MV.a*1.6:MV.a;if(am>lim){ax*=lim/am;ay*=lim/am}
@@ -2405,27 +2432,36 @@ const SCHEMES={none:['No scheme','Base defense. Your D shades their best receive
 const QBTAGS=q=>[q.acc>=80&&'Accurate',q.arm>=82&&'Big arm',q.mob>=74&&'Scrambler',q.iq>=80&&'Field general',q.mob<=58&&'Statue in the pocket'].filter(Boolean);
 function schemeOf(f){if(!f.scheme)f.scheme={k:'none',slot:'WR1'};return f.scheme}
 function schemeTxt(f,o){const sc=schemeOf(f);if(sc.k==='double'){const p=o&&o.roster[sc.slot];return'Double '+(p?p.name:sc.slot)}if(sc.k==='box'){const p=o&&o.roster.RB;return'Stack the box'+(p?' vs '+p.name:'')}return'No scheme'}
+// their target shares take 600 simmed snaps per look. They run in ~8 ms slices from the moment the pregame screen opens and are
+// kept for this opponent, so the Defense tab never waits (12/23: it used to run all 5 looks on the tap, 3,000 snaps at once)
+const SCT={key:'',done:{},on:null};
+function scoutQueue(key,o,avg,list,ready){if(SCT.key!==key){SCT.key=key;SCT.done={};SCT.on=null}SCT.list=list;SCT.ready=ready;if(SCT.on)return;const me=SCT.on={};let cur=null,ck='';
+  const go=()=>{if(SCT.on!==me)return;if(!$('#modal').classList.contains('on')||!$('#mbox').classList.contains('pg')){SCT.on=null;return}
+    const t0=performance.now();while(performance.now()-t0<8){if(!cur){const n=SCT.list().find(x=>!SCT.done[x[0]]);if(!n){SCT.on=null;return}ck=n[0];cur=E.scoutJob(o,avg,n[1])}
+      if(cur.step(4)){SCT.done[ck]=cur.result();cur=null;SCT.ready();break}}
+    setTimeout(go,4)};setTimeout(go,60)}
 function planModal(r,go){const f=frOf(r),po=r.phase==='po',ref=po?r.po.opp:r.sched[r.res.length];if(!ref)return;const o=oppOf(ref),d=o.def,lg=v=>v>=76?'gr':v<=64?'rd':'',pc=x=>Math.round(x*100)+'%';
-  let tab=SAVE.set.pgTab||'plan';const AVG={rush:71,cov:71,rund:71},cache={};
-  const scout=sc=>{const k=sc?sc.k+(sc.slot||''):'none';return cache[k]||(cache[k]=E.scoutOff(o,AVG,sc))};
+  let tab=SAVE.set.pgTab||'plan';const AVG={rush:71,cov:71,rund:71};
+  const skey=sc=>sc?sc.k+(sc.slot||'')+(sc.str||1):'none',scout=sc=>SCT.key===pkO&&SCT.done[skey(sc)]||null,pkO=[r.seed,r.phase,po?r.po.round:r.res.length].join(':');
   const sc0=()=>{const sc=schemeOf(f);return sc.k==='none'?null:{k:sc.k,slot:sc.slot,str:f.prac==='defense'?1.35:1}};
   const tile=(v,lab,cls)=>`<div class="pgS"><b class="${cls||''}">${v}</b><i>${lab}</i></div>`;
   const plan=()=>{const an=GE.fofx(GE.foOf(f)).scout?(()=>{const u=[['pass rush',d.rush],['coverage',d.cov],['run D',d.rund]].sort((a,b)=>a[1]-b[1])[0];return`<p class="pgN cy">Analytics: their weakest unit is ${u[0]} (${u[1]}).</p>`})():'';
     return`<div class="k">THEIR DEFENSE</div><div class="pgTiles">${tile(d.rush,'PASS RUSH',lg(d.rush))}${tile(d.cov,'COVERAGE',lg(d.cov))}${tile(d.rund,'RUN D',lg(d.rund))}</div><p class="pgN">League average is 70.</p>${an}
     <div class="k">GAME PLAN</div><div class="pgL">${Object.keys(PLANS).filter(k=>k!=='auto').map(k=>{const hl=k!=='balanced'&&GH.has(r.heat,'locked'),lk=hl||(PLANS[k][2]&&f.fac.film<PLANS[k][2]);return lk?`<button class="pgR" disabled><b>🔒 ${PLANS[k][0]}</b><span>${hl?'Locked playbook heat':'Film Room LV '+PLANS[k][2]} · ${planTxt(k,f)}</span></button>`:`<button class="pgR ${(f.plan==='auto'?'balanced':f.plan)===k?'on':''}" data-p="${k}"><b>${PLANS[k][0]}</b><span>${planTxt(k,f)}</span></button>`}).join('')}</div>
     <div class="k">PRACTICE FOCUS</div><div class="pgL">${Object.keys(PRACS).map(k=>`<button class="pgR ${f.prac===k?'on':''}" data-q="${k}"><b>${PRACS[k][0]}</b><span>${k==='defense'&&schemeOf(f).k!=='none'?'Your scheme hits 35% harder':PRACS[k][1]}${GE.fx(f.fac).prac&&k!=='rest'&&k!=='defense'?' (+1 facility)':''}</span></button>`).join('')}</div>`};
-  const def=()=>{const S=scout(null),R0=o.roster,q=R0.QB,sc=schemeOf(f),cur=sc0(),C=cur?scout(cur):null;
-    const slots=['WR1','WR2','TE','FLEX','RB'].filter(k=>R0[k]).sort((a,b)=>S.share[b]-S.share[a]);
-    const bar=k=>{const p=R0[k],v=S.share[k],c=C?C.share[k]:null,dl=c!=null?Math.round((c-v)*100):0;return`<div class="pgB"><span class="pgBn"><b>${esc(p.name)}</b><i>${k==='FLEX'?p.pos:k.replace(/\d/,'')} · ${p.ovr}</i></span><span class="pgBb"><em style="width:${Math.round(v*100/Math.max(.01,S.share[slots[0]]))}%"></em></span><span class="pgBv">${pc(v)}${c!=null&&Math.abs(dl)>=1?`<i class="${dl<0?'gr':'rd'}">${dl>0?'+':''}${dl}</i>`:''}</span></div>`};
-    const rz=slots.filter(k=>k!=='RB').sort((a,b)=>S.rzShare[b]-S.rzShare[a])[0];
+  const strN=()=>f.prac==='defense'?1.35:1,looks=()=>[null,sc0(),...['WR1','WR2','TE','FLEX'].filter(k=>o.roster[k]).map(k=>({k:'double',slot:k,str:strN()}))].map(s=>[skey(s),s]);
+  const def=()=>{const S=scout(null),R0=o.roster,q=R0.QB,sc=schemeOf(f),cur=sc0(),C=S&&cur?scout(cur):null,by=(a,b)=>S?S.share[b]-S.share[a]:0;
+    const slots=['WR1','WR2','TE','FLEX','RB'].filter(k=>R0[k]).sort(by);
+    const bar=k=>{const p=R0[k];if(!S)return`<div class="pgB"><span class="pgBn"><b>${esc(p.name)}</b><i>${k==='FLEX'?p.pos:k.replace(/\d/,'')} · ${p.ovr}</i></span><span class="pgBb"></span><span class="pgBv mu">…</span></div>`;const v=S.share[k],c=C?C.share[k]:null,dl=c!=null?Math.round((c-v)*100):0;return`<div class="pgB"><span class="pgBn"><b>${esc(p.name)}</b><i>${k==='FLEX'?p.pos:k.replace(/\d/,'')} · ${p.ovr}</i></span><span class="pgBb"><em style="width:${Math.round(v*100/Math.max(.01,S.share[slots[0]]))}%"></em></span><span class="pgBv">${pc(v)}${c!=null&&Math.abs(dl)>=1?`<i class="${dl<0?'gr':'rd'}">${dl>0?'+':''}${dl}</i>`:''}</span></div>`};
+    const rz=S?slots.filter(k=>k!=='RB').sort((a,b)=>S.rzShare[b]-S.rzShare[a])[0]:null;
     const opt=(k,slot,lab,sub)=>{const on=sc.k===k&&(k!=='double'||sc.slot===slot);return`<button class="pgR ${on?'on':''}" data-sc="${k}" data-sl="${slot||''}"><b>${lab}</b><span>${sub}</span></button>`};
-    const dbls=['WR1','WR2','TE','FLEX'].filter(k=>R0[k]).sort((a,b)=>S.share[b]-S.share[a]);
-    return`<div class="k">THEIR OFFENSE</div><div class="pgTiles">${tile(o.offRating,'OFFENSE',lg(o.offRating))}${tile(pc(S.passRate),'PASS PLAYS')}${tile(pc(S.big),'20+ YD PLAYS')}</div>
+    const dbls=['WR1','WR2','TE','FLEX'].filter(k=>R0[k]).sort(by);
+    return`<div class="k">THEIR OFFENSE</div><div class="pgTiles">${tile(o.offRating,'OFFENSE',lg(o.offRating))}${tile(S?pc(S.passRate):'…','PASS PLAYS')}${tile(S?pc(S.big):'…','20+ YD PLAYS')}</div>
     <div class="pgQ"><b>${esc(q.name)}</b><i>QB · ${q.ovr}</i><span>${QBTAGS(q).join(' · ')||'Game manager'} · ACC ${q.acc} · ARM ${q.arm} · MOB ${q.mob} · IQ ${q.iq}</span></div>
     <div class="k">WHO GETS THE BALL <span class="pgKs">share of targets${C?' · change with your scheme':''}</span></div><div class="pgBars">${slots.map(bar).join('')}</div>
-    <p class="pgN">Runs ${pc(1-S.passRate)} of snaps with ${esc(R0.RB.name)} (${R0.RB.ovr}). Red zone: passes ${pc(S.rzPass)}, looks for ${esc(R0[rz].name)} first. Projected the way the game plays them, vs an average D.</p>
+    <p class="pgN">${!S?'Scouting their offense…':`Runs ${pc(1-S.passRate)} of snaps with ${esc(R0.RB.name)} (${R0.RB.ovr}). Red zone: passes ${pc(S.rzPass)}, looks for ${esc(R0[rz].name)} first. Projected the way the game plays them, vs an average D.`}</p>
     <div class="k">YOUR SCHEME <span class="pgKs">one a game</span></div><p class="pgN">${SCHEMES.double[1]}</p><div class="pgL">${opt('none',null,SCHEMES.none[0],SCHEMES.none[1])}
-    ${dbls.map(k=>{const D2=scout({k:'double',slot:k,str:f.prac==='defense'?1.35:1});return opt('double',k,'Double '+esc(R0[k].name),`${k==='FLEX'?R0[k].pos:k.replace(/\d/,'')} · ${R0[k].ovr} · ${pc(S.share[k])} of targets → ~${pc(D2.share[k])} doubled`)}).join('')}
+    ${dbls.map(k=>{const D2=scout({k:'double',slot:k,str:strN()});return opt('double',k,'Double '+esc(R0[k].name),`${k==='FLEX'?R0[k].pos:k.replace(/\d/,'')} · ${R0[k].ovr} · ${S?pc(S.share[k]):'…'} of targets${D2&&S?` → ~${pc(D2.share[k])} doubled`:''}`)}).join('')}
     ${opt('box',null,'Stack the box vs '+esc(R0.RB.name),SCHEMES.box[1])}</div>
     <p class="pgN">${f.prac==='defense'?'Defense prep is on: your scheme hits 35% harder.':'Pick Defense prep on the Plan tab and your scheme hits 35% harder.'}</p>`};
   const draw=()=>{SAVE.set.pgTab=tab;const T=[['plan','PLAN'],['def','DEFENSE'],['sheet','CALL SHEET']];
@@ -2438,7 +2474,8 @@ function planModal(r,go){const f=frOf(r),po=r.phase==='po',ref=po?r.po.opp:r.sch
     $$('#mbox [data-p]').forEach(x=>x.onclick=()=>{Snd.tap();f.plan=x.dataset.p;save();draw()});$$('#mbox [data-q]').forEach(x=>x.onclick=()=>{Snd.tap();f.prac=x.dataset.q;save();draw()});
     $$('#mbox [data-sc]').forEach(x=>x.onclick=()=>{Snd.tap();const sc=schemeOf(f);sc.k=x.dataset.sc;if(x.dataset.sl)sc.slot=x.dataset.sl;save();const y=$('#mbox').scrollTop;draw();$('#mbox').scrollTop=y});
     $$('#mbox [data-cs]').forEach(x=>x.onclick=()=>{Snd.tap();const sh=sheetOf(f),[k,i]=x.dataset.cs.split(':');if(i!=null)sh[k][+i]=x.dataset.v;else sh[k]=x.dataset.v;save();const y=$('#mbox').scrollTop;draw();$('#mbox').scrollTop=y});
-    $('#cmX').onclick=()=>{closeModal();go?go():hub()}};draw()}
+    $('#cmX').onclick=()=>{closeModal();go?go():hub()};
+    scoutQueue(pkO,o,AVG,looks,()=>{if(tab==='def'){const y=$('#mbox').scrollTop;draw();$('#mbox').scrollTop=y}})};draw()}
 
 // ---------- season sections + marquee games ----------
 const SECN=['OPENING STRETCH','MIDSEASON','DEADLINE','STRETCH RUN'];
