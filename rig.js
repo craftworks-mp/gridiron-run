@@ -126,10 +126,10 @@ const ARMS = {
 };
 // strides: amp 0 = standing, 1 = full sprint; back = backpedal (cycle runs backward, shorter knee lift)
 function runPoseA(ph, o) {
-  const a = Math.max(0, Math.min(1, o.amp == null ? 1 : o.amp)), b = o.back ? .55 : 1;
+  const a = Math.max(0, Math.min(1, o.amp == null ? 1 : o.amp)), bk = +o.back || 0, b = 1 - .45 * bk; // back: 0-1, eased, so the legs never snap when he turns out of a backpedal
   const leg = f => ({ hf: .28 + a * b * (.04 + .62 * Math.sin(f)), kf: .5 * (1 - a) + a * (.35 + 1.25 * b * Math.max(0, Math.cos(f - .35))), ha: .1 * (1 - a), fp: a * .25 * Math.max(0, -Math.sin(f)) });
   const arm = f => ({ sf: .45 * (1 - a) + a * (.25 + .95 * b * Math.sin(f)), sa: .2 + .02 * a, ef: .95 * (1 - a) + a * (1.2 + .3 * Math.cos(f)) });
-  const p = { lean: .2 + a * (o.back ? -.12 : .1), L: leg(ph), R: leg(ph + Math.PI), aL: arm(ph + Math.PI), aR: arm(ph), air: a * b * 1.2 * Math.abs(Math.sin(ph)), hy: 0 };
+  const p = { lean: .2 + a * (.1 - .22 * bk), L: leg(ph), R: leg(ph + Math.PI), aL: arm(ph + Math.PI), aR: arm(ph), air: a * b * 1.2 * Math.abs(Math.sin(ph)), hy: 0 };
   if (o.carry) { p.aR = { sf: .3, sa: .1, ef: 1.9, to: 'In' }; p.ball = 'tuck'; }
   return p;
 }
@@ -173,12 +173,16 @@ function poseOf(g, ph) {
 // m: this player's saved motion state; g: the goal for this frame (see wireRig in index.html)
 function motion(m, g) {
   const dt = Math.max(0, Math.min(.1, g.dt || 0)), k = tau => 1 - Math.exp(-dt / tau);
-  if (g.reset || m.yaw == null) { m.yaw = g.pref || 0; m.fa = 0; m.up = 0; m.dn = 0; m.fw = 0; m.fl = 0; m.prev = null; m.key = null; m.lean = 0; m.roll = 0; m.out = null; }
+  if (g.reset || m.yaw == null) { m.yaw = g.pref || 0; m.fa = 0; m.up = 0; m.dn = 0; m.fw = 0; m.fl = 0; m.prev = null; m.key = null; m.lean = 0; m.roll = 0; m.out = null; m.yw = 0; m.bk = g.back ? 1 : 0; m.am = g.amp || 0; }
   // gait phase locked to ground speed. Motion realism part 2 fix (12/10, 'they're all marching'): most players move 1-4 yd/s mid-play,
   // where the old 1.6-3.1 yd cycle gave a slow, stiff march. Real jog/run cadence: cycle ~0.5 + 0.5 x speed (1.5 yd at 2 yd/s, 4.5 yd at 8),
   // so feet turn over like a jog at jog speed and like a sprint at full speed.
+  // effort (stand -> walk -> jog -> sprint) and the backpedal ease in and out (12/24): no pose flips at slow speed
+  m.bk = (m.bk || 0) + ((g.back ? 1 : 0) - (m.bk || 0)) * k(.1); if (m.bk < .01) m.bk = 0;
+  if (g.live && g.amp != null) { m.am = (m.am || 0) + (g.amp - (m.am || 0)) * k(.09); g = Object.assign({}, g, { amp: m.am }); }
+  g = Object.assign({}, g, { back: m.bk });
   const v = g.v || 0, stride = Math.max(1.1, .5 + .5 * Math.min(8, v));
-  m.ph = g.ph != null ? g.ph : (m.ph || 0) + dt * 2 * Math.PI * v / stride * (g.back ? -1 : 1);
+  m.ph = g.ph != null ? g.ph : (m.ph || 0) + dt * 2 * Math.PI * v / stride * (1 - 2 * m.bk);
   // falls: gravity tips the body, it lands flat, bounces a little and settles; getting up eases back
   const lim = 1.42;
   // a player who went down without the ball gets back up after ~1.3 s on the ground
@@ -199,10 +203,11 @@ function motion(m, g) {
   m.lean += ((g.lean || 0) - m.lean) * k(.09); m.roll += ((g.roll || 0) - m.roll) * k(.1);
   let ty = m.yaw;
   if (g.faceYaw != null) ty = g.faceYaw;
-  else if (g.live && v > 1.2 && g.vx != null) { ty = Math.atan2(g.vx, -g.vy); if (g.back) ty = wrapA(ty + Math.PI); }
+  else if (g.live && v > 1.2 && g.vx != null) { ty = Math.atan2(g.vx, -g.vy); if (g.bkT) ty = wrapA(ty + Math.PI); }
   else if (!g.live) ty = g.pref || 0;
-  const d = wrapA(ty - m.yaw), cap = 11 * dt;
-  m.yaw = wrapA(m.yaw + Math.max(-cap, Math.min(cap, d * k(g.yawTau || .11))));
+  // the body turns with weight: it speeds into the turn and settles (critically damped), up to ~600 degrees a second
+  for (let n = Math.max(1, Math.ceil(dt / .017)), h = dt / n, w = 2 / (g.yawTau || .11), i = 0; i < n; i++) {
+    const d = wrapA(ty - m.yaw); m.yw = (m.yw || 0) + (w * w * d - 2 * w * (m.yw || 0)) * h; m.yw = Math.max(-10.5, Math.min(10.5, m.yw)); m.yaw = wrapA(m.yaw + m.yw * h); }
   const out = Object.assign({}, p, { lean: (p.lean || 0) + m.lean, roll: (p.roll || 0) + m.roll, air: (p.air || 0) + (g.air || 0) });
   if (m.fa > 0) { out.fall = m.fa; out.fallS = m.fa * (m.fs || 0); }
   if (g.flip) out.fall = (out.fall || 0) + g.flip;
