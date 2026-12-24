@@ -728,7 +728,7 @@
         const halfN = g.q <= 2 ? 1 : 2, T = Math.min(3, trickTier(opts.schemer, opts.playbook) + (opts.trickPlus || 0)), cost = TCOST[T]; g.trk = g.trk || {}; let trickNext = null, trickAdj = 0, trickLast = false; const dr = { runs: 0, outs: 0 };
         if (mine && (!auto || SH) && !momUse && !g.armed && g.mom >= cost && (g.trk[halfN] || 0) < TCAP[T]) {
           let u = 'none';
-          if (!auto || SH) { const tm = trickMenu(off, def, opts.schemer, T); u = yield* coach('trick', tm.concat([{ id: 'none', label: 'Not now', sub: 'keep the meter for later' }]), 'none', { st: Object.assign({}, st), mom: g.mom, cost }); }
+          if (SH) u = ['trick'].map(() => { const id = SH.trick[g.q <= 2 ? 0 : 1]; return TRICKS[id] && (opts.schemer || 0) >= (TRICKS[id].sch || 0) ? id : 'none'; })[0]; else if (!auto) { const tm = trickMenu(off, def, opts.schemer, T); u = yield* coach('trick', tm.concat([{ id: 'none', label: 'Not now', sub: 'keep the meter for later' }]), 'none', { st: Object.assign({}, st), mom: g.mom, cost }); }
           if (TRICKS[u]) { g.armed = u; g.mom -= cost; g.trk[halfN] = (g.trk[halfN] || 0) + 1; g.impact.tricks = (g.impact.tricks || 0) + 1; if (!auto) yield { kind: 'trickArm', id: u, g: snap(g) }; }
         }
         const dCost = opts.dcCost || DCOST;
