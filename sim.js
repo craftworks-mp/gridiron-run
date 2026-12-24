@@ -10,7 +10,7 @@
   const DT = 0.05, C = 26.65, W = 53.3, ACC = 5.5, VTOP = 10.4, HIST = 10;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const sig = x => 1 / (1 + Math.exp(-x));
-  const hyp = Math.hypot;
+  const hyp = (x, y, z) => z === undefined ? Math.sqrt(x * x + y * y) : Math.sqrt(x * x + y * y + z * z); // Math.hypot is several times slower
   function gauss(R) { let u = 0; while (!u) u = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * R()); }
   const vCap = v => clamp(v, 5, VTOP);
   // route shapes: [dx (outside +), dy] waypoints after the release (same shapes the field draws)
@@ -40,7 +40,7 @@
   // Run sim (12/24): physical inputs for blocks, reads and pursuit; no yards, lanes or breakaways are rolled anywhere.
   // push: how fast a pair moves when the blocker is winning (yd/s), shed: progress a defender makes toward coming off his block
   // per second, slip: how often a man in space slips a block, read: seconds until each level is sure it's a run.
-  const RB_ = { push0: 0.45, pushK: 0.036, pushN: 0.5, shed0: 0.3, shedK: 0.013, tack: 0.012, el: 0.015, shedN: 0.7, wrong: 0.9, dbl: 0.7, slip: 0.75, flow: 0.75, arm: 1.0, armP: 0.75, readLB: 0.58, readS: 0.9, readC: 1.0, see: 0.75, fall: 0.5, tk: 0.3, fum: 0.42, fumN: 0.12, lbY: 2.3 };
+  const RB_ = { push0: 0.62, pushK: 0.036, pushN: 0.5, shed0: 0.2, shedK: 0.013, tack: 0.012, el: 0.015, shedN: 0.7, wrong: 0.9, dbl: 0.7, slip: 0.75, flow: 0.75, arm: 1.0, armP: 0.75, readLB: 0.58, readS: 0.9, readC: 1.0, see: 0.75, fall: 0.5, tk: 0.3, fum: 0.42, fumN: 0.12, lbY: 2.3 };
   // Receiver brain (12/24). look: seconds between his looks, err: how wrong his picture can be (yd of space), qsee: how long a QB who
   // read it differently keeps throwing to the old spot. The weights are what he cares about, never a rule for what he must do.
   const RX = { look: 0.46, err: 0.95, fid: 1.5, pre: 2.2, mv: 0.9, sit: 1.1, crowd: 0.5, side: 0.8, qsee: 0.45, qK: 0.55, hot: 0.55, turn: 0.62 };
@@ -769,7 +769,7 @@
     // every defender's own job until he's sure where the ball is going
     function runDef(ref, rb) { const sd = RUN.side; let see = ref;
       for (const d of DEF) { if (d.down > 0 || d.vs) continue; d.cap = null;
-        if (RUN.slot && RUN.slot !== 'RB') { const flip = RUN.h1 != null && TM.hand != null && t > TM.hand + d.rdT * 0.7 + (RUN.sell || 0); see = flip ? ref : O.RB; if (!flip) d.purs = 0; } else see = ref;
+        if (RUN.slot && RUN.slot !== 'RB') { const home = (d.x - C) * sd > 3; /* the men on the side he's coming to have him in front of them */ const flip = RUN.h1 != null && t > (TM.hand != null ? TM.hand : 99) + (home ? -0.05 : d.rdT * 0.3) + (RUN.sell || 0) || home && RUN.h1 != null && rb.x * sd > (C - sd * 4) * sd && t > RUN.h1 + d.rdT * 0.8 + (RUN.sell || 0); see = flip ? ref : O.RB; if (!flip) d.purs = 0; } else see = ref;
         if (d.purs) continue; const L0 = d.id[0];
         if (t < d.rdT) { if (L0 === 'D') { d.tx = d.x; d.ty = d.y - 0.8; } else if (L0 === 'L') { d.tx = d.x; d.ty = d.y - (RUN.draw ? -0.6 : 0.4); } else { d.tx = d.x; d.ty = d.y + (d.deepS ? 0.8 : 0); } continue; }
         // where he'll cross the line if he keeps going (before the exchange: where his path points)
@@ -791,7 +791,7 @@
       let best = -1e9, ba = Math.PI / 2; const cur = Math.atan2(c.vy, c.vx), N = 15;
       for (let i = 0; i < N; i++) { const a = -0.12 + i / (N - 1) * (Math.PI + 0.24), ux = Math.cos(a), uy = Math.sin(a); let s = 0, stop = 7;
         for (s = 0.9; s <= 7; s += 0.9) { const x = c.x + ux * s, y = c.y + uy * s, tt = runD(c, s / v0, v0 * 0.9) > 0 ? s / Math.min(c.top, v0 + s * 0.35) : s / v0; if (x < 0.8 || x > W - 0.8) { stop = s - 0.5; break; } let hit = 0;
-          for (const d of DEF) { if (d.down > 0) continue; if (d.vs) { if (hyp(d.x + d.vx * tt * 0.6 - x, d.y + d.vy * tt * 0.6 - y) < 0.95) hit = 1; }
+          for (const d of DEF) { if (d.down > 0 || Math.abs(d.x - x) > 8 || Math.abs(d.y - y) > 8) continue; if (d.vs) { if (hyp(d.x + d.vx * tt * 0.6 - x, d.y + d.vy * tt * 0.6 - y) < 0.95) hit = 1; }
             else { const reach = Math.min(d.top * 0.85, hyp(d.vx, d.vy) + 2.6 * tt) * Math.max(0, tt - 0.1); if (hyp(d.x - x, d.y - y) - reach < 0.9) hit = 1; } if (hit) break; }
           if (!hit) for (const id in O) { const o = O[id]; if (o === c || o === O.QB) continue; if (hyp(o.x + o.vx * tt * 0.7 - x, o.y + o.vy * tt * 0.7 - y) < 0.6 && s < 3.5) { hit = 1; break; } }
           if (hit) { stop = s - 0.45; break; } }

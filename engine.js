@@ -473,7 +473,7 @@
         if (!ev.fumble && R() < Math.max(0.01, 0.035 - edge / 3)) { ev.result = 'incomplete'; ev.fumble = true; ev.yards = -4; ev.trickFail = 'pitch dropped'; if (!ev.slot) { ev.slot = 'WR1'; ev.target = (off.WR1 || off.WR2).name; ev.route = 'go'; ev.depth = 20; ev.sep = 1; ev.pComp = 0.3; } /* 12/23: the sim had ended in a sack, so there was no target to draw and the live game froze */ }
       } else if (k === 'reverse') {
         // the receiver takes it back the other way in the run sim; what sells it is the defense having seen the outside run (edge: a longer first look)
-        const wr = off.WR1 || off.WR2; ev = resolvePlay(R, off, { rush: def.rush, cov: def.cov, rund: def.rund - 4 }, st, 'run_out', { rev: off.WR1 ? 'WR1' : 'WR2', revSell: 0.1 + edge, trk: T0 });
+        const wr = off.WR1 || off.WR2; ev = resolvePlay(R, off, { rush: def.rush, cov: def.cov, rund: def.rund - 4 }, st, 'run_out', { rev: off.WR1 ? 'WR1' : 'WR2', revSell: edge, trk: T0 });
         ev.carrier = wr.name; ev.rev = true; if ((ev.yards || 0) <= -2 && !ev.fumble) ev.trickFail = 'sniffed out';
       } else if (k === 'hook') {
         ev = resolvePlay(R, off, def, st, 'short', {});
@@ -537,7 +537,7 @@
         if (hasA(ol, 'grader')) rbU += 5 * fire(ol, 'grader'); if (shortSit && hasA(ol, 'goalline')) rbU += 9 * fire(ol, 'goalline');
         if (shortSit && hasA(rb, 'workhorse')) bk = lift(bk, { power: 12 * fire(rb, 'workhorse') }); if (tight && hasA(rb, 'clutch')) { const m = fire(rb, 'clutch'); bk = lift(bk, { power: 6 * m, burst: 5 * m }); }
         if (hasA(rb, 'homerun')) bk = lift(bk, { burst: 6 * aM(rb) });
-        const LU = lineUp(ol, ctx.front, ol.pb, dRush, rbU, dRun), sd = R() < 0.5 ? -1 : 1, slot = ctx.rev || 'RB'; // which side he calls it to
+        const LU = lineUp(ol, ctx.front, ol.pb, dRush, rbU, dRun), sd0 = R() < 0.5 ? -1 : 1, slot = ctx.rev || 'RB', sd = slot === 'WR1' ? 1 : slot === 'WR2' ? -1 : sd0; // which side he calls it to
         const fr = ctx.front && ctx.front.length ? ctx.front : null; LU.D.forEach(d => { const f = fr && fr.find(x => x.name === d.name); if (f) d.ht = f.ht; });
         ev.line = LU.m.map(x => [LU.O[x.o].spot, LU.O[x.o].name, LU.D[x.d].name, LU.D[x.d].pos, Math.round(x.rb - LU.D[x.d].run), x.c || 0]);
         const S = simOf().pass(R, Object.assign(simIn(LU, play, off, dCov, dRun, call, st, ctx, box, card, blitz, dt0, sx, fire), { off: Object.assign({}, off, { RB: bk }), routes: {}, prim: [], F: {}, rushN: blitz ? 5 : 4, run: { id: play.id, hole: play.hole, t: play.t, side: sd, slot, sell: ctx.revSell || 0 } }));
