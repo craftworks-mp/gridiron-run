@@ -590,12 +590,12 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 <canvas id="fx" aria-hidden="true"></canvas>
 
 
-<script src="sim.js?v=h40"></script>
-<script src="engine.js?v=h40"></script>
-<script src="meta.js?v=h40"></script>
-<script src="hooks.js?v=h40"></script>
-<script src="econ.js?v=h40"></script>
-<script src="rig.js?v=h40"></script>
+<script src="sim.js?v=h41"></script>
+<script src="engine.js?v=h41"></script>
+<script src="meta.js?v=h41"></script>
+<script src="hooks.js?v=h41"></script>
+<script src="econ.js?v=h41"></script>
+<script src="rig.js?v=h41"></script>
 <script>
 {
 'use strict';
@@ -693,7 +693,7 @@ const primeOf=(po,o)=>po||o.offRating>=90||o.ts.w>=13;
 
 
 // ---------- loading ----------
-const BUILD='h40';
+const BUILD='h41';
 function buildMismatch(){return [window.GR_BUILD_ENGINE,window.GridMeta&&window.GridMeta.BUILD,window.GridHooks&&window.GridHooks.BUILD,window.GridEcon&&window.GridEcon.BUILD,window.RIG&&window.RIG.BUILD].some(b=>b!==BUILD)}
 async function freshReload(){let n=0;try{n=+sessionStorage.getItem('grFix')||0}catch(e){}if(n>=2)return false;try{sessionStorage.setItem('grFix',n+1)}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.reload();return true}
@@ -2158,6 +2158,8 @@ const PACE=.8,SPD=()=>SAVE.speed*PACE*(V&&V.fast?3:1);
 const wait=s=>V&&(V.skip||V.auto)?Promise.resolve():new Promise(r=>setTimeout(r,s*1000/SPD()));
 // (12/24) between plays everyone gets up and heads back to the next spot at a real pace (they used to jump there in one frame).
 // walkTo runs under the banner or a prompt; the next play picks each man up wherever he has got to, still moving (freezeWalk).
+// (12/24) a play the field can't draw never stops the game: it shows as a short still, the result counts as normal, and the crash report keeps what broke
+function safeAnim(ev){try{return buildAnim(ev)}catch(x){LASTEV=ev;recErr(x);const F=form(ev.yl),L=ev.yl;return{dur:.6,meta:{type:'walk',pre:0,carrier:ev.td?'RB':null},pos:id=>F[id],ball:()=>({fx:C,ay:L,h:.4}),ov:[],metric:()=>null,hud:()=>null,final:()=>F}}}
 function freezeWalk(){const a=V.anim;V.wv=null;if(a&&a.meta.type==='walk'){const t=a.tw||0,p={},w={};[...OFF,...DEF].forEach(id=>{p[id]=a.pos(id,t);const q=a.pos(id,Math.max(0,t-.05));w[id]=[(p[id][0]-q[0])/.05,(p[id][1]-q[1])/.05]});V.pose=p;V.wv=w;V.anim=null}}
 function walkTo(to,hurry){if(V.skip||V.auto||V.replay){V.pose=to;return}freezeWalk();const from=V.pose||to,W0=V.wv||{},T={},AC=4.5;let dur=.2;
   [...OFF,...DEF].forEach((id,i)=>{const a=from[id]||to[id],b=to[id]||a,d=Math.hypot(b[0]-a[0],b[1]-a[1]),mo=V.mo&&(V.mo['o'+id]||V.mo['d'+id]),v=hurry?Math.min(7,3+d*.4):Math.min(/^(OL|DL)/.test(id)?4.6:6,1.7+d*.3),wt=.05+((i*37)%11)/11*.3+(mo&&mo.fa>.3?.7:0);
@@ -2204,7 +2206,7 @@ async function showEv(ev){
     if(ev.ctx&&ev.ctx.dcall){banner('🛡️ '+E.CARDS[ev.card].label.toUpperCase(),'DEFENSIVE CALL · IT HOLDS THIS DRIVE','#ffd23f');Snd.crowd(.5,1.2);await wait(.9)}
     if(ev.trick){banner(E.TRICKS[ev.trick].label.toUpperCase(),ev.trickWin?'TRICK PLAY · PERFECT SPOT':ev.trickLast?'TRICK PLAY · LAST CHANCE':'TRICK PLAY · FORCED','#3fe0e8');Snd.crowd(.5,1.2);await wait(.9)}
     if(V.auto&&!V.replay&&!V.drill){land();V.anim=null;V.pose=form(V.los);return}/* simming: nothing to draw */
-    freezeWalk();const a=buildAnim(ev);a.meta.clk=[c0,ev.cs!=null?ev.cs:c0,V.clock];V.metric=null;await animate(a);land();V.hud=a.hud(a.dur);V.metric=a.metric(a.dur);
+    freezeWalk();const a=safeAnim(ev);a.meta.clk=[c0,ev.cs!=null?ev.cs:c0,V.clock];V.metric=null;await animate(a);land();V.hud=a.hud(a.dur);V.metric=a.metric(a.dur);
     if(!ev.g&&V.drill){const T=E.DRILL_T;V.clock=Math.max(0,V.clock-(ev.result==='incomplete'?T.incomplete:ev.result==='sack'?T.sack:ev.type==='run'?T.run:T.play))}
     V.ticker=playText(ev)+(ev.oob?' · out of bounds':'');if(ev.hurry!=null)V.hzAuto=!!ev.hurry;
     if(ev.twoMin){Snd.whistle();banner('TWO-MINUTE WARNING','','#ff7a1a');await wait(V.cond?.6:1)}
@@ -2609,7 +2611,7 @@ async function playReel(items,slow,title){if(!V||V.replay)return;const keep={sco
   $('#fin').classList.remove('on');V.auto=false;V.skip=false;V.replay=true;V.slow=slow;V.reelSkip=false;V.banner=null;
   for(let k=0;k<items.length&&!V.reelSkip;k++){const ev=items[k].ev;V.mine=ev.mine;V.los=ev.yl;V.down=ev.down;V.togo=ev.togo;V.anim=null;cutCam(ev.yl-5);V.pose=form(ev.yl);V.hud=null;V.metric=null;V.cel=null;setG(ev.g);V.ticker=playText(ev);
     banner(title,items.length>1?`${k+1} OF ${items.length} · ${ev.mine?'YOU':V.opp.short.toUpperCase()}`:(ev.mine?'YOU':V.opp.short.toUpperCase()),'#ff7a1a');await pause(900);if(V.reelSkip)break;
-    const a=buildAnim(ev);await animate(a);V.hud=a.hud(a.dur);V.metric=a.metric(a.dur);
+    const a=safeAnim(ev);await animate(a);V.hud=a.hud(a.dur);V.metric=a.metric(a.dur);
     if(ev.td){celStart(a.meta.carrier,ev.mine);Snd.horn();Snd.crowd(ev.mine?1:.4,2)}else if(ev.big)Snd.crowd(.7,1.4);
     if(!V.reelSkip)await pause(1500)}
   if(!V)return;V.replay=false;V.slow=1;V.skip=false;V.reelSkip=false;V.banner=null;V.anim=null;V.score=keep.score;V.q=keep.q;V.clock=keep.clock;V.ticker=keep.ticker;$('#fin').classList.add('on')}
@@ -2680,8 +2682,10 @@ function drawIntro(now){const I=V.intro,e=(now-I.t0)/1000;if(e>=IDUR||V.auto){V.
   cx.globalAlpha=fade*.7;cx.font=BCF('700',12);cx.fillStyle='#8fa0c2';cx.fillText('TAP ▸▸ TO SKIP',W/2,H-30);
   cx.restore();cx.textAlign='left'}
 function replayTag(){cx.save();cx.font=BCF('italic 800',16);const t=V.slow<1?'● REPLAY · SLOW-MO':'● REPLAY',w=cx.measureText(t).width+20;cx.fillStyle='#c60c30';cx.beginPath();cx.roundRect(10,86,w,26,8);cx.fill();cx.fillStyle='#fff';cx.fillText(t,20,105);cx.restore()}
-function draw(now){
-  raf=requestAnimationFrame(draw);if(V&&V.auto&&!V.replay&&V.sd&&now-V.sd<200)return;if(V)V.sd=now;/* simming: 5 frames a second, just for the score */fit();if(!V)return;
+// one bad frame ends that play's animation (the game goes on) instead of repeating the error every frame
+function draw(now){raf=requestAnimationFrame(draw);try{drawFrame(now)}catch(x){recErr(x);cv.width=0;/* a fresh canvas state */if(V){V.cel=null;V.dis=null;V.mo={};const a=V.anim;if(a){V.anim=null;try{V.pose=a.final()}catch(y){V.pose=form(V.los)}a.done()}else V.pose=form(V.los)}}}
+function drawFrame(now){
+  if(V&&V.auto&&!V.replay&&V.sd&&now-V.sd<200)return;if(V)V.sd=now;/* simming: 5 frames a second, just for the score */fit();if(!V)return;
   const dt=Math.min(.05,(now-(V.lt||now))/1000);V.lt=now;
   // frame guard: if this phone runs slow frames in play, draw far players with less shading (step by step, never back up mid-game)
   if(V.anim&&dt>0){const fg=V.fg||(V.fg={n:0,sum:0});fg.n++;fg.sum+=dt;if(fg.n>=45){if(fg.sum/fg.n>.024&&RIG_LOD<2.5)RIG_LOD+=.35;fg.n=0;fg.sum=0}}
