@@ -1,0 +1,7 @@
+// Per route: completions, how incompletions happen, and how far the man is from the ball at arrival (12/23). node tools/route_trace.js [engineDir]
+const dir=(process.argv[2]||__dirname+'/..')+'/';
+const {Engine,rng}=require(dir+'engine.js');const D=require(dir+'data.json');const E=Engine(D);const R=rng(7);
+const f=pos=>{const c=E.P.filter(p=>p.pos===pos&&p.ovr>=62&&p.ovr<=78);return c[Math.floor(R()*c.length)]};const by={};
+for(let s=0;s<3;s++){const t0=E.allTS[300+s*90],my={QB:f('QB'),RB:f('RB'),WR1:f('WR'),WR2:f('WR'),TE:f('TE'),FLEX:f('WR'),OL:{name:'OL',pos:'OL',ovr:t0.ol,pb:t0.pb,rb:t0.rb}};
+for(const o of E.schedule(R,'pro'))for(const e of E.playAuto(R,my,o,{diff:'pro',trk:true}).events)if(e.kind==='play'&&e.type==='pass'&&e.tThrow&&e.trk){const r=by[e.route]=by[e.route]||{n:0,h:{},off:[],miss:[],rx:[]};r.n++;const h=e.result==='incomplete'?e.how:e.result;r.h[h]=(r.h[h]||0)+1;const K=e.trk,j=K.ids.indexOf(e.slot),i=Math.min(K.f.length-2,Math.round((K.arr||K.end)/K.dt));if(j>=0&&K.land){r.off.push(Math.hypot(K.f[i][j][0]/100-K.land[0],K.f[i][j][1]/100-K.land[1]));r.miss.push(e.miss||0)}}}
+const av=a=>a.reduce((x,y)=>x+y,0)/Math.max(1,a.length);for(const[k,r]of Object.entries(by).sort((a,b)=>b[1].n-a[1].n).slice(0,14))console.log(k.padEnd(9),'n',String(r.n).padStart(4),'man-to-ball at arrival',av(r.off).toFixed(2),'(QB error '+av(r.miss).toFixed(2)+')',Object.entries(r.h).sort((a,b)=>b[1]-a[1]).map(([h,n])=>h+' '+(100*n/r.n).toFixed(0)+'%').join(', '));
