@@ -49,14 +49,16 @@ AUDIT = r"""
 const RAF=window.requestAnimationFrame;window.requestAnimationFrame=()=>1;V.skip=false;V.auto=false;V.fast=false;V.intro=null;SAVE.speed=1;V.banner=null;V.cond=false;
 const RG=RIG.rig;let rigN=0,rigMs=0;RIG.rig=function(){rigN++;if(rigN%40)return;const q=performance.now();RG.apply(RIG,arguments);rigMs+=performance.now()-q};
 const RM0=RIG.motion;RIG.motion=function(m,g){m.gB=g.back?1:0;m.gA=g.amp;m.gM=g.mix?1:0;m.gF=g.faceYaw!=null?1:0;return RM0.call(RIG,m,g)};
-const O2={why:{},plays:0,ps:0,keySw:0,flick:0,yawFlip:0,yawCap:0,jump:0,jmpBy:{},kick:0,kickBy:{},tele:[],reset:0,cam:{},ms:0,fr:0,sw:{},lineSw:0,lineS:0,yf:{}};
+const step=()=>{};const O2={cuts:0,why:{},plays:0,ps:0,keySw:0,flick:0,yawFlip:0,yawCap:0,jump:0,jmpBy:{},kick:0,kickBy:{},tele:[],reset:0,cam:{},ms:0,fr:0,sw:{},lineSw:0,lineS:0,yf:{}};
 const g=id=>/^(CB|S)/.test(id)?'DB':/^LB/.test(id)?'LB':/^DL/.test(id)?'DL':/^OL/.test(id)?'OL':id==='RB'||id==='QB'?id:'WR/TE';
 let now=performance.now()+1e6;const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const res=E.playAuto(gridRng(4242),V.my,V.opp,{diff:'pro',trk:true});const L=res.events.filter(e=>e.kind==='play'&&e.type&&e.trk&&!e.trick).slice(0,PLAYS);
 let prev=null;V.pose=form(L[0].yl);V.anim=null;
-for(const e of L){V.mine=e.mine;V.los=e.yl;V.togo=e.togo||10;const before=Object.assign({},V.pose);let a;try{a=buildAnim(e)}catch(x){continue}O2.plays++;
- [...OFF,...DEF].forEach(id=>{const p=a.pos(id,0),q=before[id];if(q)O2.tele.push([g(id),Math.hypot(p[0]-q[0],p[1]-q[1])])});
- V.anim=Object.assign(a,{t0:now,done:()=>{}});const last={},hist={};let n=0;
+for(const e of L){const sw=prev&&prev.mine!==e.mine||prev&&(prev.td||prev.turnover);V.mine=e.mine;V.los=e.yl;V.togo=e.togo||10;
+ if(typeof walkTo==='function'){if(sw){cutCam(e.yl-5);V.pose=form(e.yl)}else if(prev){walkTo((typeof ready==="function"?ready:form)(e.yl));for(let q=0;q<54;q++){now+=1000/60;draw(now);step(V.anim,q)}}freezeWalk()}else if(prev)V.pose=form(e.yl);
+ prev=e;const before=Object.assign({},V.pose);let a;try{a=buildAnim(e)}catch(x){continue}O2.plays++;if(a.meta.cut)O2.cuts++;
+ if(!a.meta.cut)[...OFF,...DEF].forEach(id=>{const p=a.pos(id,0),q=before[id];if(q)O2.tele.push([g(id),Math.hypot(p[0]-q[0],p[1]-q[1])])});
+ if(a.meta.cut&&typeof cutCam==='function')cutCam(V.los-5);V.anim=Object.assign(a,{t0:now,done:()=>{}});const last={},hist={};let n=0;
  while(V.anim&&n<1500){n++;now+=1000/60;const t0=performance.now();draw(now);O2.ms+=performance.now()-t0;O2.fr++;const t=a.tw||0;if(!V.anim)break;
   for(const [k,m] of Object.entries(V.mo||{})){const id=k.slice(1);if(!m.out)continue;O2.ps+=1/60;const p=a.pos(id,t),L0=last[id],post=t>a.meta.pre+.05;
    if(/^(OL|DL)/.test(id)&&post)O2.lineS+=1/60;
@@ -69,7 +71,7 @@ for(const e of L){V.mine=e.mine;V.los=e.yl;V.togo=e.togo||10;const before=Object
    last[id]={t,yaw:m.yaw,out:JSON.parse(JSON.stringify(m.out)),key:m.key,p,gB:m.gB,gA:m.gA,gM:m.gM,gF:m.gF}}}
 }
 // camera: same play, steady 60 fps vs a phone that alternates 16 / 33 ms and a 120 Hz one. How unevenly the field scrolls per ms
-const pe=L.find(e=>e.type==='pass'&&e.yards>12)||L[0];for(const [nm,seq] of [['60 steady',[16.67]],['uneven 16/33',[16.67,33.3,16.67,16.67,50]],['120 steady',[8.33]],['30 steady',[33.3]]]){V.mine=pe.mine;V.los=pe.yl;V.pose=form(pe.yl);const a=buildAnim(pe);V.anim=Object.assign(a,{t0:now,done:()=>{}});V.cam=V.camT=pe.yl-5;let n=0,lc=V.cam,lv=null,j=0,c=0,lagMax=0,at1=null;while(V.anim&&n<3000){const d=seq[n%seq.length];n++;now+=d;draw(now);const v=(V.cam-lc)/d*1000;if(lv!=null){j+=Math.abs(v-lv);c++}lv=v;lc=V.cam;lagMax=Math.max(lagMax,Math.abs(V.camT-V.cam))}O2.cam[nm]=[+(j/c).toFixed(3),+lagMax.toFixed(1)]}
+const pe=res.events.filter(e=>e.kind==='play'&&e.trk&&!e.trick&&e.yl<60).sort((x,y)=>y.yards-x.yards)[0];for(const [nm,seq] of [['60 steady',[16.67]],['uneven 16/33',[16.67,33.3,16.67,16.67,50]],['120 steady',[8.33]],['30 steady',[33.3]]]){V.mine=pe.mine;V.los=pe.yl;V.pose=form(pe.yl);const a=buildAnim(pe);V.anim=Object.assign(a,{t0:now,done:()=>{}});V.cam=V.camT=pe.yl-5;V.cv=0;V.ct=now;V.skip=false;V.intro=null;let n=0,lc=V.cam,lv=null,j=0,c=0,lagMax=0,at1=null;while(V.anim&&n<3000){const d=seq[n%seq.length];n++;now+=d;draw(now);const v=(V.cam-lc)/d*1000;if(lv!=null){j+=Math.abs(v-lv);c++}lv=v;lc=V.cam;lagMax=Math.max(lagMax,Math.abs(V.camT-V.cam))}O2.cam[nm]=[+(j/c).toFixed(3),+lagMax.toFixed(1)]}
 window.requestAnimationFrame=RAF;RIG.rig=RG;RIG.motion=RM0;O2.rig=rigMs/Math.max(1,Math.floor(rigN/40));
 const T=O2.tele.map(x=>x[1]).sort((x,y)=>x-y);O2.tele={n:T.length,med:T[T.length>>1],p90:T[T.length*.9|0],over1:T.filter(x=>x>1).length/T.length};
 return O2
@@ -79,6 +81,7 @@ return O2
 with sync_playwright() as p:
     b = p.chromium.launch(args=['--no-sandbox'])
     pg = b.new_context(viewport={'width': 390, 'height': 844}).new_page()
+    pg.add_init_script('{Date.now=()=>1766500000000;let s=12345;Math.random=()=>{s=(s*1664525+1013904223)%4294967296;return s/4294967296}}')  # same roster every run
     pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e)))
     pg.goto(f'http://127.0.0.1:{port}/index.html', wait_until='domcontentloaded')
     pg.wait_for_selector('#home.on', timeout=60000); time.sleep(.3)
@@ -99,7 +102,7 @@ with sync_playwright() as p:
     ev(pg, "V.skip=true")
     R = ev(pg, AUDIT.replace('PLAYS', str(A.plays)))
     ps = R['ps']
-    print('plays', R['plays'], 'player-seconds', round(ps), 'draw ms/frame', round(R['ms'] / R['fr'], 2))
+    print('plays', R['plays'], 'cuts between plays', R['cuts'], 'player-seconds', round(ps), 'draw ms/frame', round(R['ms'] / R['fr'], 2))
     print('per player per minute: pose switches %.1f, back-and-forth flickers %.1f, body twist reversals %.1f, limb snaps %.1f, sudden speed kicks %.1f' % tuple(60 * R[k] / ps for k in ('keySw', 'flick', 'yawFlip', 'jump', 'kick')))
     print('ms to draw one player here', round(R['rig'], 3)); print('line pose switches per min', round(60 * R['lineSw'] / max(1, R['lineS']), 1), 'yaw at cap share', round(100 * R['yawCap'] / (ps * 60), 2), '%')
     top = lambda d: sorted(d.items(), key=lambda x: -x[1])[:10]
