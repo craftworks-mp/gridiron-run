@@ -1,0 +1,7 @@
+// Tiring backs (12/24): yards a carry by how many touches he already has, and what a heavy day costs. node tools/legs_trace.js [games]
+const {Engine,rng}=require('../engine.js');const E=Engine(require('../data.json'));const N=+process.argv[2]||60,R=rng(11);
+const pick=(pos,n,s)=>E.P.find(p=>p.pos===pos&&p.name===n&&(!s||p.season===s));const f=p=>E.P.find(x=>x.pos===p&&x.ovr>=72&&x.ovr<=76);
+for(const [n,s] of [['Derrick Henry',2020],['Christian McCaffrey',2019],['Tarik Cohen',2018]]){const rb=pick('RB',n,s);if(!rb){console.log(n,'missing');continue}const B={},car=[];const sch=E.schedule(R,'pro');
+ for(let g=0;g<N;g++){const r=E.playAuto(R,{QB:f('QB'),RB:rb,WR1:f('WR'),WR2:f('WR'),TE:f('TE'),FLEX:f('WR'),OL:{name:'x O-Line',pos:'OL',ovr:74,pb:72,rb:76}},sch[g%sch.length],{diff:'pro',myPass:.45});let c=0,y=0;
+  for(const e of r.events){if(e.kind!=='play'||!e.mine||e.type!=='run'||e.carrier!==rb.name)continue;const b=Math.min(3,Math.floor(c/10));const q=B[b]=B[b]||[0,0,0];q[0]++;q[1]+=e.yards;q[2]+=e.legs||0;c++;y+=e.yards}car.push([c,y])}
+ car.sort((a,b)=>a[0]-b[0]);console.log(`${n} ${s} ${rb.wt} lb power ${rb.power}: `+['1-10','11-20','21-30','31+'].map((k,i)=>B[i]?`${k}: ${(B[i][1]/B[i][0]).toFixed(1)}y, legs -${(B[i][2]/B[i][0]).toFixed(1)} (n${B[i][0]})`:'').filter(Boolean).join(' | ')+` | carries median ${car[car.length>>1][0]} max ${car[car.length-1][0]}, best day ${Math.max(...car.map(x=>x[1]))} yds`)}

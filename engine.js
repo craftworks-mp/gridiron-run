@@ -32,6 +32,11 @@
     const PH = DATA.phys || [];
     const HAND = new Set(DATA.hand || []); // left-handed QB rows (tools/build_hand.py, Wikipedia's list); everyone else throws right-handed
     const P = DATA.players.map((p, i) => { const o = { name: p[0], pos: p[1], season: p[2], fk: p[3], ovr: cmp(p[4]) }; const ph = PH[i]; if (ph) { o.num = ph[0]; o.ht = ph[1]; o.wt = ph[2]; } if (HAND.has(i)) o.hand = 'L'; DATA.attrs[p[1]].forEach((k, i) => o[k] = cmp(p[5 + i])); return o; });
+    // QB instinct (12/24): [scrambles per 1000 dropbacks, designed runs per 1000] that season (tools/build_qbrun.py), found by name + season so
+    // saved rosters have it too
+    const QRUN = {}; (DATA.qbrun || []).forEach(([i, s, k]) => { const p = P[i]; if (p) QRUN[p.name + '|' + p.season] = [s, k]; }); const qrunOf = q => (q && QRUN[q.name + '|' + q.season]) || null;
+    const OPTS = { zone_read: 'zone', power_read: 'power', rpo_glance: 'rpo', rpo_stick: 'rpo', rpo_bubble: 'rpo', rpo_now: 'rpo', rpo_slant: 'rpo', rpo_seam: 'rpo' }; // the QB reads the unblocked edge man: give, keep (or throw on an RPO)
+    const BOOTS = { pa_flood: {}, boot_drag: {}, naked: { naked: 1 }, boot_screen: {}, keeper: {} }; // the QB rolls out with a run-or-throw choice
     const LEFTK = new Set(P.filter(p => p.hand === 'L').map(p => p.name + '|' + p.season)); // saved rosters predate the hand field
     const byTeamSeason = {}; P.forEach(p => (byTeamSeason[p.fk + p.season] = byTeamSeason[p.fk + p.season] || []).push(p));
     const allTS = []; Object.keys(DATA.teams).forEach(fk => Object.keys(DATA.teams[fk].seasons).forEach(s => allTS.push(teamSeason(fk, s))));
@@ -511,7 +516,7 @@
     function simIn(LU, play, off, dCov, dRun, call, st, ctx, box, card, blitz, dt0, sx, fire) {
       const ol = off.OL, cf = k => card && card[k] || 0, dbl = ctx.scheme && ctx.scheme.k === 'double' ? ctx.scheme.slot : null, tight = st.q >= 4 && Math.abs(st.lead || 0) <= 8;
       const shellC = card ? ({ blitz: 'blitz', box: 'box', dl_box: 'box', cover2: 'c2', dl_two: 'c2', spy: 'spy' }[ctx.card] || 'base') : blitz ? 'blitz' : 'base';
-      return { off, hand: off.QB && (off.QB.hand === 'L' || LEFTK.has(off.QB.name + '|' + off.QB.season)) ? 'L' : 'R', form: play.f, routes: play.r, prim: play.p, ol: LU.O, lu: LU, dCov, dRun, db: ctx.db || null, shell: shellC, box, rushN: blitz ? (st.togo >= 7 ? 6 : 5) : 4, spy: !!cf('spy'), hot: !!ctx.hot, tells: !!(ctx.tells && blitz),
+      return { off, hand: off.QB && (off.QB.hand === 'L' || LEFTK.has(off.QB.name + '|' + off.QB.season)) ? 'L' : 'R', form: play.f, qi: qrunOf(off.QB), boot: call === 'pa' && BOOTS[play.id] || null, routes: play.r, prim: play.p, ol: LU.O, lu: LU, dCov, dRun, db: ctx.db || null, shell: shellC, box, rushN: blitz ? (st.togo >= 7 ? 6 : 5) : 4, spy: !!cf('spy'), hot: !!ctx.hot, tells: !!(ctx.tells && blitz),
         rt: RT, dt: { man: clamp(dt0.man + sx[1], 0.05, 0.9), two: clamp(dt0.two + sx[2], 0.05, 0.9) }, chem: ctx.chem || null, conf: ctx.conf || null, shade: ctx.shade || null, cold: ctx.cold || null, sure: { RB: hasA(off.RB || {}, 'surehands') },
         mv: { set: p => mvSet(p), rate: (p, k) => mvRate(p, k), ab: (p, k) => { const a = MV_ABIL[k] ? MV_ABIL[k].find(x => hasA(p, x)) : null; return a ? aM(p) : 0; }, fire: (p, k) => { const a = MV_ABIL[k] ? MV_ABIL[k].find(x => hasA(p, x)) : null; if (a) fire(p, a); } },
         bump: blitz && !card ? 12 : 0, wall: hasA(ol, 'wall') ? 4 * aM(ol) : 0, intX: cf('intX') || 0, hawk: !!(ctx && ctx.hawk), rty: !!ctx.rty, dbl, tight, down: st.down, togo: st.togo, yl: st.yl, hr: st.down >= 4 || ((st.q === 2 || st.q >= 4) && st.clock != null && st.clock <= 120), call, trk: !!ctx.trk, edge: ctx.edge || 0 }; }
@@ -543,15 +548,20 @@
         const LU = lineUp(ol, ctx.front, ol.pb, dRush, rbU, dRun), sd0 = R() < 0.5 ? -1 : 1, slot = ctx.rev || 'RB', sd = slot === 'WR1' ? 1 : slot === 'WR2' ? -1 : sd0; // which side he calls it to
         const fr = ctx.front && ctx.front.length ? ctx.front : null; LU.D.forEach(d => { const f = fr && fr.find(x => x.name === d.name); if (f) d.ht = f.ht; });
         ev.line = LU.m.map(x => [LU.O[x.o].spot, LU.O[x.o].name, LU.D[x.d].name, LU.D[x.d].pos, Math.round(x.rb - LU.D[x.d].run), x.c || 0]);
-        const S = simOf().pass(R, Object.assign(simIn(LU, play, off, dCov, dRun, call, st, ctx, box, card, blitz, dt0, sx, fire), { off: Object.assign({}, off, { RB: bk }), routes: {}, prim: [], F: {}, rushN: blitz ? 5 : 4, run: { id: play.id, hole: play.hole, t: play.t, side: sd, slot, sell: ctx.revSell || 0 } }));
+        const S = simOf().pass(R, Object.assign(simIn(LU, play, off, dCov, dRun, call, st, ctx, box, card, blitz, dt0, sx, fire), { off: Object.assign({}, off, { RB: bk }), routes: {}, prim: [], F: {}, rushN: blitz ? 5 : 4, run: { id: play.id, hole: play.hole, t: play.t, side: sd, slot, sell: ctx.revSell || 0, opt: ctx.rev ? null : OPTS[play.id] || null } }));
+        return runDone(S, play, LU, rb, sd);
+      }
+      // what came out of a run (12/24: an RPO that's given or kept ends up here too)
+      function runDone(S, play, LU, rb, sd) { let ho = play.hole || 'B'; ev.type = 'run'; ev.result = 'run'; ev.opt = S.opt; if (S.kept) { ev.kept = 1; ev.carrier = qb.name; if (S.opt === 'power') ho = 'B'; else { sd = -sd; ho = 'D'; } } else ev.carrier = rb.name; if (S.misread) ev.misread = 1; if (S.rdBy) ev.rdBy = S.rdBy;
         ['yards', 'broken', 'moves', 'mvFail', 'trk', 'fumble', 'fumOwn', 'recBy', 'dtd', 'touchback', 'fumOob', 'loose', 'fumBy', 'retY', 'retYds', 'retBy', 'retHow', 'retSafety', 'retTk', 'retDown', 'kneel', 'scoop', 'holyRoller', 'fumAdv', 'lane', 'crossX', 'tLos', 'gangN', 'shedBy', 't'].forEach(k => { if (S[k] !== undefined) ev[k === 't' ? 'simT' : k] = S[k]; });
         delete ev.kneel; ev.fumble = !!S.fumble; ev.oobS = !!S.oob && !ev.fumble; ev.broken = ev.broken || 0; if (S.tackler) ev.tk = S.tackler;
-        const HXV = { A: 0.25, B: 3.15, C: 5.3, D: 8, E: 12.5 }, dx = ev.crossX, near = dx == null ? play.hole : Object.keys(HXV).sort((x, y) => Math.abs(HXV[x] - Math.abs(dx)) - Math.abs(HXV[y] - Math.abs(dx)))[0], ins = play.hole === 'A' || play.hole === 'B';
-        ev.hole = { d: play.hole, to: near, side: sd, def: LU.D[sd < 0 ? (ins ? 1 : 0) : (ins ? 2 : 3)].name };
-        if (dx != null && Math.abs(dx - sd * HXV[play.hole]) > 2.4) { ev.hole.side2 = dx < 0 ? -1 : 1; ev.hole.cut = (dx - sd * HXV[play.hole]) * sd < 0 ? 'cutback' : 'bounce'; ev.cut = true; }
-        ev.stuff = ev.yards <= 0 && !ev.fumble; ev.big = ev.yards >= 15; ev.gang = (ev.gangN || 0) >= 3 && ev.yards <= 3 && !ev.stuff; if (ev.big && hasA(rb, 'homerun')) fire(rb, 'homerun');
+        const HXV = { A: 0.25, B: 3.15, C: 5.3, D: 8, E: 12.5 }, dx = ev.crossX, near = dx == null ? ho : Object.keys(HXV).sort((x, y) => Math.abs(HXV[x] - Math.abs(dx)) - Math.abs(HXV[y] - Math.abs(dx)))[0], ins = ho === 'A' || ho === 'B';
+        ev.hole = { d: ho, to: near, side: sd, def: LU.D[sd < 0 ? (ins ? 1 : 0) : (ins ? 2 : 3)].name };
+        if (dx != null && Math.abs(dx - sd * HXV[ho]) > 2.4) { ev.hole.side2 = dx < 0 ? -1 : 1; ev.hole.cut = (dx - sd * HXV[ho]) * sd < 0 ? 'cutback' : 'bounce'; ev.cut = true; }
+        ev.stuff = ev.yards <= 0 && !ev.fumble; ev.big = ev.yards >= 15; ev.gang = (ev.gangN || 0) >= 3 && ev.yards <= 3 && !ev.stuff; if (ev.big && !ev.kept && hasA(rb, 'homerun')) fire(rb, 'homerun');
         if (ev.lane == null) ev.lane = 0;
-        { const lbs = ctx.db ? ctx.db.slice(4, 6) : null; if (lbs && (ev.moves || []).some(k => k === 'truck' || k === 'stiff') && rb.wt && rb.wt - lbs[0].wt > -12) ev.sizeTag = `${rb.wt} LB ${lastN(rb.name)} RUNS THROUGH A TACKLE`; }
+        { const lbs = ctx.db ? ctx.db.slice(4, 6) : null; if (lbs && (ev.moves || []).some(k => k === 'truck' || k === 'stiff') && !ev.kept && rb.wt && rb.wt - lbs[0].wt > -12) ev.sizeTag = `${rb.wt} LB ${lastN(rb.name)} RUNS THROUGH A TACKLE`; }
+        if (ev.opt) ev.why.push(ev.kept ? `${qb.name} read ${lastN(ev.rdBy || 'the edge')} and kept it` : `${qb.name} read ${lastN(ev.rdBy || 'the edge')} and gave it`);
         ev.why.push(ev.lane >= LANE.hi ? `${ol.name} opened ${ev.lane} yds of daylight` : ev.lane <= LANE.lo ? `Run D closed the hole (${ev.lane} yds of daylight)` : `${ev.lane} yds of daylight at the line`);
         ev.clock = 38;
         return ev;
@@ -568,9 +578,11 @@
       const fr = ctx.front && ctx.front.length ? ctx.front : null; LU.D.forEach(d => { const f = fr && fr.find(x => x.name === d.name); if (f) d.ht = f.ht; });
       const F = {}, AB = { QB: ['general', 'deepball', 'clutch', 'escape'], R: ['deepthreat', 'seam', 'clutch', 'possession', 'redzone', 'valve', 'highlight', 'yac'] };
       ['QB', 'WR1', 'WR2', 'TE', 'FLEX', 'RB'].forEach(s0 => { const p = off[s0]; if (!p) return; (s0 === 'QB' ? AB.QB : AB.R).forEach(a => { if (hasA(p, a)) F[s0 + ':' + a] = aM(p); }); });
-      const S = simOf().pass(R, Object.assign(simIn(LU, play, off, dCov, dRun, call, st, ctx, box, card, blitz, dt0, sx, fire), { F }));
+      const rpo = OPTS[play.id] === 'rpo', rsd = rpo ? (R() < 0.5 ? -1 : 1) : 0;
+      const S = simOf().pass(R, Object.assign(simIn(LU, play, off, dCov, dRun, call, st, ctx, box, card, blitz, dt0, sx, fire), rpo ? { F, rushN: blitz ? 5 : 4, run: { id: play.id, hole: 'B', t: 'izs', side: rsd, slot: 'RB', opt: 'rpo' } } : { F }));
+      if (rpo) { ev.rpo = 1; if (S.result === 'run') { ev.call = 'run_in'; delete ev.pocket; S.used.forEach(([s0, a]) => fire(off[s0], a)); return runDone(S, play, LU, off.RB, rsd); } }
       S.used.forEach(([s0, a]) => fire(off[s0], a)); if (hasA(ol, 'wall') && !S.pz) fire(ol, 'wall');
-      const keep = ['zp', 'zone', 'winN', 'zAim', 'leadE', 'result', 'how', 'yards', 'yac', 'depth', 'sep', 'contested', 'pressured', 'escape', 'improv', 'covScr', 'held', 'spotted', 'checkdown', 'looks', 'readOrder', 'reads', 'seps', 'tThrow', 'throwT', 'place', 'catchT', 'pComp', 'moves', 'broken', 'mvFail', 'trk', 'shellCov', 'sepThrow', 'whyT', 'aw', 'fumble', 'blind', 'shade', 'tip', 'hotRead', 'reachM', 'hitThrow', 'windup', 'al', 'pa', 'fumOwn', 'recBy', 'dtd', 'touchback', 'fumOob', 'tipBy', 'loose', 'miss', 'fumBy', 'batBy', 'pbu', 'felt', 'left', 'slid', 'hitF', 'hitPh', 'hitArm', 'hitTip', 'hitV', 'hitDa', 'lateral', 'intended', 'grounding', 'awOut', 'awTo', 'retY', 'retYds', 'retBy', 'retHow', 'retSafety', 'retTk', 'retDown', 'kneel', 'scoop', 'holyRoller', 'fumAdv', 'rt', 'adj', 'hotAdj', 'offPage'];
+      const keep = ['zp', 'zone', 'winN', 'zAim', 'leadE', 'result', 'how', 'yards', 'yac', 'depth', 'sep', 'contested', 'pressured', 'escape', 'improv', 'boot', 'roll', 'opt', 'pull', 'rdBy', 'misread', 'covScr', 'held', 'spotted', 'checkdown', 'looks', 'readOrder', 'reads', 'seps', 'tThrow', 'throwT', 'place', 'catchT', 'pComp', 'moves', 'broken', 'mvFail', 'trk', 'shellCov', 'sepThrow', 'whyT', 'aw', 'fumble', 'blind', 'shade', 'tip', 'hotRead', 'reachM', 'hitThrow', 'windup', 'al', 'pa', 'fumOwn', 'recBy', 'dtd', 'touchback', 'fumOob', 'tipBy', 'loose', 'miss', 'fumBy', 'batBy', 'pbu', 'felt', 'left', 'slid', 'hitF', 'hitPh', 'hitArm', 'hitTip', 'hitV', 'hitDa', 'lateral', 'intended', 'grounding', 'awOut', 'awTo', 'retY', 'retYds', 'retBy', 'retHow', 'retSafety', 'retTk', 'retDown', 'kneel', 'scoop', 'holyRoller', 'fumAdv', 'rt', 'adj', 'hotAdj', 'offPage'];
       keep.forEach(k => { if (S[k] !== undefined) ev[k] = S[k]; });
       ev.oobS = !!S.oob && !ev.fumble; ev.pocket = S.pocket; ev.need = S.tThrow || S.pocket; if (S.pz) { const d = LU.D[+S.pz.id.slice(2)] || {}; ev.pz = Object.assign(pz0(S.pz, d), { t: S.pz.t }); } else ev.pz = { by: '', pos: 'DL', side: 0, move: 'speed', t: S.pocket, clean: 1 };
       function pz0(z, d) { const sp = z.spot || 'OL2', oi = +sp.slice(2) || 2; return { by: d.name || z.by, pos: d.pos || (z.id[0] === 'D' ? 'DL' : 'LB'), num: d.num, vs: (LU.O[oi] || {}).name || z.vs, spot: (LU.O[oi] || {}).spot, side: oi === 0 ? -1 : oi === 4 ? 1 : 0, free: z.id[0] !== 'D' ? 1 : 0, move: oi === 0 || oi === 4 ? (R() < 0.55 ? 'speed' : 'rip') : (d.wt || 300) >= 310 && R() < 0.6 ? 'bull' : 'swim' }; }
@@ -579,7 +591,7 @@
         const cv = ctx.db && S.cov && DBi[S.cov] != null ? ctx.db[DBi[S.cov]] : null; if (cv) { ev.cov = { name: cv.name, pos: cv.pos, ht: cv.ht, wt: cv.wt }; ev.hE = tg.ht ? +(tg.ht - cv.ht).toFixed(1) : 0; }
         if (S.sizeTag === 'OVER' && cv && tg.ht) ev.sizeTag = `${fIn(tg.ht)} ${lastN(tg.name)} OVER ${fIn(cv.ht)} ${lastN(cv.name)}`; else if (S.sizeTag === 'GETS A HAND ON IT' && cv) ev.sizeTag = `${fIn(cv.ht)} ${lastN(cv.name)} GETS A HAND ON IT`; else if (S.sizeTag) ev.sizeTag = S.sizeTag; }
       if (ev.result === 'sack') { ev.fumble = !!S.fumble; ev.strip = ev.fumble; ev.clock = 35; ev.why.push(`Pocket held ${ev.pocket}s, ${ev.pz.by || 'a blitzer'} got home`); }
-      else if (ev.result === 'scramble') { ev.carrier = qb.name; ev.escape = ev.escape || false; ev.clock = 35; ev.why.push(ev.covScr ? `Everyone covered, ${qb.name} took off` : `${qb.name} escaped pressure`); }
+      else if (ev.result === 'scramble') { ev.carrier = qb.name; ev.escape = ev.escape || false; ev.clock = 35; ev.why.push(ev.boot ? `${qb.name} kept it on the bootleg` : ev.covScr ? `Everyone covered, ${qb.name} took off` : `${qb.name} escaped pressure`); }
       else if (ev.result === 'grounding') { ev.clock = 7; ev.target = null; ev.why.push(`Intentional grounding on ${qb.name}: loss of down`); }
       else if (ev.result === 'int') { ev.yards = 0; ev.clock = 8; ev.why.push(`Only ${ev.sep} yd of separation on ${ev.target}`); }
       else if (ev.result === 'complete') { ev.big = ev.yac >= 15; ev.clock = 36; ev.fumble = !!S.fumble; if (ev.catchT === 'onehand') ev.why.push(`${ev.target} made a one-handed grab`); else ev.why.push(`${ev.sep} yd open at the catch`); }
@@ -624,6 +636,15 @@
     function clockPlay(off, st, k) { const qb = off.QB || {};
       return k === 'kneel' ? { call: 'kneel', kneel: true, type: 'run', result: 'run', carrier: qb.name, yards: st.yl > 2 ? -1 : 0, down: st.down, togo: st.togo, yl: st.yl, why: ['Victory formation: kneels to run the clock'], abil: [] }
         : { call: 'spike', spike: true, type: 'pass', result: 'incomplete', how: 'spike', target: null, yards: 0, down: st.down, togo: st.togo, yl: st.yl, why: ['Spikes it to stop the clock'], abil: [] }; }
+    // Tiring backs (12/24, Nick): every carry, catch and hit goes into a back's legs, on both teams. wind = short of breath after touches in a row (a
+    // minute or two brings it back), wear = the pounding (only time and halftime bring some back). How much he takes before it shows comes from his
+    // weight and power. It lowers his burst and power (and his hands a little) on that snap; the card never changes.
+    const LEG = { base: 14, wt: 0.12, pow: 0.16, wind: 3.2, windK: 1.1, wearK: 0.9, max: 18 };
+    const legCap = p => clamp(LEG.base + ((p.wt || 215) - 215) * LEG.wt + ((p.power || 64) - 66) * LEG.pow, 7, 24);
+    function legRest(l, el, half) { const dt = Math.max(0, el - l.t); l.t = el; l.w *= Math.exp(-dt / 110); l.h *= Math.exp(-dt / 3000); if (half && !l.half) { l.half = 1; l.w = 0; l.h *= 0.75; } }
+    const legDrop = (l, p) => clamp(Math.max(0, l.w - LEG.wind) * LEG.windK + Math.max(0, l.h - legCap(p)) * LEG.wearK, 0, LEG.max);
+    function legUse(l, ev, rb) { const ran = ev.type === 'run' && ev.carrier === rb.name && !ev.kneel, got = ev.type === 'pass' && ev.slot === 'RB' && ev.result === 'complete'; if (!ran && !got) { l.w += 0.08; return; }
+      const x = (ran ? 1 : 0.8) + (ev.gang ? 0.3 : 0) + (ev.broken || 0) * 0.25 + Math.max(0, Math.min(40, ev.yards || 0)) * 0.02; l.w += x; l.h += x; l.n = (l.n || 0) + 1; }
     function* game(R, myRoster, opp, opts) {
       opts = Object.assign({}, opts || {}); const auto = !!opts.auto; const diff = opts.diff || 'pro'; const myDef = Object.assign({ rush: DIFF[diff].d, cov: DIFF[diff].d, rund: DIFF[diff].d }, opts.myDef || {});
       const SF = opts.staff || {}, SL = k => SF[k] || 0; myDef.rush += [0, 3, 6, 9][SL('rush')]; /* Chat 3 audit: was +1/+2/+3 (+0.44 wins on the player sim) */ myDef.cov += [0, 1, 3, 4][SL('cov')]; myDef.rund += 3 * SL('rund'); // staff trees v2 (12/12 audit: Run D is +3/+6/+9): DC branches every snap
@@ -648,7 +669,7 @@
       const CH = opts.chem || {}; for (const s0 of ['WR1', 'WR2', 'TE', 'FLEX', 'RB']) { const b = CH[s0] || 0, p = myRoster[s0]; if (!p || b < 0.05) continue; const c = Object.assign({}, p), up = Math.round(b * CHEM_MAX); ['route', 'hands', 'yac'].forEach(x => { if (typeof c[x] === 'number') c[x] = clamp(c[x] + up, 30, 99); }); myRoster = Object.assign({}, myRoster, { [s0]: c }); }
       // per-game confidence (12/13): drops and fumbles rattle a man, big plays lift him; a rattled man drops down the reads and the
       // coach leans away from a rattled back. A strong bond steadies him. g.conf resets every game (chemistry carries over)
-      g.conf = {}; g.recY = { me: {}, them: {} }; const SR = opts.seasonRec || {};
+      g.conf = {}; g.legs = { me: { w: 0, h: 0, t: 0 }, them: { w: 0, h: 0, t: 0 } }; g.recY = { me: {}, them: {} }; const SR = opts.seasonRec || {};
       const confHit = (s0, d) => { if (!s0) return; const b = CH[s0] || 0; g.conf[s0] = clamp((g.conf[s0] || 0) + d * (d < 0 ? 1 - b * 0.4 : 1), -1, 1); };
       // the DC shades whoever is killing him: this game's yards, plus (vs you) what he's done all season
       const hotOf = side => { const gy = g.recY[side], tot = Object.values(gy).reduce((a, b) => a + b, 0); let best = null, bv = 0;
@@ -820,10 +841,13 @@
             else { pc = yield { kind: 'dcard', st: Object.assign({}, st), hint, hand: hand.slice(), fit: hand.map(id => +cardFit(id, hint).toFixed(1)), g: snap(g) }; if (pc === 'auto') pc = aiPick(); }
             if (pc && hand.includes(pc)) { hand.splice(hand.indexOf(pc), 1); ctx.card = pc; g.impact.cards++; }
           }
+          const leg = g.legs[mine ? 'me' : 'them'], rb0 = off.RB; legRest(leg, (Math.min(g.q, 5) - 1) * 900 + (900 - g.clock), g.q >= 3); const legD = rb0 ? legDrop(leg, rb0) : 0;
+          if (legD > 0.5 && offS.RB) { const p = offS.RB; offS = Object.assign({}, offS, { RB: Object.assign({}, p, { burst: clamp(p.burst - legD, 30, 105), power: clamp(p.power - legD, 30, 105), hands: typeof p.hands === 'number' ? clamp(p.hands - legD * 0.35, 30, 105) : p.hands }) }); }
           const ev = special ? clockPlay(off, st, call) : trickNext ? trickPlay(R, off, def, st, trickNext, opts.schemer, trickAdj, !!opts.trk) : resolvePlay(R, offS, defS, st, call, ctx); if (trickNext) { ev.trickWin = trickAdj > 0; ev.trickLast = trickLast; ev.trickCost = cost; } trickNext = null; trickAdj = 0; trickLast = false;
+          if (rb0 && !special) { if ((ev.type === 'run' && ev.carrier === rb0.name) || (ev.type === 'pass' && ev.slot === 'RB')) { ev.legs = Math.round(legD); const lv = legD >= 11 ? 2 : legD >= 5.5 ? 1 : 0; if (lv > (leg.lv || 0)) ev.tired = lv; leg.lv = Math.max(lv, legD < 2 ? 0 : leg.lv || 0); if (ev.legs >= 5) ev.why.push(`${rb0.name} is worn down (−${ev.legs} burst and power)`); } legUse(leg, ev, rb0); }
           if (ev.type === 'pass' && ev.slot && ev.result === 'complete') { const sd = mine ? 'me' : 'them'; g.recY[sd][ev.slot] = (g.recY[sd][ev.slot] || 0) + (ev.yards || 0); }
           if (mine && !special) { if (ev.type === 'pass' && ev.slot) { if (ev.how === 'drop') confHit(ev.slot, -0.35); else if (ev.how === 'breakup') confHit(ev.slot, -0.08); else if (ev.result === 'complete') confHit(ev.slot, (ev.yards || 0) >= 20 || ev.td ? 0.25 : 0.06); if (ev.fumble && ev.result === 'complete') confHit(ev.slot, -0.5); }
-            if (ev.type === 'run' && ev.fumble) confHit('RB', -0.5); else if (ev.type === 'run' && (ev.yards || 0) >= 15) confHit('RB', 0.2); }
+            if (ev.type === 'run' && !ev.kept && ev.fumble) confHit('RB', -0.5); else if (ev.type === 'run' && !ev.kept && (ev.yards || 0) >= 15) confHit('RB', 0.2); }
           if (mine) { dr.runs = ev.type === 'run' && !ev.trick ? dr.runs + 1 : 0; dr.outs = ev.call === 'run_out' && !ev.trick ? dr.outs + 1 : 0; } ev.kind = 'play'; ev.mine = mine; if (ctx.shade && ev.type === 'pass') ev.shadeOn = ctx.shade; ev.team = mine ? 'You' : opp.short; ev.ctx = ctx; ev.hurry = hurry;
           ev.fourMin = fourMin; ev.cs = g.clock;
           if (forced) ev.goForIt = true;
