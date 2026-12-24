@@ -14,12 +14,12 @@
   function gauss(R) { let u = 0; while (!u) u = R(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * R()); }
   const vCap = v => clamp(v, 5, VTOP);
   // route shapes: [dx (outside +), dy] waypoints after the release (same shapes the field draws)
-  const RS = { slant: [[0, 2.5], [-6, 6.5]], out: [[0, 6], [5, 6.5]], go: [[0.6, 26]], post: [[0, 10], [-7, 22]], corner: [[0, 10], [7, 20]], curl: [[0, 11], [-0.8, 9.5]], drag: [[0, 2], [-15, 4]], flat: [[7, 1.5]], dig: [[0, 12], [-9, 12.5]], seam: [[0, 22]], wheel: [[6, 1], [8, 18]], hitch: [[0, 5.5], [-0.3, 4.8]], stick: [[0, 6], [-1.6, 5.6]], sit: [[0, 8], [-0.7, 7.4]], whip: [[-2.6, 5], [2.2, 5.6]], angle: [[2.2, 1.2], [-4, 6]], cross: [[0, 6], [-22, 15]], comeback: [[0, 16], [2.6, 13.4]], fade: [[3.6, 25]], swing: [[5, -1], [8, 1.5]], screen: [[-1.6, -1.4], [-3.4, -1.2]], rbscreen: [[2, -1.6], [5.5, -1.2]], bubble: [[3.2, -1.2]] };
+  const RS = { slant: [[0, 2.5], [-6, 6.5]], out: [[0, 6], [5, 6.5]], go: [[0.6, 26]], post: [[0, 10], [-7, 22]], corner: [[0, 10], [7, 20]], curl: [[0, 11], [-0.8, 9.5]], drag: [[0, 2], [-15, 4]], flat: [[7, 1.5]], dig: [[0, 12], [-9, 12.5]], seam: [[0, 22]], wheel: [[6, 1], [8, 18]], hitch: [[0, 5.5], [-0.3, 4.8]], stick: [[0, 6], [-1.6, 5.6]], sit: [[0, 8], [-0.7, 7.4]], whip: [[-2.6, 5], [2.2, 5.6]], angle: [[2.2, 1.2], [-4, 6]], cross: [[0, 6], [-22, 15]], comeback: [[0, 16], [2.6, 13.4]], fade: [[3.6, 25]], swing: [[5, -1], [8, 1.5]], screen: [[-1.6, -1.4], [-3.4, -1.2]], rbscreen: [[2, -1.6], [5.5, -1.2]], bubble: [[3.2, -1.2]], glance: [[0, 5], [-4.5, 11.5]] };
   const DEEP = { go: 1, seam: 1, post: 1, corner: 1, wheel: 1, fade: 1 };
   // breaking routes keep running their last leg until the ball comes (Chat 7, Nick 12/14: a slant keeps crossing, an out keeps going
   // to the sideline); sit routes (curl, hitch, stick, sit, comeback) settle and face the QB. Before, every short man stopped at the
   // end of his leg, so 54% of targets had finished and stood ~0.7 s when the ball came out and defenders closed on a standing man.
-  const KEEPS = { slant: 1, out: 1, dig: 1, drag: 1, cross: 1, flat: 1, whip: 1, angle: 1, swing: 1 };
+  const KEEPS = { slant: 1, out: 1, dig: 1, drag: 1, cross: 1, flat: 1, whip: 1, angle: 1, swing: 1, glance: 1 };
   const FORM = { // offense spots [x, y] (mirrors form() in index.html)
     gun: { QB: [C, -3.7], RB: [C + 2.7, -3.9], WR1: [5, -0.1], WR2: [48.3, -0.1], TE: [C + 6.6, -0.3], FLEX: [13, -0.7] },
     single: { QB: [C, -0.6], RB: [C, -5.7], TE: [C + 6.4, -0.3] }, iform: { QB: [C, -0.6], FLEX: [C, -3.3], RB: [C, -6.1], TE: [C + 6.4, -0.3], WR1: [7, -0.1], WR2: [46.3, -0.1] },
@@ -44,6 +44,11 @@
   // Receiver brain (12/24). look: seconds between his looks, err: how wrong his picture can be (yd of space), qsee: how long a QB who
   // read it differently keeps throwing to the old spot. The weights are what he cares about, never a rule for what he must do.
   const RX = { look: 0.46, err: 0.95, fid: 1.5, pre: 2.2, mv: 0.9, sit: 1.1, crowd: 0.5, side: 0.8, qsee: 0.45, qK: 0.55, hot: 0.55, turn: 0.62 };
+  // QB instinct (12/24, Nick): ins = his own urge to run, from his real scramble rate that season (tools/build_qbrun.py), 0 = a typical NFL
+  // starter, Goff about -0.4, Lamar about 1.1. It moves how early he thinks about running (think), how many yards he has to see before he goes
+  // (need, in the pocket / onM, on the move) and how open a man must be to talk him out of it (thr). Never a chance to scramble: he still has to
+  // see the room, with a read error that grows as his IQ drops (err, yards).
+  const QBI = { feel: 0.72, think: 2.15, thinkI: 0.5, need: 4.7, needI: 1.5, press: 1.4, onM: -1.6, onMI: 1.6, set: 0.5, thr: 1.0, open: 0.8, err: 1.5, man: 0.75, look: 0.22, brk: 0.9, boot: 0.95, bite: 0.95, off: 1.2, offT: 0.3, wide: 0.18, rpoD: 0.75, give: 1.15, key: 0.42, bub: 3, keepI: 1.2, rdN: 1.6, rpoO: 2.15 };
   const HOLEX = { A: 0.25, B: 3.15, C: 5.3, D: 8, E: 12.5 };
   const PHYS = { look: 0, wind: 0.3, pedal: 1, rel: 0.3, stem: 0.8, cutT: 0.3, drop0: 1.1, drop3: 1.65, drop5: 2.35, drop7: 2.8, dropAl: { gun: 0, pistol: 0, uc: 0.05 }, paT: { gun: 0.2, pistol: 0.4, uc: 0.45 }, paB: { gun: 0.2, pistol: 0.65, uc: 0.65 }, reachK: 0.52, reachB: 4, dive: 0.55, relH: 1.17, dlReach: 1.31, catch0: 1.3, catchN: 0.55, dbHands: 0.7, esc0: -0.15, escN: 0.6, seeHim: 0.35, feel: 4.5, scrL: 4.3,
     tk0: 0.68, tkN: 0.6, mv0: -0.55, mvN: 0.9, fum0: 2.45, fumN: 0.5, strip0: 2.65, pickT: 0.5, hotRel: 0.3, percB: 0.2, percK: 0.04, er0: 1.3, zone0: 0.13 }; // er0: QB ball placement, anchored to FTN 2023-24 catchable rates by depth (84/80/65/43%)
@@ -89,8 +94,8 @@
     p.cutK = clamp(1 + gr * 0.005 - (wt - 200) * 0.0012, 0.75, 1.15); p.plT = clamp(0.1 + (wt - 200) * 0.0006 - gr * 0.0015, 0.05, 0.22); // his plant: speed kept through a cut, time the foot is down
     // a backpedaling DB turning to run has to open his hips first: heavier men take longer, better cover men are quicker (assumed 0.1-0.4 s)
     p.flipT = clamp(0.16 + (wt - 190) * 0.0012 - ((p.cov || 64) - 64) * 0.003, 0.1, 0.4); return p; }
-  function Man(id, x, y, top) { this.id = id; this.x = x; this.y = y; this.vx = 0; this.vy = 0; this.tx = x; this.ty = y; this.top = top; this.sp = 0; this.acc = ACC; this.hx = new Float32Array(HIST).fill(x); this.hy = new Float32Array(HIST).fill(y); this.hi = 0; this.down = 0;
-    this.pb = undefined; this.rb = undefined; this.name = undefined; this.p = undefined; this.tau = undefined; this.grip = undefined; this.brk = undefined; this.cutK = undefined; this.plT = undefined; this.flipT = undefined; this.hit = undefined; this.rbk = undefined; this.cap = undefined; this.pull = undefined; this.thru = undefined; this.vc = undefined; this.lock = undefined; this.lockD = undefined; this.drv = undefined; this.cool = undefined; this.combo = undefined; this.climb = undefined; this.pl = undefined; this.plC = undefined; this.plN = undefined; this.slot = undefined; this.route = undefined; this.cut = undefined; this.ht = undefined; this.deepB = undefined; this.stalk = undefined; this.look = undefined; this.hd = undefined; this.rush = undefined; this.tack = undefined; this.rs = undefined; this.wt = undefined; this.win = undefined; this.shed = undefined; this.vs = undefined; this.man = undefined; this.free = undefined; this.rdT = undefined; this.purs = undefined; this.aimE = undefined; this.cov = undefined; this.iq = undefined; this.hands = undefined; this.hawk = undefined; this.zone = undefined; this.react = undefined; this.deepS = undefined; this.last = undefined; this.lead = undefined; this.flat = undefined; this.felt = undefined; this.wps = undefined; this.wp = undefined; this.deep = undefined; this.run = undefined; this.eb = undefined; this.ld = undefined; this.o = undefined; this.bt = undefined; this.now = undefined; this.sm = undefined; this.sgB = undefined; this.y0L = undefined; this.bT = undefined; this.bel = undefined; this.belN = undefined; this.hotT = undefined; this.pn = undefined; this.pnT = undefined; this.doneT = undefined; this.blitz = undefined; this.missed = undefined; this.ped = undefined; this.eyeN = undefined; this.eyeT = undefined; this.eyeS = undefined; this.aj = undefined; this.ajx = undefined; this.ajy = undefined; this.fv = undefined; this.bk = undefined; this.flip = undefined; this.sit = undefined; this.qp = undefined; this.qpT = undefined; this.sitV = undefined; this.tried = undefined; this.hot1 = undefined; this.lev = undefined; this.ctd = undefined; this.ctT = undefined; this.eng = undefined; this.blk = undefined; this.blkd = undefined; this.seeT = undefined; this.gath = undefined; this.kept = undefined; }
+  function Man(id, x, y, top) { this.id = id; this.x = x; this.y = y; this.vx = 0; this.vy = 0; this.tx = x; this.ty = y; this.top = top; this.sp = 0; this.acc = ACC; this.hx0 = x; this.hx = new Float32Array(HIST).fill(x); this.hy = new Float32Array(HIST).fill(y); this.hi = 0; this.down = 0;
+    this.pb = undefined; this.rb = undefined; this.rdM = undefined; this.apex = undefined; this.biteR = undefined; this.key = undefined; this.seeT = undefined; this.rush0 = undefined; this.rushR = undefined; this.bootT = undefined; this.bootL = undefined; this.hwT = undefined; this.name = undefined; this.p = undefined; this.tau = undefined; this.grip = undefined; this.brk = undefined; this.cutK = undefined; this.plT = undefined; this.flipT = undefined; this.hit = undefined; this.rbk = undefined; this.cap = undefined; this.pull = undefined; this.thru = undefined; this.vc = undefined; this.lock = undefined; this.lockD = undefined; this.drv = undefined; this.cool = undefined; this.combo = undefined; this.climb = undefined; this.pl = undefined; this.plC = undefined; this.plN = undefined; this.slot = undefined; this.route = undefined; this.cut = undefined; this.ht = undefined; this.deepB = undefined; this.stalk = undefined; this.look = undefined; this.hd = undefined; this.rush = undefined; this.tack = undefined; this.rs = undefined; this.wt = undefined; this.win = undefined; this.shed = undefined; this.vs = undefined; this.man = undefined; this.free = undefined; this.rdT = undefined; this.purs = undefined; this.aimE = undefined; this.cov = undefined; this.iq = undefined; this.hands = undefined; this.hawk = undefined; this.zone = undefined; this.react = undefined; this.deepS = undefined; this.last = undefined; this.lead = undefined; this.flat = undefined; this.felt = undefined; this.wps = undefined; this.wp = undefined; this.deep = undefined; this.run = undefined; this.eb = undefined; this.ld = undefined; this.o = undefined; this.bt = undefined; this.now = undefined; this.sm = undefined; this.sgB = undefined; this.y0L = undefined; this.bT = undefined; this.bel = undefined; this.belN = undefined; this.hotT = undefined; this.pn = undefined; this.pnT = undefined; this.doneT = undefined; this.blitz = undefined; this.missed = undefined; this.ped = undefined; this.eyeN = undefined; this.eyeT = undefined; this.eyeS = undefined; this.aj = undefined; this.ajx = undefined; this.ajy = undefined; this.fv = undefined; this.bk = undefined; this.flip = undefined; this.sit = undefined; this.qp = undefined; this.qpT = undefined; this.sitV = undefined; this.tried = undefined; this.hot1 = undefined; this.lev = undefined; this.ctd = undefined; this.ctT = undefined; this.eng = undefined; this.blk = undefined; this.blkd = undefined; this.seeT = undefined; this.gath = undefined; this.kept = undefined; }
   function mkP(id, x, y, top, o) { return body(Object.assign(new Man(id, x, y, top), o || {})); }
   const slow = (p, k) => { p.vx *= k; p.vy *= k; p.sp = hyp(p.vx, p.vy); };
   function step(p) {
@@ -154,18 +159,22 @@
     const off = I.off, qb = off.QB, form = Object.assign({}, FORM.gun, FORM[I.form] || {}), rt = I.routes || {}, trk = I.trk ? [] : null, TM = { fl: [], mv: [] }, F = I.F || {}, used = [];
     const use = (slot, id) => { if (!used.some(u => u[0] === slot && u[1] === id)) used.push([slot, id]); return F[slot + ':' + id] || 0; };
     const ev = {};
-    const RUN = I.run || null, cSlot = RUN ? RUN.slot || 'RB' : null, CRES = RUN ? 'run' : 'complete';
-    const goal = 100 - I.yl, back = goal + 10, pa = I.call === 'pa', deepCall = I.call === 'deep' || pa;
+    const RUN = I.run ? Object.assign({}, I.run) : null, OPT = RUN && RUN.opt || null; let cSlot = RUN ? RUN.slot || 'RB' : null, CRES = RUN ? 'run' : 'complete';
+    // OPT (12/24, Nick): 'zone' (Zone Read), 'power' (Power Read) or 'rpo'. One edge man is left alone and the quarterback reads him.
+    // RN: the ball is (still) a run; an RPO throw turns it off and the play goes on as a pass.
+    let RN = !!RUN; const kIns = I.qi ? clamp(Math.log((I.qi[1] + 5) / 17) * 0.55, -0.6, 1.4) : clamp(((qb.mob || 64) - 69) / 24, -0.6, 1.2);
+    const ins = I.qi ? clamp(Math.log((I.qi[0] + 5) / 37), -1.1, 1.4) : clamp(((qb.mob || 64) - 69) / 24, -0.9, 1.3), BOOT = I.boot || null;
+    const goal = 100 - I.yl, back = goal + 10, pa = I.call === 'pa' && !RUN, deepCall = I.call === 'deep' || pa;
     // ---------- offense ----------
     const O = {}, rec = [];
     OLX.forEach((x, i) => { const ol = I.ol[i] || { pb: 65 }; O['OL' + i] = mkP('OL' + i, x, -0.9, bigTop(ol.wt || 312), { pb: ol.pb + (I.wall || 0) + (I.hot ? 3 : 0), rb: (ol.rb || 65) + (I.hot ? 4 : 0), name: ol.name, p: { wt: ol.wt || 312, ht: ol.ht || 77, hands: 44, yac: 38, burst: 40, power: 72 } }); });
-    O.QB = mkP('QB', form.QB[0], form.QB[1], vCap(7.9 + ((qb.mob || 64) - 70) * 0.06), { p: qb });
+    O.QB = mkP('QB', form.QB[0], form.QB[1], vCap(8.2 + ((qb.mob || 64) - 70) * 0.046), { p: qb }); // (12/24) slow QBs were too slow: a 5.0 forty is ~8 yd/s on average over 40 yd
     for (const s of SLOTS) { const p = off[s]; if (!p) continue; const sp0 = form[s] || [C, -1], r = rt[s] || 'block';
       const spd = s === 'RB' ? vCap(8.85 + ((p.burst || p.speed || 64) - 70) * (RUN ? 0.03 : 0.05)) : s === 'TE' || p.pos === 'TE' ? vCap(8.7 + ((p.speed || 64) - 70) * 0.038) : vCap(9.3 + ((p.speed || 64) - 70) * 0.038);
       const deepB = DEEP[r] && deepCall ? (F[s + ':deepthreat'] ? 0.35 * F[s + ':deepthreat'] : 0) + (F[s + ':seam'] ? 0.25 * F[s + ':seam'] : 0) : 0;
       const q = mkP(s, sp0[0], sp0[1], vCap(spd + deepB), { p, slot: s, route: r, cut: clamp(0.55 - ((p.route || p.hands || 64) - 60) * 0.012, 0.12, 0.6), ht: p.ht || (s === 'TE' ? 77 : 73) });
-      q.deepB = deepB; O[s] = q; if (r !== 'block') { const o = sp0[0] < C ? -1 : 1, nm = r === 'screen' && Math.abs(sp0[0] - C) < 6 ? 'rbscreen' : r;
-        q.wps = (RS[nm] || RS.curl).map(([dx, dy]) => [clamp(sp0[0] + dx * o, 1.5, W - 1.5), Math.min(back - 1, nm === 'flat' ? Math.max(1, sp0[1] + dy) : sp0[1] + dy)]); q.wp = 0; q.deep = !!DEEP[r]; q.run = !!KEEPS[nm]; q.eb = back; { const n = q.wps.length, a = n > 1 ? q.wps[n - 2] : sp0, b = q.wps[n - 1], l = Math.max(0.1, hyp(b[0] - a[0], b[1] - a[1])); q.ld = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; } q.o = o; rec.push(q); } }
+      q.deepB = deepB; O[s] = q; if (r !== 'block') { const o = sp0[0] < C ? -1 : 1, nm = r === 'screen' && Math.abs(sp0[0] - C) < 6 ? 'rbscreen' : OPT === 'rpo' && r === 'post' ? 'glance' : r;
+        q.wps = (RS[nm] || RS.curl).map(([dx, dy]) => [clamp(sp0[0] + dx * o, 1.5, W - 1.5), Math.min(back - 1, nm === 'flat' ? Math.max(1, sp0[1] + dy) : sp0[1] + dy)]); q.wp = 0; q.deep = !!DEEP[r] && nm !== 'glance'; q.run = !!KEEPS[nm]; q.eb = back; { const n = q.wps.length, a = n > 1 ? q.wps[n - 2] : sp0, b = q.wps[n - 1], l = Math.max(0.1, hyp(b[0] - a[0], b[1] - a[1])); q.ld = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; } q.o = o; rec.push(q); } }
     // ---------- defense ----------
     const D = {}, dc = I.dCov, dr = I.dRun, db = I.db || [], LU = I.lu;
     // ball skills (Chat 8, Nick 12/14): from his real INTs and passes defended (nflverse, career to date). Hands = how many of
@@ -178,7 +187,7 @@
       const hs = (row.cInt + sh * 10) / (row.cPd + 10), rate = (row.cPd + pg * 16) / (row.cG + 16) / pg;
       return { hands: clamp(64 + ho + (hs - sh) * 90, 40, 84), hawk: clamp(rate, 0.6, 1.6) }; };
     const dSp = (k, x) => vCap(k + (x - 70) * 0.03);
-    LU.D.forEach((d, i) => { D['DL' + i] = mkP('DL' + i, [C - 3.4, C - 1.1, C + 1.1, C + 3.4][i], 0.9, bigTop(d.wt || 290, d.rush - 6), { rush: d.rush - (I.bump || 0) - KS.c0, tack: dr - 4, rs: d.run || dr, name: d.name, ht: d.ht || 76, wt: d.wt || 290, win: 0, shed: 0 }); });
+    LU.D.forEach((d, i) => { D['DL' + i] = mkP('DL' + i, [C - 3.4, C - 1.1, C + 1.1, C + 3.4][i], 0.9, bigTop(d.wt || 290, d.rush - 6), { rush: d.rush - (I.bump || 0) - KS.c0, rushR: d.rush, tack: dr - 4, rs: d.run || dr, name: d.name, ht: d.ht || 76, wt: d.wt || 290, win: 0, shed: 0 }); });
     const shell = I.shell || 'base', box = I.box;
     const lbY = shell === 'box' || box ? 3.4 : shell === 'blitz' ? 2.3 : 4.9;
     [[C - 6, lbY], [C, lbY + 0.3], [C + 6, lbY]].forEach(([x, y], i) => D['LB' + i] = mkP('LB' + i, x, y, dSp(8.9, dr), Object.assign({ cov: (dc + dr) / 2 - 3, tack: dr + 2, ht: (db[4 + (i === 2 ? 1 : 0)] || {}).ht || 74, wt: (db[4] || {}).wt || 240, iq: dc }, bsk(db[4 + (i === 2 ? 1 : 0)]))));
@@ -237,6 +246,11 @@
       if (fr.length) { const arr = Math.min(...fr.map(d => runT(d, hyp(d.x - form.QB[0], d.y - form.QB[1])))) , see = clamp(0.75 - (iq0 - 64) * 0.02 - (I.tells ? 0.25 : 0), 0.15, 1.2) + gauss(R) * 0.12; hot = see + PHYS.hotRel < arr; } }
     if (hot) ev.hotRead = true;
     blockers.forEach(b => { b.d.vs = b; b.d.win = 0; });
+    // a bootleg (12/24): the whole front sells the run one way and nobody blocks the end man on the side the QB rolls to. He has to decide for
+    // himself whether the back really has the ball; a smart one stays home sooner.
+    let bs = 0, bootD = null; if (BOOT) { for (const r of rec) { const w = r.wps[r.wps.length - 1]; if (r.route === 'screen') bs -= r.o * 30; else if (w[1] < 18) bs += clamp(w[0] - C, -16, 16) * (w[1] < 13 ? 1 : 0.6); } bs = bs < 0 ? -1 : 1;
+      bootD = D[bs > 0 ? 'DL3' : 'DL0']; const i = blockers.findIndex(b => b.d === bootD); if (i >= 0) { const b = blockers[i]; b.o.bootL = 1; blockers.splice(i, 1); } bootD.vs = null; bootD.free = 1;
+      bootD.bootT = QBI.bite + (BOOT.naked ? 0 : 0.2) - ((bootD.iq || dc) - 64) * 0.012 - Math.max(0, ins) * 0.12 + gauss(R) * 0.22; }
     if (RUN) setupRun();
     // ---------- QB plan ----------
     // alignment (Chat 3, Nick 12/13): from the gun he's already 5 yd deep when the ball arrives; from under center he takes the
@@ -258,7 +272,7 @@
     for (const r of rec) { const w0 = r.wps[0], one = r.wps.length === 1, dy = one && r.deep ? Math.min(w0[1], 15) - r.y : w0[1] - r.y, dx = one && r.deep ? 0 : w0[0] - r.x;
       // ...and never before the QB's drop for that depth is done (3-step for quick routes, 5-step intermediate, 7-step deep)
       const cutv = one ? r.top : (() => { const n = r.wps[1], a1 = Math.atan2(w0[1] - r.y, w0[0] - r.x), a2 = Math.atan2(n[1] - w0[1], n[0] - w0[0]); return cutV(r, Math.abs(Math.atan2(Math.sin(a2 - a1), Math.cos(a2 - a1)))); })();
-      const dep = (one && r.deep ? 15 : w0[1]), drop = dep <= 1 ? PHYS.drop0 : dep <= 6 ? PHYS.drop3 : dep <= 15 ? PHYS.drop5 : PHYS.drop7;
+      const dep = (one && r.deep ? 15 : w0[1]), drop = OPT ? QBI.rpoD : dep <= 1 ? PHYS.drop0 : dep <= 6 ? PHYS.drop3 : dep <= 15 ? PHYS.drop5 : PHYS.drop7;
       r.bt = Math.max(drop + PHYS.dropAl[al], 0.12 + runT(r, hyp(dx, dy) + (one && r.deep ? 0 : CLEAR[r.route] || 0)) + (one ? 0 : clamp((r.top - cutv) / r.brk, 0, 1) * 0.3 + r.plT)); /* (12/23) off the line on his own sprint curve, sinking into the cut, the plant */ }
     const brk = r => (hot && !r.deep ? 0.95 : r.bt + (pa ? PHYS.paB[al] : 0)) - (CH[r.slot] || 0) * 0.25; // a trusted man gets the ball out on anticipation // deep balls go out on anticipation // a route is ready to throw to at its break
     let t = 0, phase = RUN ? 'mesh' : 'drop', read = 0, readT = 0, ball = null, carrier = null, res = null, pressT = null, feelT = null, pz = null, escaped = false, onRun = false, held = false;
@@ -328,7 +342,20 @@
     function bestSeen(minY, side) { let bo = null, bv = -9; for (const r of rec) { if (minY != null && r.y < minY) continue; if (side && (r.x - O.QB.x) * side < -4) continue; if (t < brk(r) - 0.3 && !(phase === 'scramble')) continue; const v = perc(r); if (v > bv) { bv = v; bo = r; } } return [bo, bv]; }
     // the lane he thinks he has to run: same idea, one look at a time
     const runY = Math.min(5, I.togo * 0.6); // a man standing short of what he needs doesn't talk him out of an open lane (12/24)
-    let laneP = 0, laneT = -1; const seeLane = l => { if (t >= laneT) { laneP = gauss(R) * sigQ * 1.5; laneT = t + 0.3; } return l + laneP; };
+    // what he thinks he'd gain if he took off now (runE, yards past the line): he looks down nine paths and asks how far he'd get before a free man
+    // meets him. Men in man coverage have their backs to him and zone men need a beat to see it, so those paths really do look better. One look
+    // every QBI.look seconds, with his own error. runW weighs it: past the sticks is worth more, short of them on 3rd down less.
+    let feelD = null; const feelW = clamp(QBI.feel - (iq - 64) * 0.007 + gauss(R) * 0.16, 0.5, 1.1);
+    let runX = null, runE = -9, runW = -9, lookT = -1, moveT = null; const thinkT = QBI.think - ins * QBI.thinkI + gauss(R) * 0.25 + (pa && !BOOT ? 0.45 : 0);
+    function lookRun() { if (t < lookT) return false; lookT = t + QBI.look; const Q = O.QB, v0 = Math.max(0, hyp(Q.vx, Q.vy)) * 0.7, kT = Q.tau * (1 - v0 / Q.top); let best = -9;
+      for (const dx of [-13, -8, -4.5, -2, 0, 2, 4.5, 8, 13]) { const lx = Q.x + dx; if (lx < 1 || lx > W - 1) continue; const L0 = hyp(dx, 0.5 - Q.y), ux = dx / L0, uy = (0.5 - Q.y) / L0; let y = Q.y;
+        for (let n = 1; n < 11; n++) { const s0 = n * 1.8, x1 = s0 < L0 ? Q.x + ux * s0 : clamp(lx + (s0 - L0) * ux * 0.35, 0.5, W - 0.5), y1 = s0 < L0 ? Q.y + uy * s0 : 0.5 + (s0 - L0) * 0.93, tt = s0 / Q.top + kT * (1 - Math.exp(-s0 / (Q.top * 0.7))); let hit = 0;
+          for (const d of DEF) { if (d.down > 0) continue; const dd = hyp(d.x - x1, d.y - y1); if (d.vs && !d.shed) { if (dd < 1.25) { hit = 1; break; } continue; }
+            const tm = tt - (rushers.includes(d.id) || d.spy ? 0.05 : d.man ? QBI.man : (d.react || 0.25) + 0.25); if (dd - 0.9 < (tm > 0 ? d.top * (tm - d.tau * (1 - Math.exp(-tm / d.tau))) + hyp(d.vx, d.vy) * 0.5 * Math.min(tm, 0.6) : 0)) { hit = 1; break; } }
+          if (hit) break; y = y1; }
+        y += Math.abs(dx) * QBI.wide; /* outside he can get to the sideline */ if (y > best) { best = y; runX = lx; } }
+      runE = Math.min(best, 13, goal + 2) + gauss(R) * sigQ * QBI.err; runW = runE + (runE >= I.togo ? 1.6 : I.down >= 3 ? -clamp((I.togo - runE) * 0.35, 0, 3) : 0) + (runE >= goal ? 2 : 0); return true; }
+    function takeOff(k) { if (k) ev[k] = k === 'left' ? 1 : true; carrier = O.QB; phase = 'yac'; ev.scramble = true; ev.scrT = t; carrier.cap = null; carrier.look = 0; if (runX == null) runX = carrier.x; }
     function throwTo(r, why) {
       // the throwing motion takes time (~0.3 s): a rusher who gets there inside it gets the sack before the ball is out, or
       // hits him as he lets it go (12/13 Chat 2: the ball used to leave the tick he decided, so QBs were almost never sacked)
@@ -693,18 +720,20 @@
       if (miss > 0.5) { r.qp = r.qp && r.qpT > t ? r.qp : old; r.qpT = t + clamp(RX.qsee + (miss - 0.5) * 0.5, 0.2, 0.9); } else r.qpT = 0; }
     // ---------- run plays (12/24, Nick: runs come from what happens on the field) ----------
     // the sideline: a back or receiver saving the clock leans to it (I.edge 1), one killing the clock stays off it (-1)
-    function sideW(x) { const e = Math.min(x, W - x); if (!I.edge) return carrier === O.QB ? Math.max(0, 9 - e) * 0.06 : 0; /* a quarterback looks for the sideline before he looks for contact */ return I.edge > 0 ? Math.max(0, 14 - e) * 0.12 : -Math.max(0, 5 - e) * 0.5; }
+    function sideW(x) { const e = Math.min(x, W - x); if (!I.edge) return carrier === O.QB ? Math.max(0, 27 - e) * (O.QB.y > Math.min(5, I.togo) ? 0.42 : 0.2) : 0; /* a quarterback works toward the sideline instead of into contact, most of all once he has what he needs */ return I.edge > 0 ? Math.max(0, 14 - e) * 0.12 : -Math.max(0, 5 - e) * 0.5; }
     // how well a man blocks in the run game: linemen by their run-block grade, a back by his power, tight ends and receivers by size
     // (the data has no run-block grade for them)
     function rbOf(p) { if (p.rb != null) return p.rb; const q = p.p || {}, wt = wtOf(p); return p.slot === 'RB' ? (q.power || 60) - 4 : q.pos === 'TE' || p.slot === 'TE' ? 62 + (wt - 250) * 0.15 : q.pos === 'RB' ? (q.power || 60) : 56 + (wt - 200) * 0.15; }
     const rsOf = d => d.rs != null ? d.rs : d.id[0] === 'L' ? dr - 2 : d.id[0] === 'S' ? (dc + dr) / 2 - 5 : dc - 10;
     function unlock(d) { const e = d.vs; if (e && e.os) for (const o of e.os) o.lock = null; d.vs = null; if (d.id[0] === 'D') d.free = 1; }
     function setupRun() {
-      const sd = RUN.side, g = RUN.t.includes('g'), out = RUN.t.includes('o'), hx = C + sd * (HOLEX[RUN.hole] || 3); RUN.hx = hx; RUN.out = out; RUN.g = g;
+      const sd = RUN.side, g = RUN.t.includes('g'), out = RUN.t.includes('o'), hx = C + sd * (HOLEX[RUN.hole] || 3); RUN.hx = hx; RUN.out = out; RUN.g = g; RUN.phx = hx;
+      if (OPT && Math.abs(O.RB.x - C) > 1) { const x = C - sd * Math.abs(O.RB.x - C); O.RB.x = O.RB.hx0 = x; O.RB.hx.fill(x); } // the back lines up opposite the run, so he crosses the quarterback's face
+      if (OPT === 'power') { RUN.hx = C + sd * 10; RUN.out = true; } // the back sweeps wide, the guard pulls inside for the quarterback
       RUN.draw = /draw|delay/.test(RUN.id); RUN.cnt = /counter/.test(RUN.id); RUN.toss = /toss|sweep/.test(RUN.id) && !/jet/.test(RUN.id);
-      for (const d of DEF) { d.vs = null; d.win = 0; d.shed = 0; d.man = null; d.rush = 0; if (d.id[0] === 'D') d.free = 1;
+      for (const d of DEF) { d.vs = null; d.win = 0; d.shed = 0; if (OPT !== 'rpo') d.man = null; d.rush = 0; d.seeT = 0; if (d.id[0] === 'D') d.free = 1;
         const lv = d.id[0] === 'D' ? 0.12 : d.id[0] === 'L' ? RB_.readLB : d.id[0] === 'S' ? RB_.readS : RB_.readC;
-        d.rdT = d.blitz ? 0.05 : Math.max(0.08, lv - ((d.iq || 64) - 64) * 0.006 + gauss(R) * 0.1 * (d.id[0] === 'D' ? 0.3 : 1) + (RUN.draw && d.id[0] !== 'D' ? 0.3 : 0)); d.purs = 0; }
+        if (d.id[0] === 'D' && d.rush0 == null) d.rush0 = d.rushR; d.rdT = d.blitz ? 0.05 : Math.max(0.08, lv - ((d.iq || 64) - 64) * 0.006 + gauss(R) * 0.1 * (d.id[0] === 'D' ? 0.3 : 1) + (RUN.draw && d.id[0] !== 'D' ? 0.3 : 0)); d.purs = 0; }
       if (box) { D.S0.x = 22; D.S0.y = 6.5; D.S0.hx.fill(22); D.S0.hy.fill(6.5); D.S0.zone = null; D.S0.boxS = 1; for (const [id, x] of [['LB0', C - 4.4], ['LB2', C + 4.4]]) { D[id].x = x; D[id].hx.fill(x); } }
       // one safety fills the alley on the run side, the other stays deep (a two-high look keeps both deeper for a beat longer)
       const Ss = [D.S0, D.S1].filter(d => !d.blitz); const fill = box ? D.S0 : Ss.slice().sort((a, b) => (Math.abs(a.x - hx) + a.y * 0.5) - (Math.abs(b.x - hx) + b.y * 0.5))[0]; for (const s of Ss) { s.deepS = s !== fill || (cov === 'c2' && !box) ? 1 : 0; if (s !== fill) s.last = 1; }
@@ -713,8 +742,17 @@
       const T = {}; for (const m of LU.m) T['OL' + m.o] = 'DL' + m.d; const hm = LU.m.find(m => m.c) || LU.m[1]; O.OL2.combo = 'DL' + hm.d; O.OL2.climb = 'LB1'; O.OL2.hit = 'DL' + hm.d;
       if (g && RUN.hole !== 'A') { const pg = sd > 0 ? 'OL1' : 'OL3'; O.OL2.hit = T[pg]; O.OL2.combo = null; O.OL2.climb = null; T[pg] = null; O[pg].pull = 1; O[pg].hit = null; O[pg].climb = sd > 0 ? 'LB2' : 'LB0'; }
       for (const id of ['OL0', 'OL1', 'OL3', 'OL4']) if (T[id]) O[id].hit = T[id];
-      const lbs = new Set(['LB0', 'LB1', 'LB2'].filter(id => id !== O.OL2.climb && !Object.values(O).some(o => o.climb === id)));
-      for (const s of SLOTS) { const o = O[s]; if (!o || s === cSlot) continue; const inl = Math.abs(o.x - C) < 9;
+      // the read man: nobody blocks him. How hard he comes down on the back is his own choice (a rusher's nature, his feel for the play, and how
+      // much he respects this quarterback's legs); the tackle over him goes up to a linebacker instead
+      if (OPT) { const E = D[(OPT === 'power' ? sd : -sd) > 0 ? 'DL3' : 'DL0'], ol = ['OL0', 'OL1', 'OL3', 'OL4'].find(id => T[id] === E.id), lb = E.id === 'DL3' ? 'LB2' : 'LB0'; RUN.E = E; E.rdM = 1;
+        E.key = clamp(QBI.key + ((E.rush0 || 64) - (E.rs || 64)) * 0.006 - Math.max(-0.3, kIns) * 0.16 + gauss(R) * 0.3, 0, 1);
+        if (ol) { O[ol].hit = lb; O[ol].climb = null; } if (O.OL2.combo === E.id) O.OL2.combo = null; if (O.OL2.hit === E.id) O.OL2.hit = 'LB1'; }
+      // on an RPO every receiver the corners don't have is somebody's job: the nearest linebacker or safety. He's the man in conflict, and a run fake
+      // can still pull him up (his feel for the play decides)
+      if (OPT === 'rpo') { const tk = new Set(DEF.filter(d => d.man).map(d => d.man)); for (const r of rec) { if (tk.has(r) || r.slot === 'WR1' || r.slot === 'WR2') continue; const d = DEF.filter(q => (q.id[0] === 'L' || q.id[0] === 'S') && !q.blitz && !q.man && !q.apex).sort((a, b) => hyp(a.x - r.x, (a.y - r.y) * 0.5) - hyp(b.x - r.x, (b.y - r.y) * 0.5))[0]; if (d) { d.apex = 1; d.man = r; d.zone = null; d.deepS = 0; } }
+        for (const d of DEF) d.biteR = gauss(R) * 0.6 - ((d.iq || 64) - 64) * 0.02 - 0.42; }
+      const lbs = new Set(['LB0', 'LB1', 'LB2'].filter(id => id !== O.OL2.climb && !Object.values(O).some(o => o.climb === id || o.hit === id)));
+      for (const s of SLOTS) { const o = O[s]; if (!o || s === cSlot || rec.includes(o)) continue; const inl = Math.abs(o.x - C) < 9;
         if (!inl) { const cb = [D.CB0, D.CB1, D.S0, D.S1, D.LB0, D.LB2].filter(d => !Object.values(O).some(q => q !== o && q.hit === d.id)).sort((a, b) => hyp(a.x - o.x, (a.y - o.y) * 0.6) - hyp(b.x - o.x, (b.y - o.y) * 0.6))[0]; o.hit = cb && cb.id; o.stalk = 1; }
         else if (o.y < -2) { o.lead = 1; o.hit = null; } // a lead back follows the hole and takes the first man who shows
         else { const e = o.x > C ? 'LB2' : 'LB0'; o.hit = lbs.has(e) ? e : null; lbs.delete(e); } }
@@ -727,7 +765,9 @@
     function runTick() {
       const rb = O[cSlot], ref = carrier || rb, sd = RUN.side, Q = O.QB;
       // the exchange: he starts on the snap, meets the QB (or catches the pitch) and has the ball
-      if (phase === 'mesh') {
+      if (phase === 'mesh' && OPT) optMesh(rb, Q, sd);
+      else if (phase === 'rpo') rpoDrop(Q, sd);
+      else if (phase === 'mesh') {
         if (RUN.slot && RUN.slot !== 'RB') { // reverse: the back takes it one way, the receiver comes back the other way and gets it from him
           const b2 = O.RB, mx = C + sd * -2.5; if (!RUN.h1) { b2.tx = Q.x + sd * -0.9; b2.ty = Q.y + 0.2; if (hyp(b2.x - b2.tx, b2.y - b2.ty) < 1 || t > 0.9) { RUN.h1 = t; TM.hand0 = +t.toFixed(2); } }
           else { b2.tx = C - sd * 9; b2.ty = -4.6; }
@@ -737,15 +777,15 @@
           else { const w = RUN.draw ? 0.45 : RUN.cnt ? 0.3 : 0.05; if (t < w) { rb.tx = RUN.cnt ? rb.x - sd : rb.x; rb.ty = rb.y; } else { rb.tx = Q.x + off0 + (gun ? 0 : sd * 0.3); rb.ty = Math.min(Q.y + 0.2, -2.8); rb.thru = 2; }
             if (!gun) { Q.tx = C + sd * 0.5; Q.ty = -2.6; }
             if (t > w && hyp(rb.x - rb.tx, rb.y - rb.ty) < 0.8 || t > w + 1.3) { carrier = rb; phase = 'yac'; TM.hand = +t.toFixed(2); } } } }
-      else { Q.tx = C - sd * 2; Q.ty = -6; Q.cap = 4; } // carries out his fake, away from the run
+      else if (carrier !== Q && RN) { Q.tx = C - (OPT ? sd * 7 : sd * 2); Q.ty = OPT ? -3 : -6; Q.cap = OPT ? 6 : 4; } // carries out his fake, away from the run
       // ---------- blockers ----------
-      for (const id in O) { const o = O[id]; if (o === Q || o === carrier || (phase === 'mesh' && (o === rb || (RUN.slot && RUN.slot !== 'RB' && id === 'RB')))) continue;
+      for (const id in O) { const o = O[id]; if (o === Q || o === carrier || rec.includes(o)) continue; if (OPT && o === O.RB) { if (carrier !== o) { if (phase === 'mesh') continue; o.tx = RUN.fx; o.ty = OPT === 'power' ? -0.5 : 2.5; o.cap = 6; o.thru = 2; } continue; } /* the back carries out his fake */ if ((phase === 'mesh' && (o === rb || (RUN.slot && RUN.slot !== 'RB' && id === 'RB')))) continue;
         if (o.down > 0) { if (o.lock) { const e = o.lock, d = o.lockD; e.os = e.os.filter(x => x !== o); o.lock = null; if (!e.os.length && d) unlock(d); } continue; }
         o.cap = null; if (o.lock) { // the double breaks: once the down man is handled he climbs to the next level
           if (o.climb && o.lock.os.length > 1 && o.lock.os[0] !== o && (t > 1.15 || (D[o.climb] && hyp(D[o.climb].x - o.x, D[o.climb].y - o.y) < 2.6))) { o.lock.os = o.lock.os.filter(x => x !== o); o.lock = null; o.hit = o.climb; o.climb = null; } else continue; }
         if (o.cool > t) { o.tx = o.x + o.vx * 0.3; o.ty = o.y + Math.max(0.5, o.vy * 0.3); o.cap = 3; continue; }
-        if (o.pull && !(o.x - C > sd * 0 && Math.abs(o.x - RUN.hx) < 1.6)) { o.tx = RUN.hx; o.ty = -1.9; o.thru = 2; if (t < 1.8) continue; o.pull = 0; } o.pull = 0;
-        let d = o.hit ? D[o.hit] : null; const open = q => !(q.down > 0) && !(q.cool > t) && (!q.vs || (q.vs.os.length < 2 && o.combo === q.id));
+        if (o.pull && !(o.x - C > sd * 0 && Math.abs(o.x - RUN.phx) < 1.6)) { o.tx = RUN.phx; o.ty = -1.9; o.thru = 2; if (t < 1.8) continue; o.pull = 0; } o.pull = 0;
+        let d = o.hit ? D[o.hit] : null; const open = q => !q.rdM && !(q.down > 0) && !(q.cool > t) && (!q.vs || (q.vs.os.length < 2 && o.combo === q.id));
         if (o.lead && !d && ref.y < 1 && phase !== 'mesh' || o.lead && !d && phase === 'mesh') { o.tx = RUN.hx - sd * 0.4; o.ty = 2; o.thru = 2; }
         if (!d || !open(d) || d.y < o.y - 1.5) { let bs = 7; d = null; for (const q of DEF) { if (!open(q) || q.vs || q.y < o.y - 1) continue; const s0 = hyp(q.x - o.x, q.y - o.y) + hyp(q.x - ref.x, q.y - ref.y) * 0.35; if (s0 < bs + (o.lead ? 1 : 0)) { bs = s0; d = q; } } if (d && !o.lead && !o.stalk) o.hit = d.id; }
         if (!d) { if (!o.lead) { o.tx = o.x + (ref.x - o.x) * 0.1; o.ty = Math.max(o.y + 1.5, Math.min(ref.y + 4, o.y + 4)); } continue; }
@@ -754,6 +794,7 @@
         o.tx = d.x + d.vx * lead + rx / rl * (o.stalk ? 0.9 : 0.6); o.ty = d.y + d.vy * lead + ry / rl * (o.stalk ? 0.9 : 0.6); o.thru = 1;
         if (o.stalk && hyp(d.x - o.x, d.y - o.y) > 3 && ref.y < -1) o.cap = 5; // a receiver runs at his man under control, then breaks down
         if (hyp(d.x - o.x, d.y - o.y) < 1.0 && (d.y > o.y - 0.7 || d.vy < -1)) lockUp(o, d); }
+      if (OPT === 'rpo' && RN !== !!carrier) for (const id in O) if (id[0] === 'O' && id[1] === 'L' && !O[id].lock) O[id].ty = Math.min(O[id].ty, 0.7); // until it's a run for sure the line can't go downfield
       // ---------- locked pairs: leverage, strength and who is on the right side of whom ----------
       for (const d of DEF) { const e = d.vs; if (!e) continue; if (d.down > 0 || !e.os.length) { unlock(d); continue; }
         const o = e.os[0], two = e.os.length > 1, rb1 = e.os.reduce((a, q) => a + q.rbk, 0) / e.os.length, rs = rsOf(d) - (d.id[0] === 'D' ? 0 : 0), dw = clamp((wtOf(o) - wtOf(d)) * 0.004, -0.4, 0.45);
@@ -767,12 +808,41 @@
         const cb = ((o.x - d.x) * bx + (o.y - d.y) * by) / (Math.max(0.2, hyp(o.x - d.x, o.y - d.y)) * bl), near = hyp(ref.x - d.x, ref.y - d.y) < 4 && carrier ? 1 : 0.25;
         e.p += (RB_.shed0 + (rs - rb1) * RB_.shedK - (two ? 0.35 : 0) - dw * 0.4 + (1 - cb) * RB_.wrong * near + (o.stalk ? 0.15 : 0)) * DT + gauss(R) * RB_.shedN * DT;
         if (e.p > 1 || (carrier && ref.y > d.y + 2.5 && e.p > 0.15 && t - e.t0 > 0.5)) { for (const q of e.os) { q.cool = t + 0.8; } unlock(d); d.cool = t + 0.6; const v1 = 2.2; d.vx = bx / bl * v1; d.vy = by / bl * v1; if (!ev.shedBy && ref.y < 2) ev.shedBy = d.id; } }
-      runDef(ref, rb); }
+      if (RN) runDef(ref, rb); }
+    // ---------- the quarterback has the choice (12/24, Nick: he reads the edge man, then gives, keeps or throws, and can read it wrong) ----------
+    // He watches the unblocked man while the back comes through. What he sees is where that man is and where he's going, with an error that
+    // shrinks with IQ. Nearer the back = pull it, nearer the outside = give it. His own taste for keeping it (his real designed runs) leans the close ones.
+    function optRead(sd) { const E = RUN.E, b = O.RB, lk = 0.3, ex = E.x + E.vx * lk, ey = E.y + E.vy * lk, pw = OPT === 'power', bx = pw ? C + sd * 6 : b.x + sd * 2.2, qx = pw ? C + sd * 1.3 : C - sd * 6.2;
+      const real = hyp(ex - bx, ey + 1) - hyp(ex - qx, ey + 0.3); return [real, real + gauss(R) * sigQ * QBI.rdN]; }
+    function optMesh(rb, Q, sd) { const ra = Math.abs(rb.hx0 - C) > 1 ? Math.sign(rb.hx0 - C) : -sd; RUN.fx = OPT === 'power' ? C + sd * 11 : RUN.hx;
+      rb.tx = Q.x + ra * 0.45; rb.ty = Q.y + 0.55; rb.thru = 2;
+      if (hyp(rb.x - rb.tx, rb.y - rb.ty) > 0.75 && t < 1.35) return;
+      // the rest of his picture on an RPO: is the man he likes open behind the linebackers who are coming up on the run
+      const [real, seen] = optRead(sd); let sP = -9, tg = null; if (OPT === 'rpo') for (const id of order.slice(0, 2)) { const r = O[id]; if (!r || !rec.includes(r)) continue; const v = perc(r) - (r.y < 2 ? QBI.bub : 0) - (id === order[0] ? 0 : 0.5); if (v > sP) { sP = v; tg = r; } }
+      const sG = QBI.give + (OPT === 'power' ? 0.45 : 0) + clamp(seen, -4, 4) * 0.35, sK = -clamp(seen, -4, 4) * 0.35 + kIns * QBI.keepI - (OPT === 'rpo' ? 0.8 : 0), sT = (sP - QBI.rpoO) * 0.8;
+      ev.opt = OPT; ev.rdBy = RUN.E.name || ''; RUN.tD = t; const reads = d => clamp(0.3 + (d.rdM ? 0.02 : d.id[0] === 'L' ? 0 : d.id[0] === 'C' ? -0.1 : 0.05) - ((d.iq || 64) - 64) * 0.005 + gauss(R) * 0.13, 0.08, 0.8);
+      if (tg && sT > sG && sT > sK) { phase = 'rpo'; RUN.tg = tg; ev.pull = 1; for (const d of DEF) d.seeT = t + reads(d); return; }
+      if (sK > sG) keepIt(Q, sd, reads); else { carrier = rb; phase = 'yac'; TM.hand = +t.toFixed(2); for (const d of DEF) d.seeT = d.rdM ? t + reads(d) * 0.6 : 0; for (const r of rec) r.hwT = t + 0.35 + R() * 0.2; }
+      if ((carrier === Q) !== (real < 0) && Math.abs(real) > 1) ev.misread = 1; }
+    // he pulls it and runs: around the end on a zone read or RPO, behind the pulling guard on a power read. Every man who bought the fake is a beat late.
+    function keepIt(Q, sd, reads) { cSlot = 'QB'; carrier = Q; phase = 'yac'; ev.kept = 1; TM.keep = +t.toFixed(2); Q.cap = null; Q.look = 0; for (const d of DEF) { d.purs = 0; if (reads) d.seeT = t + reads(d); }
+      for (const r of rec) r.hwT = t + 0.4 + R() * 0.2;
+      if (OPT === 'power') { RUN.hx = RUN.phx; RUN.out = false; } else { RUN.side = -sd; RUN.hx = C - sd * 7; RUN.out = true; RUN.g = false; } }
+    // the ball is out of the back's belly: he sets his feet and throws it now, or, if the window shut, runs it himself or gets rid of it
+    function rpoDrop(Q, sd) { const r = RUN.tg, dt = t - RUN.tD; Q.tx = Q.x - sd * 0.3; Q.ty = Q.y - 0.8; Q.cap = 2.5;
+      let nr = 99; for (const d of DEF) if (!d.vs && !(d.down > 0)) nr = Math.min(nr, hyp(d.x - Q.x, d.y - Q.y)); if (nr < 0.9) { const d = DEF.filter(q => !q.vs).sort((a, b) => hyp(a.x - Q.x, a.y - Q.y) - hyp(b.x - Q.x, b.y - Q.y))[0]; res = { result: 'sack', y: Q.y }; ev.sackBy = d.id; return; }
+      if (dt < 0.18) return; const v = perc(r);
+      if (v > QBI.rpoO - 0.5 && t >= r.bt - 0.35) { RN = false; CRES = 'complete'; for (const p of rushers) if (!D[p].vs) D[p].free = 1; throwTo(r, 'rpo'); return; }
+      if (dt > 0.95 || v < 0.2) { if (nr > 2 && kIns > gauss(R) * 0.5 - 0.1) { keepIt(Q, sd); return; } const [bo, bv] = bestSeen(); if (bo && bv > 0.4) { RN = false; CRES = 'complete'; throwTo(bo, 'rpo'); } else { res = throwAway(8); RN = false; } } }
+    // on an RPO the men in coverage stay with their receivers until the ball is clearly handed off
+    const inCov = d => OPT === 'rpo' && !d.rdM && !d.blitz && (!RN || !(carrier && t > (TM.hand || TM.keep || 0) + (d.man ? 0.55 : 0.35))) && (!RN || d.id[0] === 'C' || d.deepS || ((!!d.man || !!d.apex) && !(d.biteR > 0)));
     // every defender's own job until he's sure where the ball is going
-    function runDef(ref, rb) { const sd = RUN.side; let see = ref;
+    function runDef(ref, rb) { const sd = RUN.side, Q0 = O.QB; let see = ref;
       for (const d of DEF) { if (d.down > 0 || d.vs) continue; d.cap = null;
-        if (RUN.slot && RUN.slot !== 'RB') { const home = (d.x - C) * sd > 3; /* the men on the side he's coming to have him in front of them */ const flip = RUN.h1 != null && t > (TM.hand != null ? TM.hand : 99) + (home ? -0.05 : d.rdT * 0.3) + (RUN.sell || 0) || home && RUN.h1 != null && rb.x * sd > (C - sd * 4) * sd && t > RUN.h1 + d.rdT * 0.8 + (RUN.sell || 0); see = flip ? ref : O.RB; if (!flip) d.purs = 0; } else see = ref;
-        if (d.purs) continue; const L0 = d.id[0];
+        if (RUN.slot && RUN.slot !== 'RB') { const home = (d.x - C) * sd > 3; /* the men on the side he's coming to have him in front of them */ const flip = RUN.h1 != null && t > (TM.hand != null ? TM.hand : 99) + (home ? -0.05 : d.rdT * 0.3) + (RUN.sell || 0) || home && RUN.h1 != null && rb.x * sd > (C - sd * 4) * sd && t > RUN.h1 + d.rdT * 0.8 + (RUN.sell || 0); see = flip ? ref : O.RB; if (!flip) d.purs = 0; } else see = OPT && carrier && t < d.seeT && O.RB ? (carrier === O.RB ? Q0 : O.RB) : ref;
+        if (d.purs || inCov(d)) continue; const L0 = d.id[0];
+        if (d.rdM && (!carrier || t < d.seeT)) { if (t < d.rdT) { d.tx = d.x; d.ty = d.y - 0.6; continue; } // the read man: between the back and the quarterback, wherever his gut puts him
+          const b = O.RB, k = d.key, o = d.x > C ? 1 : -1, inX = OPT === 'power' ? d.hx0 + o * (carrier === O.QB ? 5 : 3) : carrier === O.QB ? b.x + b.vx * 0.4 : b.x + b.vx * 0.35 + o * 0.6, stX = OPT === 'power' ? d.hx0 - o * 0.7 : d.hx0 + o * 0.7; d.tx = inX * k + stX * (1 - k); d.ty = -0.8 - k * 0.7; d.cap = 3 + k * 3.5; if (carrier === O.QB) d.tx = inX; continue; }
         if (t < d.rdT) { if (L0 === 'D') { d.tx = d.x; d.ty = d.y - 0.8; } else if (L0 === 'L') { d.tx = d.x; d.ty = d.y - (RUN.draw ? -0.6 : 0.4); } else { d.tx = d.x; d.ty = d.y + (d.deepS ? 0.8 : 0); } continue; }
         // where he'll cross the line if he keeps going (before the exchange: where his path points)
         const T = clamp((0.3 - see.y) / Math.max(see.vy, 2.5), 0, 1.1), px = clamp(see.x + see.vx * T * 0.9, 2, W - 2), wide = Math.abs(see.x - C) > 6.5 && carrier && see === ref;
@@ -788,7 +858,8 @@
     // free man meets him or he runs into a pile. What he sees carries an error that shrinks with his feel (burst + power), and every
     // hard cut costs him speed. No lane is handed to him.
     function runVision(c) { if (c.look && t < c.look) return; c.look = t + 0.13;
-      const hx = RUN.hx, sd = RUN.side, v0 = Math.max(3.2, hyp(c.vx, c.vy)), q = c.p || {}, feel = ((q.burst || q.speed || 64) * 0.6 + (q.power || q.yac || 64) * 0.4), sg = clamp(RB_.see - (feel - 64) * 0.012, 0.3, 1.2);
+      if (OPT && c === O.QB && RUN.out && t - TM.keep < 1 && Math.abs(c.x - C) < Math.abs(RUN.E.x - C) + 1.2) { c.tx = RUN.hx + RUN.side * 2; c.ty = -3.6; c.thru = 2; c.hd = RUN.side > 0 ? 0.3 : Math.PI - 0.3; return; } // he gets outside the end first, then turns it up
+      const hx = RUN.hx, sd = RUN.side, v0 = Math.max(3.2, hyp(c.vx, c.vy)), q = c.p || {}, feel = c === O.QB ? (q.mob || 64) * 0.7 + 18 : ((q.burst || q.speed || 64) * 0.6 + (q.power || q.yac || 64) * 0.4), sg = clamp(RB_.see - (feel - 64) * 0.012, 0.3, 1.2);
       if (c.y < (RUN.out ? -3.4 : -2.9) && !(DEF.some(d => !d.vs && !(d.down > 0) && hyp(d.x - c.x, d.y - c.y) < 2.6))) { c.tx = RUN.out ? hx : c.x + (hx - c.x) * 0.9; c.ty = RUN.out ? -1.2 : -0.4; c.thru = 2; c.hd = Math.atan2(c.ty - c.y, c.tx - c.x); return; }
       let best = -1e9, ba = Math.PI / 2; const cur = Math.atan2(c.vy, c.vx), N = 15;
       for (let i = 0; i < N; i++) { const a = -0.12 + i / (N - 1) * (Math.PI + 0.24), ux = Math.cos(a), uy = Math.sin(a); let s = 0, stop = 7;
@@ -817,14 +888,15 @@
       // rushers vs blockers
       if (RUN) runTick();
       else for (const b of blockers) { const d = b.d; if (d.shed) continue;
-        d.win += ((d.rush - b.pb) * KS.rd + KS.rb + gauss(R) * KS.rn) * DT * (t > 3 ? KS.late : 1);
+        d.win += ((d.rush - b.pb) * KS.rd + KS.rb + gauss(R) * KS.rn) * DT * (t > 3 ? KS.late : 1) + ((moveT != null && t - moveT > QBI.offT) || (ev.scramble && t - ev.scrT > 0.6) ? QBI.off * DT : 0); // once the QB leaves the pocket his blockers don't know where he is, so their men come off sooner
         // the pair meets at the blocker's set point and gets driven back toward the QB as the rusher wins
         const into = clamp(d.win, 0, 1), qx = O.QB.x, ay = -1.6 - into * 2.1, ax = b.o.hx[0] + (qx - b.o.hx[0]) * 0.1 + (d.x - b.o.x) * 0.3;
-        b.o.tx = ax; b.o.ty = Math.max(O.QB.y + 1, ay); b.o.cap = 4;
+        b.o.tx = BOOT && t < 1.2 ? b.o.hx[0] - bs * 1.6 * Math.min(1, t) : ax; b.o.ty = BOOT ? ay : Math.max(O.QB.y + 1, ay); b.o.cap = 4;
         d.tx = b.o.x + (d.x - b.o.x) * 0.5; d.ty = b.o.y + 0.75; d.cap = 4;
         if (d.win > 1 + (b.o === freeOL[0] ? 0 : 0)) { d.shed = 1; d.cap = 0; b.o.cap = 0; { const qx1 = O.QB.x - d.x, qy1 = O.QB.y - d.y, ql = Math.max(0.3, hyp(qx1, qy1)), v1 = clamp(2.6 + (d.rush - b.pb) * 0.03, 1.8, 3.6); d.vx = qx1 / ql * v1; d.vy = qy1 / ql * v1; d.pl = 0; } /* he wins by driving through or past his man, so he comes off the block already moving (12/23) */ if (!pz) pz = { by: d.name || '', id: d.id, vs: b.o.name || '', spot: b.o.id, t: +t.toFixed(2) }; } }
-      if (!RUN) for (const id of rushers) { const d = D[id]; if (!(d.shed || d.free)) continue; if (carrier && carrier !== O.QB) chase(d, carrier); else chase(d, O.QB, 0.4); }
+      if (!RN) for (const id of rushers) { const d = D[id]; if (!(d.shed || d.free)) continue; if (d.bootT && t < d.bootT) { d.tx = C - bs * 1.5; d.ty = -3.2; continue; } if (carrier && carrier !== O.QB) chase(d, carrier); else chase(d, O.QB, 0.4); }
       // receivers: route, then vision (sit in the hole, slide away from the nearest man, scramble drill)
+      if (OPT === 'rpo' && RN && carrier) for (let i = rec.length - 1; i >= 0; i--) if (t > rec[i].hwT) { const r = rec[i]; rec.splice(i, 1); r.stalk = 1; r.cap = null; r.hit = null; } // they see it's a run and block
       for (const r of rec) { if (r === carrier || (ball && r === ball.to)) continue;
         if (ball && ball.wild && phase === 'air') { const away = r.vx * (O.QB.x - r.x) + r.vy * (O.QB.y - r.y) < 0, rt = clamp(0.32 - ((r.p.route || 64) - 64) * 0.004, 0.18, 0.45) + (away ? 0.35 : 0);
           if (ball.t > rt && hyp(r.x - ball.tx, r.y - ball.ty) / Math.max(r.top, 1) < ball.ft - ball.t + 0.6) { r.tx = ball.tx; r.ty = ball.ty; r.cap = null; r.thru = 2; continue; } }
@@ -836,7 +908,7 @@
         else if (r.run) runOn(r, r.x, r.y);
         else { r.tx = r.wps[r.wps.length - 1][0]; r.ty = r.wps[r.wps.length - 1][1]; } }
       // coverage
-      const clm = new Set(); if (!RUN) for (const d of cover) { d.ped = 0; if (ball && phase === 'air' && ball.rel != null && t - ball.rel > readT_(d)) { airJob(d); continue; } /* until he's read the throw he keeps covering (12/23: he used to coast to a stop for that beat) */
+      const clm = new Set(); if (!RUN || OPT === 'rpo') for (const d of cover) { if (RUN && !inCov(d)) continue; d.ped = 0; if (ball && phase === 'air' && ball.rel != null && t - ball.rel > readT_(d)) { airJob(d); continue; } /* until he's read the throw he keeps covering (12/23: he used to coast to a stop for that beat) */
         // a QB scramble: men in man coverage have their backs to him and zone players need a beat to see it, so they stay with
         // their coverage until they do (real scrambles gain ~7.5 yd because the coverage turns late)
         if (carrier && !(carrier === O.QB && t - (ev.scrT || t) < (d.man ? 0.9 : (d.react || 0.25) + 0.3))) { chase(d, carrier); continue; }
@@ -861,38 +933,43 @@
           for (const r of rec) { const dz = hyp(r.x - zx, r.y - zy), inZ = deepZ ? Math.abs(r.x - zx) < zr && r.y > zy - 9 : Math.abs(r.x - zx) < zr && r.y > -3 && r.y < zy + zr, k = deepZ ? -r.y : dz - (r === eye ? 3 : 0) + (clm.has(r) ? 5 : 0); if (inZ && k < tb) { tb = k; thr = r; } } if (thr && !deepZ) clm.add(thr); /* (12/23) an underneath man owns his slice of the width from the line up (flats and drags used to run under the circle around his landmark with nobody on them), and two zones don't take the same man while another runs free */
           if (thr) { const nz = Math.round(d.react / DT), [lx, ly] = lagAhead(thr, nz, d.react + PHYS.look), mV = vLag(thr, nz), wz = deepZ ? 0.75 : 0.92; /* he matches the man in his zone and passes him off at its edge */ d.fv = deepZ ? [mV[0] * 0.75, d.ped ? 0 : Math.max(0, mV[1])] : [Math.abs(lx - zx) < zr ? mV[0] : 0, Math.abs(ly - zy) < zr ? mV[1] : 0]; d.tx = clamp(lx * wz + zx * (1 - wz), zx - zr, zx + zr); if (deepZ && thr.vy > 3 && d.y > thr.y) d.ped = 1; d.ty = deepZ ? Math.max(thr.y + 2.5, zy - 4, thr.vy > 3 && d.y > thr.y ? d.y + PHYS.pedal : -99) : clamp(ly < zy - 3 ? ly * 0.65 + zy * 0.35 : ly * 0.92 + zy * 0.08 - 0.4, 1, zy + zr) /* top down: over a short man he keeps a couple of yards of depth and drives on the throw */; }
           else { d.tx = zx + (O.QB.x - C) * 0.15; d.ty = zy; } } }
+      // once the quarterback is out of the pocket his linemen don't stand and watch: they turn and work back toward him
+      if (!RUN && (moveT != null || ev.scramble) && phase !== 'air' && phase !== 'loose' && (!carrier || carrier === O.QB)) for (let i = 0; i < 5; i++) { const o = O['OL' + i]; if (o.down > 0 || blockers.some(b => b.o === o && !b.d.shed)) continue; o.tx = o.x + clamp((O.QB.x - o.x) * 0.5, -4, 4); o.ty = Math.min(o.y + 1.5, Math.max(O.QB.y + 2, 0)); o.cap = 4.5; }
       // QB
-      const Q = O.QB; if (phase === 'drop') { Q.tx = Q.x; Q.ty = Math.min(form.QB[1], -(pa ? 7 : 5.6)); if (t >= T0) phase = 'read'; }
-      let press = 99, pd = null; if (!RUN) for (const id of rushers) { const d = D[id]; if (!(d.shed || d.free)) continue; const dd = hyp(d.x - Q.x, d.y - Q.y); if (dd < press) { press = dd; pd = d; } }
+      const Q = O.QB; if (phase === 'drop' && BOOT) { Q.tx = C - bs * 1.3; Q.ty = -4.4; Q.cap = 5; if (O.RB && O.RB.route === 'block' && !O.RB.kept) { O.RB.tx = C - bs * 3; O.RB.ty = -1.5; }
+        if (t >= QBI.boot) { phase = 'boot'; ev.boot = 1; Q.cap = null; onRun = true; moveT = t; Q.tx = clamp(C + bs * 15, 5, W - 5); Q.ty = -6.8; } }
+      else if (phase === 'drop') { Q.tx = Q.x; Q.ty = Math.min(form.QB[1], -(pa ? 7 : 5.6)); if (t >= T0) phase = 'read'; }
+      let press = 99, pd = null; if (!RUN) for (const id of rushers) { const d = D[id]; if (!(d.shed || d.free) || (d.bootT && t < d.bootT)) continue; const dd = hyp(d.x - Q.x, d.y - Q.y); if (dd < press) { press = dd; pd = d; } }
       if (pd && press < 2.6 && pressT == null) { pressT = t; ev.pressured = true; }
-      if (pd && press < PHYS.feel && feelT == null) feelT = t; // he sees a man come free well before he's on him (Chat 3: he used to notice only inside 2.2 yd, a quarter second before the hit)
-      if ((phase === 'read' || phase === 'scramble' || phase === 'drop') && pd && press < 0.9 && !pd.missed) {
+      if (pd && press < PHYS.feel && feelT == null) { feelT = t; feelD = pd; }
+      if (!RUN && feelT == null && phase === 'read') for (const b of blockers) if (!b.d.shed && b.d.vs && b.d.win > feelW && !(b.d.down > 0)) { feelT = t; feelD = b.d; } // (12/24) he feels his blocker losing before the man is through, a smart QB sooner
+      // he sees a man come free well before he's on him (Chat 3: he used to notice only inside 2.2 yd, a quarter second before the hit)
+      if ((phase === 'read' || phase === 'scramble' || phase === 'boot' || phase === 'drop') && pd && press < 0.9 && !pd.missed) {
         // he's got him: the rusher's tackle (his tackling, closing speed, size, and coming from where the QB isn't looking)
         // against the QB's elusiveness and strength. A spy nearby takes away the escape route.
         const ey = eyesX(), blind = (pd.y < Q.y + 0.4) || (ey && (pd.x - Q.x) * (ey.x - Q.x) < 0 && Math.abs(pd.x - Q.x) > 0.6);
         const close = Math.min(9, hyp(pd.vx - Q.vx, pd.vy - Q.vy)), spyN = I.spy && DEF.some(d => d.spy && hyp(d.x - Q.x, d.y - Q.y) < 4);
         const tq = ((pd.tack || 64) - 64) * 0.03 + close * 0.06 + (blind ? 0.9 : 0) + ((pd.wt || 260) - (qb.wt || 222)) * 0.004 + (spyN ? 0.6 : 0);
         const eq = PHYS.esc0 + ((qb.mob || 64) - 64) * 0.03 + ((qb.wt || 222) - 222) * 0.008 + (F['QB:escape'] && !spyN ? 0.6 * F['QB:escape'] : 0) + (blind ? 0 : PHYS.seeHim) + gauss(R) * PHYS.escN; // a man he sees coming he can sidestep
-        if (!escaped && eq > tq) { escaped = t; ev.escape = true; pd.down = 0.9; pd.missed = 1; if (F['QB:escape'] && !spyN) use('QB', 'escape'); phase = 'scramble'; const sd = Q.x > pd.x ? 1 : -1; Q.tx = clamp(Q.x + sd * 7, 3, W - 3); Q.ty = Q.y + 1; }
+        if (!escaped && eq > tq) { escaped = t; ev.escape = true; pd.down = 0.9; pd.missed = 1; if (F['QB:escape'] && !spyN) use('QB', 'escape'); phase = 'scramble'; moveT = t; const sd = Q.x > pd.x ? 1 : -1; Q.tx = clamp(Q.x + sd * 9, 2, W - 2); Q.ty = Math.min(-2, Q.y + 1); }
         else { res = { result: 'sack', y: Q.y }; ev.sackBy = pd.id; ev.blind = blind || undefined;
           // strip: hit force (his weight x closing speed, more from the blind side) against the QB's grip on the ball
           if (((pd.wt || 260) / 280) * close * (blind ? 1.25 : 1) * 0.25 - PHYS.strip0 - ((qb.iq || 64) - 64) * 0.015 + gauss(R) * PHYS.fumN > 0) { res = null; fumbleOut(Q, pd, 'sack'); }
           else break; }
       }
-      // his best running lane: straight ahead or off either guard. A rusher who has run past him (deeper than the QB) is out of
-      // every lane, and so is a man still on a block, so a pocket that collapses from the edges opens the middle (Chat 3)
-      let lane = 99, laneX = Q.x; if (phase === 'read' || phase === 'scramble') { lane = 0; for (const lx of [Q.x - 5, Q.x, Q.x + 5]) { if (lx < 3 || lx > W - 3) continue; let m = 99;
-        for (const d of DEF) { if ((d.vs && !d.shed) || d.down > 0 || d.y < Q.y - 0.5) continue; const dd = hyp(d.x - lx, d.y - 1.5); if (dd < m) m = dd; } if (m > lane) { lane = m; laneX = lx; } } }
-      // takes off: he sees a lane (a faster QB needs less of one) and nothing he trusts downfield
-      if (phase === 'read' && !I.spy && t > 2.3 && press > 2.2 && (pressT != null || held || read >= (Q.top >= 7.8 ? 3 : 5)) && seeLane(lane) > KS.lane - 0.4 - (Q.top - 7.9) * 6 && bestSeen(runY)[1] < 1.5) { if (pressT == null) ev.covScr = true; carrier = O.QB; phase = 'yac'; ev.scramble = true; ev.scrT = t; }
+      // takes off from the pocket (12/24): once he starts thinking about it (his instinct, sooner with a man on him) he looks for room. What he
+      // thinks he'd gain has to beat what he needs to see, and the more open his best man looks the more it takes to leave.
+      if (phase === 'read' && !I.spy && (t > thinkT || (feelT != null && t > feelT + 0.12)) && looks.length >= (ins > 0.7 || feelT != null ? 1 : 2) && lookRun()) { const bv = bestSeen(runY)[1];
+        if (runW > QBI.need - ins * QBI.needI - (feelT != null ? QBI.press : 0) + clamp(bv - QBI.thr, -0.8, 3) * QBI.open) takeOff(feelT != null ? 'left' : 'covScr'); }
       if (phase === 'read') { const cur = O[order[read % Math.max(1, order.length)]]; if (!cur || t >= brk(cur) - 0.25 || read >= order.length) readT += DT;
         // feels it: once the pressure has been there long enough for him to notice (IQ), he steps up or slides away from it
-        if (feelT != null && press < PHYS.feel && !held && !Q.felt && t - feelT > clamp(0.35 - (iq - 64) * 0.006, 0.1, 0.6)) { Q.felt = 1; ev.felt = +seeLane(lane).toFixed(1);
-          // a lane he can get through before the man gets to him and nobody he trusts open yet: he leaves the pocket (Chat 3,
-          // Nick 12/13: scrambles a bit more often, never every snap). A faster QB needs less of a lane.
-          const ex = clamp(laneX, 3, W - 3), ey = Q.y + 3, qT = runT(Q, hyp(ex - Q.x, ey - Q.y), 0), rT = runT(pd, hyp(ex - pd.x, ey - pd.y), 0); // can he beat that man to the lane?
-          if (!I.spy && seeLane(lane) > PHYS.scrL - (Q.top - 7.9) * 1.5 && rT > qT + sigQ * gauss(R) * 0.3 && bestSeen(runY)[1] < 1.9) { ev.left = 1; carrier = Q; phase = 'yac'; ev.scramble = true; ev.scrT = t; Q.tx = clamp(laneX, 3, W - 3); Q.ty = 2; }
-          else { Q.tx = clamp(Q.x + (pd.x > Q.x ? -1.5 : 1.5), C - 5, C + 5); Q.ty = Math.min(Q.y + 1.2, -2.5); } }
+        if (feelT != null && (pd || (feelD && feelD.win > 0.5)) && !held && !Q.felt && t - feelT > clamp(0.22 - (iq - 64) * 0.005, 0.06, 0.45)) { Q.felt = 1; const fd = pd || feelD; ev.felt = 1;
+          // step up, slide away from it, or break the pocket on the open side. Breaking out is worth more the more it's his game (instinct, legs)
+          // and the more room there is outside; a statue would rather climb the pocket. He keeps his eyes downfield either way.
+          const away = fd.x > Q.x ? -1 : 1, rm = m => { let r0 = 9; for (const d of DEF) { if (d.down > 0 || (!rushers.includes(d.id) && d.y > 6)) continue; r0 = Math.min(r0, hyp(d.x - (Q.x + m * 6), d.y - (Q.y + 0.5)) + (d.vs && !d.shed ? 1.5 : 0)); } return r0; };
+          const so = sg0 => rm(sg0) * 0.22 + ins * QBI.brk + (Q.top - 8.2) * 0.5 + (sg0 === away ? 0.5 : -0.9) + gauss(R) * sigQ * 0.6, oL = so(-1), oR = so(1), up = 1.45 + (Math.abs(fd.x - Q.x) > 1.5 && fd.y < Q.y + 2.5 ? 0.7 : 0) + Math.max(0, -ins) * 0.45 + gauss(R) * sigQ * 0.5;
+          if (Math.max(oL, oR) > up) { phase = 'scramble'; ev.roll = 1; onRun = true; moveT = t; Q.tx = clamp(Q.x + (oR > oL ? 1 : -1) * 13, 2, W - 2); Q.ty = Math.min(-3.5, Q.y + 1.5); }
+          else { Q.tx = clamp(Q.x + away * 1.5, C - 5, C + 5); Q.ty = Math.min(Q.y + 1.2, -2.5); } }
         const th = (cur && cur.deep ? 1.35 + KS.deepTh : 1.35) + (cur && !cur.deep && read < order.length ? (I.down >= 3 && cur.y < I.togo - 1 ? 0.9 : cur.y < runY ? 0.4 : 0) : 0) /* (12/24) a man short of the sticks has to be more open before he settles for him, most of all on 3rd down */ - 0.2 * Math.max(0, t - 2.9) - (read >= order.length ? 0.2 : 0) - (pressT != null ? 0.25 : 0) - (I.chem && cur && I.chem[cur.slot] ? I.chem[cur.slot] * 0.4 : 0);
         if (cur && readT > 0.05) { const o1 = perc(cur);
           if (readT > rdT * 0.5 && looks.length === read) looks.push([cur.slot, +t.toFixed(2), +openness(cur).toFixed(2)]);
@@ -908,19 +985,24 @@
         if (phase === 'read' && read >= order.length * 2) { held = true;
           const rb = O.RB && O.RB.route !== 'block' ? O.RB : null, ro = rb ? perc(rb) : -9;
           if (rb && ro > 0.4) { ev.checkdown = true; throwTo(rb, 'check'); }
-          else if (!I.spy && seeLane(lane) > 4 - (Q.top - 7.9) * 3 && (Q.top > 7.4 || pressT != null)) { phase = 'scramble'; ev.covScr = true; let l = 9, rr = 9; for (const d of DEF) { if (d.vs && !d.shed) continue; if (d.x < Q.x) l = Math.min(l, hyp(d.x - Q.x, d.y - Q.y)); else rr = Math.min(rr, hyp(d.x - Q.x, d.y - Q.y)); } Q.tx = Q.x + (l > rr ? -4 : 4); Q.ty = 2; }
           else if (pressT != null && press < 2 && bestSeen()[1] < 0.3) { res = throwAway(2); break; }
           else if (t > 4.6) { const [bo, bv] = bestSeen(); if (bo && bv > 0.6) throwTo(bo, 'late'); else if (bo && bv > -0.3) throwTo(bo, 'force'); else { res = throwAway(3); break; } }
           // nowhere to run yet: he slides a couple of steps away from it and keeps reading, and feels it again if it keeps coming
           else if (pd) { const sd = Q.x > pd.x ? 1 : -1; Q.tx = clamp(Q.x + sd * 2, 3, W - 3); Q.ty = Math.min(Q.y + 0.8, -3); Q.felt = 0; feelT = t + 0.45; ev.slid = 1; } }
       }
-      if (phase === 'scramble') { onRun = true; // throw on the run to a man on the side he's rolling to if he sees him open, else take what's there
-        const side = Q.vx > 0.5 ? 1 : Q.vx < -0.5 ? -1 : 0, [bo, bv] = bestSeen(Q.y + 1, side);
-        if (bo && bv > 1.4 && Q.y < -0.5) { if (escaped) ev.improv = true; throwTo(bo, 'run'); }
-        else if (Q.y < 0 && seeLane(lane) > 4 - (Q.top - 7.9) * 3 && press > 1.2) { carrier = Q; phase = 'yac'; ev.scramble = true; ev.scrT = t; }
-        else if (escaped && t - escaped > 1.7) { if (bv < 0.3) { res = throwAway(4); break; } escaped = t; }
-        else if (Q.y < 0) { Q.ty = Math.min(-1, Q.y + 1); }
-        else { Q.tx = clamp(Q.tx, 2, W - 2); if (t > 7) { res = throwAway(5); break; } if (Q.x < 2.5 || Q.x > W - 2.5) { res = throwAway(6); break; } } }
+      // on the move (he broke the pocket, slipped a man, or it's a bootleg): eyes downfield on his side of the field, and every look he weighs the
+      // best man he sees against what he thinks he can run for. At the line he has to choose.
+      if (phase === 'boot' && t - moveT > 1.9) phase = 'scramble'; // the play is over as drawn: receivers start working back to him
+      if (phase === 'scramble' || phase === 'boot') { onRun = true; if (moveT == null) moveT = t;
+        const mv = t - moveT, side = Q.vx > 0.5 ? 1 : Q.vx < -0.5 ? -1 : 0, [bo, bv] = bestSeen(phase === 'boot' ? -1 : Q.y + 1, side), late = mv > (ev.boot ? 2.7 : 2.1), line = Q.y > -1.1, edgeN = Q.x < 3 || Q.x > W - 3, look = t >= lookT;
+        if (look) lookRun(); // what each choice is worth to him right now, in yards: the throw by how open and how far, the run by the room he sees and his instinct
+        const vP = bo && bv > 0.5 && !line ? clamp(0.32 + bv * 0.13, 0, 0.85) * (Math.max(0, bo.y) + 4.5) : -9, vR = I.spy || (ev.boot && Math.abs(Q.x - C) < 4) || press < 1.2 ? -9 : runW + ins * QBI.onMI - QBI.onM, hold = (press < 2.4 ? 1.5 : 4.4) - Math.max(0, mv - 1) * 2.2; // with time he waits for something better
+        if (mv < QBI.set && press > 1.8 && !line) {} // his feet first: out of the fake, or away from the man
+        else if (vP >= hold && vP >= vR) { if (escaped || ev.roll) ev.improv = true; throwTo(bo, ev.boot ? 'boot' : 'run'); }
+        else if (vR >= hold && look) takeOff(null);
+        else if (late || line || edgeN) { if (!line && bo && bv > 0.35) throwTo(bo, 'run'); else if (!I.spy && runE > 1.2 - ins && press > 1.3 && !edgeN) takeOff(null); else { res = throwAway(ev.boot ? 7 : 4); break; } }
+        else if (t > 7) { res = throwAway(5); break; }
+        else if (phase === 'scramble' && Math.abs(Q.tx - Q.x) < 1.5) { Q.tx = clamp(Q.x + (Q.vx >= 0 ? 1 : -1) * 5, 1.5, W - 1.5); Q.ty = Math.min(-1.6, Q.y + 1); } }
       if (phase === 'air') { if (ball.rel == null) ball.rel = t; ball.t += DT; const k = Math.min(1, ball.t / ball.ft); ball.x = ball.sx + (ball.tx - ball.sx) * k; ball.y = ball.sy + (ball.ty - ball.sy) * k;
         const r = ball.to; if (ball.t > clamp(0.32 - ((r.p.route || 64) - 64) * 0.004, 0.18, 0.45) * (r.wps && r.wp >= r.wps.length && !r.run && !r.deep ? 0.4 : 1)) /* a man who has sat down is already facing the QB */ { r.tx = ball.tx; r.ty = ball.ty; r.cap = null; r.thru = 2; } // he tracks it once he's read the flight
         if (ball.t >= ball.ft) { TM.arr = +t.toFixed(2); if (globalThis.PTL) PTL.last = null; const c = resolveCatch(); if (globalThis.PTL && PTL.last) PTL.last.res = c.result === 'incomplete' ? c.how || 'inc' : c.result; if (c.result === 'loose') ev.place = 'high'; else { ev.place = c.result === 'complete' ? (hyp(r.x - ball.tx, r.y - ball.ty) < 0.6 ? 'stride' : ball.ty > r.y ? 'long' : 'behind') : c.how === 'overthrow' ? 'long' : c.how === 'underthrow' ? 'low' : 'high';
@@ -934,15 +1016,16 @@
           // he comes down with what his jump allowed (landJump); on a contested catch the defender is on him
           ev.landH = +landJump(r, ball.rB).toFixed(2); if (ev.contested) { r.ctd = ev.cov; r.ctT = t; } } } }
       if (phase === 'yac' && carrier) { const c = carrier;
-        if (RUN && c.y < 9) runVision(c);
+        if (RN && c.y < 9) runVision(c);
+        else if (c === O.QB && ev.scramble && c.y < -1) { lookRun(); c.tx = clamp(runX + (runX - c.x) * 0.3, 0.5, W - 0.5); c.ty = 1.5; c.thru = 2; } // he runs to the room he saw, and adjusts as it moves
         else if (!c.look || t > c.look) { c.look = t + 0.15; let best = -1e9, bx = c.x, by = c.y + 4; // pick the lane with the most time before anyone gets there
           for (let a = 0; a < 9; a++) { const ang = (c.x < 7 || c.x > W - 7 ? 0.1 + a / 8 * 2.94 : 0.35 + a / 8 * 2.44); let lx = c.x + Math.cos(ang) * 5, ly = c.y + Math.sin(ang) * 5, out = 0; if (lx < 0.5 || lx > W - 0.5) { const k = ((lx < 0.5 ? 0 : W) - c.x) / (lx - c.x); out = 1; ly = c.y + (ly - c.y) * k; lx = lx < 0.5 ? -1 : W + 1; } /* (12/24) the sideline is a way out: with nothing left inside he takes what he can get and steps out instead of taking the hit */
-            let m = 9; for (const d of DEF) { if ((d.vs && !d.shed) || d.down > 0) continue; m = Math.min(m, hyp(d.x - lx, d.y - ly) / d.top); }
+            let m = 9; for (const d of DEF) { if (d.down > 0) continue; if (d.vs && !d.shed) { if (c === O.QB) { const u = clamp(((d.x - c.x) * (lx - c.x) + (d.y - c.y) * (ly - c.y)) / 25, 0, 1); if (hyp(c.x + (lx - c.x) * u - d.x, c.y + (ly - c.y) * u - d.y) < 1.3) m = Math.min(m, 0.2); } continue; } /* a quarterback doesn't run into the pile */ m = Math.min(m, hyp(d.x - lx, d.y - ly) / d.top); }
             const sc = Math.min(m, 1.6) * 2 + (ly - c.y) * 0.45 + (c.y < 0 && ly > c.y ? 0.4 : 0) + (out ? (I.edge > 0 ? 0.6 : I.edge < 0 ? -3 : c === O.QB ? 0.9 : 0) : sideW(lx)); if (sc > best) { best = sc; bx = lx; by = ly; } }
           c.tx = bx; c.ty = by; c.cap = null; }
-        const okD = d => !((d.vs && !d.shed) || d.down > 0) && !(!(d.shed || d.free) && rushers.includes(d.id)) && !(c === O.QB && !rushers.includes(d.id) && t - (ev.scrT || 0) < (d.man ? 0.9 : (d.react || 0.25) + 0.3));
-        pursue(DEF.filter(d => okD(d) && (!RUN || d.purs)), c, 1);
-        for (const d of DEF) { const eng = RUN && d.vs && !d.shed && !(d.down > 0) && !d.tried; if (!okD(d) && !eng) continue; // a man still on his block can get an arm on a runner who comes right by him
+        const okD = d => !((d.vs && !d.shed) || d.down > 0) && !(!(d.shed || d.free) && rushers.includes(d.id)) && !(c === O.QB && ev.scramble && !rushers.includes(d.id) && t - (ev.scrT || 0) < (d.man ? 0.9 : (d.react || 0.25) + 0.3));
+        pursue(DEF.filter(d => okD(d) && (!RN || d.purs)), c, 1);
+        for (const d of DEF) { const eng = (RN || ev.scramble) && d.vs && !d.shed && !(d.down > 0) && !d.tried; if (!okD(d) && !eng || (OPT && RN && t < d.seeT)) continue; /* a man who bought the fake is going for the other one */ // a man still on his block can get an arm on a runner who comes right by him
           if (hyp(d.x - c.x, d.y - c.y) < (eng ? RB_.arm : KS.tk)) { // contact: the tackle comes out of the angle, the speeds and the two men
             const cs = hyp(c.vx, c.vy), rv = hyp(d.vx - c.vx, d.vy - c.vy), qbC = c === O.QB;
             // (12/15 Chat 10) where he is, not which way he's running: +1 in front of the carrier's run, 0 beside him, -1 behind him.
@@ -956,38 +1039,39 @@
             // his best move for the spot is what he beats him with (moves fire their abilities). League anchor: ~13% missed (NGS 2024)
             let k = null, ab = 0, el = agil; if (!qbC && sees && I.mv) { const short = I.togo <= 2, sc = k0 => I.mv.rate(c.p, k0) + I.mv.ab(c.p, k0) * 6 + (short && (k0 === 'truck' || k0 === 'stiff') ? 8 : 0) + (Math.abs(head) < 0.45 && k0 === 'stiff' ? 5 : 0) + (head > 0.6 && (k0 === 'juke' || k0 === 'spin') ? 4 : 0);
               k = I.mv.set(c.p).sort((a, b) => sc(b) - sc(a))[0]; ab = I.mv.ab(c.p, k); el = Math.max(agil, I.mv.rate(c.p, k) + ab * 6); }
-            const tv = PHYS.tk0 + (tack - 64) * (RUN ? RB_.tack : 0.035) + head * 0.45 - Math.max(0, 2 - close) * 0.12 + Math.min(0.12, Math.max(0, close - 2) * 0.02) - (el - 64) * (RUN ? RB_.el : 0.03) * mo * sees + inIt - (eng ? RB_.armP : 0) - (RUN ? RB_.tk : 0), first = !d.tried, miss = first && tv + gauss(R) * PHYS.tkN < 0;
+            const tv = PHYS.tk0 + (tack - 64) * (RN ? RB_.tack : 0.035) + head * 0.45 - Math.max(0, 2 - close) * 0.12 + Math.min(0.12, Math.max(0, close - 2) * 0.02) - (el - 64) * (RN ? RB_.el : 0.03) * mo * sees + inIt - (eng ? RB_.armP : 0) - (RN ? RB_.tk : 0), first = !d.tried, miss = first && tv + gauss(R) * PHYS.tkN < 0;
             if (globalThis.TKT && first && !qbC) TKT.push({ id: d.id, role: d.spy ? 'spy' : rushers.includes(d.id) ? 'rush' : d.man ? 'man' : d.zone ? (d.zone[3] ? 'deep' : 'zone') : '?', head: +head.toFixed(2), close: +close.toFixed(1), sees, mv: k, v: +tv.toFixed(2), miss, n: tackleTries.length }); // tools/tackle_trace.js
             if (miss) { d.tried = 1;
-              if (eng) { slow(c, 0.7); continue; } if (RUN) slow(c, k === 'juke' || k === 'spin' ? 0.8 : 0.65);
+              if (eng) { slow(c, 0.7); continue; } if (RN) slow(c, k === 'juke' || k === 'spin' ? 0.8 : 0.65);
               if (k && tackleTries.length < 2) { tackleTries.push({ k, ok: true }); TM.mv.push([c.id, k, +t.toFixed(2), d.id, 1]); if (ab) I.mv.fire(c.p, k); d.down = 1.1; d.vx = -d.vx; } else d.down = 0.7; continue; }
             if (k && !d.tried && tackleTries.length < 2 && el > agil + 4) { tackleTries.push({ k, ok: false }); TM.mv.push([c.id, k, +t.toFixed(2), d.id, 0]); } // tried a move and got wrapped up
             // he falls the way his weight and momentum carry him: a back running downhill at full speed pushes on, one hit standing still doesn't
-            const fall = qbC ? 0.3 : clamp(0.6 + ((c.p.wt || 205) - (d.wt || 210)) * 0.012 + (RUN ? Math.max(0, c.vy) * 0.17 * RB_.fall * 2 - 0.5 * RB_.fall + ((c.p.power || 64) - 64) * 0.012 : 0) + gauss(R) * 0.4, 0, RUN ? 3 : 2);
-            if (RUN) ev.gangN = DEF.filter(q => hyp(q.x - c.x, q.y - c.y) < 1.9 && !(q.down > 0)).length;
+            const fall = qbC ? 0.3 : clamp(0.6 + ((c.p.wt || 205) - (d.wt || 210)) * 0.012 + (RN ? Math.max(0, c.vy) * 0.17 * RB_.fall * 2 - 0.5 * RB_.fall + ((c.p.power || 64) - 64) * 0.012 : 0) + gauss(R) * 0.4, 0, RN ? 3 : 2);
+            if (RN) ev.gangN = DEF.filter(q => hyp(q.x - c.x, q.y - c.y) < 1.9 && !(q.down > 0)).length;
             res = { result: phase === 'yac' && qbC && ev.scramble ? 'scramble' : CRES, y: c.y + fall, tackler: d.id };
             { const xo = c.x + (c.vx + d.vx * 0.5) * 0.5; if (xo < 0.2 || xo > W - 0.2) res.oob = 1; } // tackled at the sideline: the two of them go over it
             // fumble: hit force (his weight x the closing speed, more from behind) vs the carrier's ball security
             const sec = qbC ? (qb.iq || 64) : c.slot === 'RB' ? ((c.p.power || 64) + (c.p.hands || 64)) / 2 : (c.p.hands || 64);
-            if (((d.wt || 210) / 230) * rv * 0.12 * (head < -0.5 ? 1.35 : 1) - PHYS.fum0 + (RUN ? RB_.fum + Math.max(0, ev.gangN - 1) * RB_.fumN /* a second and third man in there can rip at it */ : 0) - (sec - 64) * 0.03 - (I.sure && I.sure[c.slot] ? 0.8 : 0) + gauss(R) * PHYS.fumN > 0) { const base = res.result; res = null; fumbleOut(c, d, base); }
+            if (((d.wt || 210) / 230) * rv * 0.12 * (head < -0.5 ? 1.35 : 1) - PHYS.fum0 + (RN ? RB_.fum + Math.max(0, ev.gangN - 1) * RB_.fumN /* a second and third man in there can rip at it */ : 0) - (sec - 64) * 0.03 - (I.sure && I.sure[c.slot] ? 0.8 : 0) + gauss(R) * PHYS.fumN > 0) { const base = res.result; res = null; fumbleOut(c, d, base); }
             break; } }
         if (res) break;
-        if (phase === 'yac' && (c.x < 0.2 || c.x > W - 0.2)) { res = { result: c === O.QB ? 'scramble' : CRES, y: c.y, oob: 1 }; break; }
-        if (phase === 'yac' && c.y >= goal) { res = { result: c === O.QB ? 'scramble' : CRES, y: goal, td: 1 }; break; } }
+        if (phase === 'yac' && (c.x < 0.2 || c.x > W - 0.2)) { res = { result: c === O.QB && ev.scramble ? 'scramble' : CRES, y: c.y, oob: 1 }; break; }
+        if (phase === 'yac' && c.y >= goal) { res = { result: c === O.QB && ev.scramble ? 'scramble' : CRES, y: goal, td: 1 }; break; } }
       if (phase === 'loose') { const g = looseStep(); if (g) { res = looseEnd(null); break; }
         const b = LB, out = b.x < 0 || b.x > W || b.y > goal + 10 || b.y < -I.yl - 10; if (out) { res = looseEnd(null); break; }
         looseChase(); const p = looseGrab();
         if (p || t - b.t0 > 6) { const w = p || ALL.slice().sort((a, c) => hyp(a.x - b.x, a.y - b.y) - hyp(c.x - b.x, c.y - b.y))[0]; const r0 = looseEnd(w);
           if (r0 && r0.ret) {} else if (r0) { res = r0; break; } else { carrier = w; w.cap = null; ball = null; ev.catchY = w.y; phase = 'yac'; } } }
       for (const p of ALL) step(p);
-      if (RUN && carrier === O[cSlot]) { bodies(carrier); if (ev.lane == null && carrier.y >= 0) { ev.lane = laneAt(carrier); ev.crossX = +(carrier.x - C).toFixed(1); ev.tLos = +t.toFixed(2); } }
+      if (ev.scramble && carrier === O.QB) bodies(carrier);
+      if (RN && carrier === O[cSlot]) { bodies(carrier); if (ev.lane == null && carrier.y >= 0) { ev.lane = laneAt(carrier); ev.crossX = +(carrier.x - C).toFixed(1); ev.tLos = +t.toFixed(2); } }
       if (trk) { for (const p of ALL) if (p.down > 0 && !p.fl) { p.fl = 1; TM.fl.push([p.id, +t.toFixed(2)]); } if (Math.round(t / DT) % 2 === 0) trk.push(frame()); }
       snapT = t;
     }
     if (!res && phase === 'ret') res = retEnd(rc.y, 'clock');
-    if (RUN && res && res.result === 'complete') res = Object.assign({}, res, { result: 'run' });
+    if (RN && res && res.result === 'complete') res = Object.assign({}, res, { result: 'run' });
     if (advBase && res && (res.result === 'complete' || res.result === 'scramble')) { ev.fumAdv = 1; res = Object.assign({}, res, { result: advBase === 'sack' ? (res.y < 0 ? 'sack' : 'scramble') : advBase, fr: 1 }); } // a fumble his team ran with
-    if (!res) res = carrier ? { result: carrier === O.QB ? 'scramble' : 'complete', y: carrier.y } : { result: 'incomplete', how: 'throwaway', aw: 'to-' + phase };
+    if (!res) res = carrier ? { result: RN ? 'run' : carrier === O.QB ? 'scramble' : 'complete', y: carrier.y } : { result: 'incomplete', how: 'throwaway', aw: 'to-' + phase };
     // ---------- what happened ----------
     ev.looks = looks; ev.readOrder = [...new Set(looks.map(l => l[0]).concat(ev.target ? [ev.target] : []))]; ev.reads = looks.length;
     ev.pocket = +(pz ? pz.t : Math.max(t, 3.2)).toFixed(2); ev.pz = pz || null; ev.cov = ev.cov; ev.shellCov = cov; ev.held = held || undefined;
@@ -1004,6 +1088,6 @@
     if (trk) { trk.push(frame()); out.trk = Object.assign(TM, { dt: DT * 2, ids: ALL.map(p => p.id), f: trk, end: +t.toFixed(2), car: carrier ? carrier.id : null, by: res.tackler || res.by || ev.sackBy || null }); }
     return out;
   }
-  root.GridironSim = { pass, DT, KS, RUNK: RB_, RXK: RX };
-  if (typeof module !== 'undefined') module.exports = { pass, DT, KS, RUNK: RB_, RXK: RX };
+  root.GridironSim = { pass, DT, KS, RUNK: RB_, RXK: RX, QBK: QBI };
+  if (typeof module !== 'undefined') module.exports = { pass, DT, KS, RUNK: RB_, RXK: RX, QBK: QBI };
 })(typeof window !== 'undefined' ? window : globalThis);

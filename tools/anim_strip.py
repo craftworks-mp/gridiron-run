@@ -62,6 +62,8 @@ FORCE = r"""
 if(!window.__ba0){window.__ba0=buildAnim;buildAnim=function(e){const f=window.__force,was=window.__done;if(f&&e.mine&&!window.__done){
   if(f.slice(0,2)==='r_'){const w=f.slice(2),y=e.yards||0;if(e.type==='run'&&e.trk&&e.trk.hand!=null&&!e.trick&&(w==='any'||(w==='in'&&e.call==='run_in'&&y>=3&&y<=9)||(w==='out'&&e.call==='run_out'&&y>=4)||(w==='stuff'&&y<=0)||(w==='long'&&y>=14)||(w==='move'&&(e.trk.mv||[]).some(m=>m[4]))||(w==='toss'&&/toss|sweep|pitch/.test(e.play))))window.__done=1}
   else if(f.slice(0,2)==='s_'){const w=f.slice(2);if(e.type==='pass'&&e.trk&&!e.trick&&(w==='any'||e.result===w||e.how===w||(w==='td'&&e.td)||(w==='deep'&&e.result==='complete'&&(e.depth||0)>=18)||(w==='move'&&e.trk.mv&&e.trk.mv.length)||(w==='fumble'&&e.loose==='fumble')||(w==='tip'&&e.loose==='tip'&&(e.result==='int'||e.tipBy))||(w==='loose'&&e.loose)||(w==='ret'&&e.retBy)||(w==='hit'&&e.hitThrow)||(w==='grounding'&&e.result==='grounding')))window.__done=1}
+  else if(f.slice(0,2)==='o_'){const[id,w]=f.slice(2).split(':'),RR=gridRng(4242);for(let i=0;i<3000;i++){const q=E.resolvePlay(RR,V.my,V.opp.def,{down:1+i%2,togo:8,yl:e.yl>60?45:e.yl,q:2,lead:0,clock:500},/rpo|pa_|boot|naked|^keeper/.test(id)?'pa':'run_in',{trk:true,side:{recent:[],book:[id]}}),k=q.result==='scramble'?'scramble':q.type==='run'?(q.kept?'keep':'give'):q.result; /* option plays and bootlegs (12/24): o_zone_read:keep */
+      if(k!==w||(q.yards||0)>25||(w!=='incomplete'&&(q.yards||0)<4))continue;const g=e.g;for(const x in e)delete e[x];Object.assign(e,q,{kind:'play',mine:true,team:'You',g,td:false,oob:!!q.oobS});window.__done=1;break}}
   else if(f==='run'){if(e.type==='run')window.__done=1}
   else if(f==='runmove'||['stiff','juke','spin','truck','hurdle'].includes(f)){if(e.type==='run'){window.__done=1;e.broken=f==='runmove'?2:1;e.moves=f==='runmove'?['spin','hurdle']:[f];e.yards=Math.max(e.yards||0,24);e.big=true;e.td=false;e.fumble=false;delete e.mvFail}}
   else if(f==='mvfail'){if(e.type==='run'){window.__done=1;e.broken=0;delete e.moves;e.mvFail='juke';e.yards=Math.max(e.yards||0,9);e.big=false;e.td=false;e.fumble=false}}
@@ -91,7 +93,7 @@ if(!window.__ba0){window.__ba0=buildAnim;buildAnim=function(e){const f=window.__
   else if(e.type==='pass'&&e.slot&&!e.trick){window.__done=1;e.yards=f==='complete'?Math.max(9,e.yards||0):0;e.td=false;e.fumble=false;
     if(f==='int'){e.result='int'}else if(f==='sack'){e.result='sack';e.yards=-6}else if(f==='complete'){e.result='complete';e.yac=4;e.broken=0;e.big=false}
     else{e.result='incomplete';e.how=f;if(f==='throwaway'){e.pressured=true}}}}
-  if(f&&!was&&window.__done&&!/^[sr]_/.test(f))delete e.trk; // a forced (edited) result no longer matches the sim's tracks: old paths
+  if(f&&!was&&window.__done&&!/^[sro]_/.test(f))delete e.trk; // a forced (edited) result no longer matches the sim's tracks: old paths
   const a=window.__ba0(e);if(f&&!was&&window.__done&&a&&a.meta)a.meta.fid=window.__fid;return a}}
 """
 
