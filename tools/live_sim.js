@@ -16,8 +16,8 @@ function play(seed, ro, op, pick, kick, opts) {
   while (!x.done) { const ev = x.value; let a;
     if (ev.kind === 'coach') { a = ev.def; if (ev.type === 'dcall') { a = pick === 'none' ? 'none' : pick === 'any' ? ['robber', 'zero', 'press', 'bear'][Math.floor(K() * 4)] : pick; if (a !== 'none') st.armed++; } }
     else if (ev.kind === 'fgMeter') { st.kicks++;
-      a = kick === 'clean' ? { p: ev.need + 0.05, a: ev.center } : { p: ev.need - 0.06 + K() * 0.3, a: ev.center + (K() + K() + K() - 1.5) * 0.45 };
-      if (E.meterOk(ev, a)) st.made++; }
+      a = kick === 'clean' ? { p: Math.min(1, ev.need + 0.05), x: -E.fgDrift(ev, ev.dist) } : { p: Math.min(1, ev.need + 0.03 + K() * 0.15), x: -E.fgDrift(ev, ev.dist) + (K() + K() + K() - 1.5) * 2 * ev.dist / 45 }; }
+    else if (ev.kind === 'kick' && ev.kf) { if (ev.ok) st.made++; }
     else if (ev.kind === 'dcard') a = 'auto';
     x = it.next(a); }
   const f = x.value; st.fired = f.impact ? f.impact.dcFired || 0 : 0; return Object.assign(st, { me: f.me, them: f.them, won: f.won });

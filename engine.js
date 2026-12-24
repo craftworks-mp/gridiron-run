@@ -504,7 +504,7 @@
     }
     // what a snap needs to be played out in sim.js (passes and runs share it)
     const simOf = () => root.GridironSim || (typeof require !== 'undefined' ? require('./sim.js') : null);
-    const LANE = { lo: 1.2, hi: 3.2, avg: 2.2 }; // yards of daylight at the line: tight / wide open / average (tools/run_trace.js)
+    const LANE = { lo: 1.2, hi: 3.8, avg: 2.8 }; // yards of daylight at the line: tight / wide open / average (tools/run_trace.js)
     function simIn(LU, play, off, dCov, dRun, call, st, ctx, box, card, blitz, dt0, sx, fire) {
       const ol = off.OL, cf = k => card && card[k] || 0, dbl = ctx.scheme && ctx.scheme.k === 'double' ? ctx.scheme.slot : null, tight = st.q >= 4 && Math.abs(st.lead || 0) <= 8;
       const shellC = card ? ({ blitz: 'blitz', box: 'box', dl_box: 'box', cover2: 'c2', dl_two: 'c2', spy: 'spy' }[ctx.card] || 'base') : blitz ? 'blitz' : 'base';
@@ -656,12 +656,12 @@
       const RUNK = ['burst', 'power', 'rb'], PASSK = ['route', 'pb']; // OC Run game / Pass game branches
       g.wind = Math.round((HR() * 2 - 1) * 14); const fgR = fgRange(opts);
       const kR = !opts.sheet ? fgR : opts.sheet.kick === 'safe' ? fgR - 6 : opts.sheet.kick === 'long' ? fgR + 4 : fgR;
-      // Call Sheet (12/09): presets replace the in-game prompts (live and sims); only halftime stays live, plus the FG meter on a late tying/winning kick
+      // Call Sheet (12/09): presets replace the in-game prompts (live and sims); only halftime stays live, plus the kick itself on a late tying/winning kick
       const SH = opts.sheet ? Object.assign({ trick: ['none', 'none'], dcall: ['none', 'none'], fourth: 'odds', two: 'chart', mom: 'both', kick: 'range', clock: 'bal' }, opts.sheet) : null;
       const LIVE = opts.live || null, sty = k => CLK[(k === 'me' && SH && SH.clock) || 'bal'] || CLK.bal;
       const tick = s => { if (s <= 0) return false; if ((g.q === 2 || g.q === 4) && !g.tmw[g.q] && g.clock > 120 && g.clock - s <= 120) { g.clock = 120; g.tmw[g.q] = 1; return true; } g.clock -= s; return false; };
       const bigKick = () => g.q >= 4 && (g.clock <= 120 || !!g.ot) && g.me - g.them <= 0 && g.me - g.them >= -3;
-      function* kickFG(mine, dist, pK, pK0, clutch) { if (mine && !auto && (!SH || bigKick())) { const M = fgMeter(dist, fgR, pK0, g.wind, clutch && XF.has('ice')); const a = yield Object.assign({ kind: 'fgMeter', dist, g: snap(g) }, M); if (a && typeof a.p === 'number') return meterOk(M, a); } return R() < pK; }
+      function* kickFG(mine, dist, pK, pK0, clutch) { if (mine && !auto && (!SH || bigKick())) { const M = fgMeter(dist, fgR, pK0, g.wind, clutch && XF.has('ice')); const a = yield Object.assign({ kind: 'fgMeter', dist, g: snap(g) }, M); if (a && typeof a.p === 'number' && typeof a.x === 'number') { g.kf = fgFlight(M, dist, a, HR); return g.kf.ok; } } g.kf = null; return R() < pK; }
       const momG = (opts.momGain || 1) * (XF.has('fresh') ? 1.25 : 1); const addMom = x => { g.mom = clamp(g.mom + (x > 0 ? x * momG : x), 0, 100); };
       let myDefH = myDef;
       if (!auto && opts.toss) { const a = yield { kind: 'toss', ot: false, g: snap(g) }; if (a === 'me' || a === 'them') g.poss = a; }
@@ -716,7 +716,7 @@
         yield { kind: 'drive', mine, team: mine ? 'You' : opp.short, yl: st.yl, hurry, key, stTag, g: snap(g) };
         let momUse = null;
         if (g.mom >= 100) {
-          const o = mine ? [{ id: 'hot', label: 'Hot Drive', sub: '+0.4 yd separation, +0.3 s pocket, +0.3 yd run lanes this drive' }, { id: 'save', label: 'Save it', sub: 'keep the meter full for later' }]
+          const o = mine ? [{ id: 'hot', label: 'Hot Drive', sub: '+0.4 yd separation, +0.3 s pocket, a stronger push up front this drive' }, { id: 'save', label: 'Save it', sub: 'keep the meter full for later' }]
             : [{ id: 'stand', label: 'Goal-Line Stand', sub: '+6 pass rush, coverage and run D this drive' }, { id: 'save', label: 'Save it', sub: 'keep the meter full for later' }];
           const u = yield* coach('momentum', o, mine ? 'hot' : 'stand', { mine });
           if (u === 'hot' || u === 'stand') { momUse = u; g.mom = 0; g.impact.mom++; yield { kind: 'momUse', use: u, mine, g: snap(g) }; }
@@ -763,8 +763,8 @@
           let forced = null;
           if (!special && mine && (!auto || SH) && st.down < 4 && g.clock <= 20 && 100 - st.yl + 17 <= kR && (g.q === 2 || (g.q >= 4 && st.lead <= 0 && st.lead >= -3))) {
             const d = 100 - st.yl + 17, p0 = clamp(kickP(d) + (opts.kickAdj || 0), 0.3, 0.995);
-            const u = yield* coach('fglate', [{ id: 'kick', label: `Kick the ${d}-yd field goal`, sub: `timing meter · ~${Math.round(p0 * 100)}% for a clean kick`, odds: p0 }, { id: 'play', label: 'Run one more play', sub: `${g.clock}s left · the clock may run out` }], 'kick', { st: Object.assign({}, st) });
-            if (u === 'kick') { const ok = yield* kickFG(true, d, p0, p0, g.q >= 4); g.clock -= 5; result = ok ? 'FG' : 'missed FG'; if (ok) g.me += 3; yield { kind: 'kick', mine, dist: d, ok, g: snap(g) }; break; }
+            const u = yield* coach('fglate', [{ id: 'kick', label: `Kick the ${d}-yd field goal`, sub: `you kick it · ~${Math.round(p0 * 100)}% for a clean kick`, odds: p0 }, { id: 'play', label: 'Run one more play', sub: `${g.clock}s left · the clock may run out` }], 'kick', { st: Object.assign({}, st) });
+            if (u === 'kick') { const ok = yield* kickFG(true, d, p0, p0, g.q >= 4); g.clock -= 5; result = ok ? 'FG' : 'missed FG'; if (ok) g.me += 3; yield { kind: 'kick', mine, dist: d, ok, kf: g.kf || null, g: snap(g) }; break; }
           }
           if (st.down === 4 && !special) {
             const clutch = st.q >= 4 && Math.abs(st.lead) <= 3, fgDist = 100 - st.yl + 17, pK0 = clamp(kickP(fgDist) + (mine ? (opts.kickAdj || 0) : 0), 0.3, 0.995), pK = clamp(pK0 + (mine && XF.has('ice') && clutch ? 0.08 : 0), 0.3, 0.995), fgTies = st.lead >= -3 && fgDist <= (mine ? Math.min(56, kR) : 56), late4 = st.q >= 4 && st.lead < 0 && (g.clock < 300 || !!g.ot) && !fgTies; // behind late (or on your one overtime possession): go for it, unless a makeable field goal ties or wins it
@@ -776,7 +776,7 @@
             else if (mine && !auto && (late4 || (st.yl >= 40 && st.togo <= 2) || (st.yl >= 55 && st.togo <= 5) || (st.yl >= 60 && fgDist <= 60))) {
               const bg = bestGo(offC, def, st); const net = Math.round(clamp(100 - st.yl - 10, 20, 40));
               const o = [{ id: 'go', label: 'Go for it', sub: `${Math.round(bg.p * 100)}% to convert · ${bg.call === 'run_in' ? 'inside run' : 'quick pass'}`, odds: bg.p }];
-              if (fgDist <= fgR) o.push({ id: 'fg', label: `${fgDist}-yd field goal`, sub: `timing meter · ~${Math.round(pK * 100)}% for a clean kick · +3`, odds: pK });
+              if (fgDist <= fgR) o.push({ id: 'fg', label: `${fgDist}-yd field goal`, sub: `you kick it · ~${Math.round(pK * 100)}% for a clean kick · +3`, odds: pK });
               o.push({ id: 'punt', label: 'Punt', sub: `pins them ~${net} yds deeper` });
               const ak = g.armed && !trickWin(g.armed, st, dr, T) ? g.armed : null;
               if (ak) { const p = trickOdds(off, def, st, ak, opts.schemer, TFORCE); o.push({ id: 'force', label: `Force the ${TRICKS[ak].label}`, sub: `outside its window · ${Math.round(p * 100)}% to convert`, odds: p, trick: 1 }); }
@@ -784,7 +784,7 @@
               if (dec === 'force') { trickNext = ak; trickAdj = TFORCE; g.armed = null; dec = 'trick'; }
             }
             if (g.armed && !trickNext && trickWin(g.armed, st, dr, T) && mine) { trickNext = g.armed; trickAdj = TBON[T]; g.armed = null; dec = 'trick'; }
-            if (dec === 'fg') { const ok = yield* kickFG(mine, fgDist, pK, pK0, clutch); g.clock -= 5; result = ok ? 'FG' : 'missed FG'; if (ok) { mine ? g.me += 3 : g.them += 3; } const kTag = mine && ok && fgDist >= 48 && SL('kick') ? `ST · KICKING +${SL('kick')}` : null; if (kTag) g.impact.stHelp = (g.impact.stHelp || 0) + 1; yield { kind: 'kick', mine, dist: fgDist, ok, stTag: kTag, g: snap(g) }; break; }
+            if (dec === 'fg') { const ok = yield* kickFG(mine, fgDist, pK, pK0, clutch); g.clock -= 5; result = ok ? 'FG' : 'missed FG'; if (ok) { mine ? g.me += 3 : g.them += 3; } const kTag = mine && ok && fgDist >= 48 && SL('kick') ? `ST · KICKING +${SL('kick')}` : null; if (kTag) g.impact.stHelp = (g.impact.stHelp || 0) + 1; yield { kind: 'kick', mine, dist: fgDist, ok, kf: g.kf || null, stTag: kTag, g: snap(g) }; break; }
             if (dec === 'punt') { const net = Math.round(clamp(40 + gauss(R) * 6 + (mine ? opts.puntAdj || 0 : 0), 25, 64)); yl = clamp(100 - (st.yl + net), 5, 40); if (st.yl + net >= 100) yl = 20; g.clock -= 8; result = 'punt'; yield { kind: 'punt', mine, net, g: snap(g) }; g.poss = mine ? 'them' : 'me'; g.ko = 1; break; }
           }
           if (special);
@@ -1009,7 +1009,7 @@
       WR: [['deepthreat', 'Deep Threat', 'Gets behind the defense on deep calls'], ['possession', 'Possession', 'Reliable catches on 3rd down'], ['yac', 'YAC Monster', 'More yards after the catch'], ['redzone', 'Red Zone Threat', 'Wins near the goal line'], ['clutch', 'Clutch', 'Extra edge in a tight 4th quarter'], ['ankle', 'Ankle Breaker', 'Unlocks the spin move after the catch: defenders grab air'], ['highlight', 'Highlight Hands', 'Unlocks the one-handed stab: hauls in throws that are off target']],
       TE: [['seam', 'Seam Stretcher', 'Splits the safeties on deep calls'], ['valve', 'Safety Valve', 'QB\'s outlet under pressure'], ['redzone', 'Red Zone Threat', 'Wins near the goal line'], ['possession', 'Possession', 'Reliable catches on 3rd down'], ['truck', 'Bulldozer', 'Unlocks the truck after the catch: runs through tacklers'], ['highlight', 'Highlight Hands', 'Unlocks the one-handed stab: hauls in throws that are off target']],
       DEF: [],
-      OL: [['wall', 'Pass-Pro Wall', 'Longer pocket on every dropback'], ['grader', 'Road Graders', 'Wider run lanes'], ['goalline', 'Goal-Line Push', 'Big push in short yardage and at the goal line']] };
+      OL: [['wall', 'Pass-Pro Wall', 'Longer pocket on every dropback'], ['grader', 'Road Graders', 'A stronger push on every run'], ['goalline', 'Goal-Line Push', 'Big push in short yardage and at the goal line']] };
     const ABIL_BY = {}; Object.values(ABIL).forEach(L => L.forEach(([id, label, desc]) => ABIL_BY[id] = { id, label, desc }));
     // tier odds per card (hidden). Big seasons earn honors more often, like the real Pro Bowl.
     // honors follow the real season: no Pro Bowl below 70, no All-Pro below 78, Legends only from 82+ seasons
@@ -1076,20 +1076,28 @@
     }
     const dcallWinTxt = (k, w) => ({ zero: `fires on their 3rd & ${w ? 5 : 6}+`, prevent: `fires when they trail late (last ${w ? '2:30' : '1:30'} of the half, ${w ? '6:00' : '4:00'} of the game)`,
       robber: `fires on their 2nd/3rd & 4-${w ? 12 : 10}`, bear: `fires on 3rd/4th & ${w ? 3 : 2} or less, or inside your ${w ? 6 : 4}`, press: `fires on their 3rd & ${w ? 1 : 2}-${w ? 7 : 6}` })[k];
-    // ---- FG timing meter (Build E2a): live kicks only; sims keep kickP. Power must reach `need` (distance vs the ST coach's range);
-    // overpowering past need + sweet narrows the aim window. Aim: stop a swinging needle (-1..1) within gw of center (wind pushes the center).
+    // ---- pull-back field goal (12/24, replaces the two-tap meter): live kicks only; sims keep kickP. He drags back for power, aims against
+    // the wind and lets go; nothing on the screen moves, so there's no timing. The ball then really flies: power is how far it carries, the
+    // wind pushes it sideways for as long as it's in the air, and every foot has some scatter (yards at the posts) that grows with the
+    // distance and with how hard he swings, and shrinks with a better kicking game (pK: ST coach, Kicking Complex). The posts are always
+    // 18'6\" apart, so from farther away the same angle misses.
+    const POST = 3.083 - 0.12; // half the width between the posts, less half a ball
+    const probit = q => { let a = 0, b = 6; for (let k = 0; k < 40; k++) { const m = (a + b) / 2, z = 2 * (1 / (1 + Math.exp(-1.702 * m))) - 1; if (z < q) a = m; else b = m; } return a; };
     function fgMeter(dist, range, pK, wind, ice) {
-      const need = clamp((dist - 17) / (range - 12), 0.15, 0.97), w = Math.abs(wind) / 15;
-      const gw = clamp(0.1 + 0.4 * (pK - 0.3) / 0.7 - 0.03 * w, 0.08, 0.5) * (ice ? 1.4 : 1);
-      return { need: +need.toFixed(3), sweet: 0.2, gw: +gw.toFixed(3), center: +(wind / 15 * 0.3).toFixed(3), wind, range, ice: !!ice, period: +(1.35 - 0.45 * need).toFixed(2) };
-    }
-    const meterOk = (M, a) => !!a && a.p >= M.need && Math.abs(a.a - M.center) <= M.gw * (a.p > M.need + M.sweet ? 0.7 : 1);
+      const leg = range + 4, clean = clamp(pK + (1 - pK) * 0.42, 0.45, 0.985); // a perfect aim still misses some: ~1 in 60 from close, ~1 in 4 from the edge of his range
+      return { need: +(dist / leg).toFixed(3), leg, sd: +(POST / probit(clean) * (ice ? 0.75 : 1)).toFixed(3), wind, range, ice: !!ice }; }
+    const fgCarry = (M, p) => M.leg * clamp(p, 0, 1);
+    const fgScatter = (M, p) => M.sd * (0.8 + 0.2 * clamp(p / Math.max(0.3, M.need), 0, 1.6) ** 3); // a harder swing than the kick needs is a wilder one
+    const fgDrift = (M, dist) => { const T = 1.1 + dist * 0.032; return 0.5 * M.wind * 0.07 * T * T; }; // sideways push over the hang time (14 mph from 45 yds: ~3.2 yds)
+    // a = { p: power 0-1, x: where he aimed, yards right of center at the posts }
+    function fgFlight(M, dist, a, R) { const off = gauss(R) * fgScatter(M, a.p), dr = fgDrift(M, dist), x = a.x + off + dr, carry = fgCarry(M, a.p) * (1 + gauss(R) * 0.012), short = carry < dist;
+      return { ok: !short && Math.abs(x) <= POST, x: +x.toFixed(2), aim: +(a.x + off).toFixed(2), drift: +dr.toFixed(2), short, carry: +carry.toFixed(1) }; }
     const fgRange = o => 52 + 3 * ((o && o.stStars) || 0) + (o && o.stLeg ? 3 : 0) + ((o && o.stRange) || 0); // + ST Range branch (E2b)
     const hasA = (p, id) => !!(p && p.abil && p.abil.includes(id));
     const aM = p => p && p.tier === 'legend' ? 1.5 : 1;
     const SIG_MUL = 2.5;
 
-    return { DB6, DT, chemNext, CHEM_MAX, CLK, setPace: k => { PACEK = k; }, setFam: (k, cap, rep, free, step) => { FAM_K = k; FAM_CAP = cap; FAM_REP = rep; if (free != null) FAM_FREE = free; if (step != null) FAM_SET = { 12: step[0], 14: step[1] }; }, OL5, DL4, TN, PLAYS, PLAY, pickPlay, STARTER, CALLS, BOOK_SIZES, BOOK_MIX, bookCheck, autoBook, routeAlts, modPlay, ACH_PLAYS, playRar, rollPlay, RAR_W, RBAND, FAM_K, FAM_CAP, FAM_REP, lineUp, RT, SCH, scoutOff, scoutJob, MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
+    return { DB6, DT, chemNext, CHEM_MAX, CLK, setPace: k => { PACEK = k; }, setFam: (k, cap, rep, free, step) => { FAM_K = k; FAM_CAP = cap; FAM_REP = rep; if (free != null) FAM_FREE = free; if (step != null) FAM_SET = { 12: step[0], 14: step[1] }; }, OL5, DL4, TN, PLAYS, PLAY, pickPlay, STARTER, CALLS, BOOK_SIZES, BOOK_MIX, bookCheck, autoBook, routeAlts, modPlay, ACH_PLAYS, playRar, rollPlay, RAR_W, RBAND, FAM_K, FAM_CAP, FAM_REP, lineUp, RT, SCH, scoutOff, scoutJob, MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, fgFlight, fgScatter, fgDrift, fgCarry, POST, LANE, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
   root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h33';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
