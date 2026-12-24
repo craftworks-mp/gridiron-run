@@ -1,48 +1,45 @@
-250 seasons, avg roster, Pro. Baseline: 5.02 wins, margin -10.55, $78M a season, readiness 54 avg, chem 50
+250 seasons, avg roster, Pro. Baseline: 4.75 wins, margin -8.96, $76M a season, readiness 54 avg, chem 49
 rank | upgrade | group | cost | wins added (±1se) | margin | stat moved | $ back/season | $M per win
-1 | All staff trees + coaches + Analytics | Totals | 217 $M | +11.42 (±0.14) | +48.68 | ypp +2.67 | +92.3 | 19
-2 | All 8 facilities + 3 X-Factors | Totals | 248 $M | +9.36 (±0.15) | +32.45 | ypp +2.59 | +178.4 | 26
-3 | DC full tree (no capstone) | Staff tree | 48 $M | +3.47 (±0.17) | +11.34 | opp ypp -1.16 | +30.1 | 14
-4 | OC full tree (no capstone) | Staff tree | 48 $M | +2.99 (±0.18) | +10.03 | ypp +1.33 | +24.1 | 16
-5 | ST full tree (no capstone) | Staff tree | 48 $M | +1.92 (±0.17) | +6.83 | FG% -5.6 | +15.3 | 25
-6 | OC Situational | Staff tree | 16 $M | +1.53 (±0.17) | +4.78 | ypp +0.73 | +12.4 | 10
-7 | WR/TE coach (★★) | Position coach | 13 $M | +1.43 (±0.17) | +4.68 | ypp +0.54 | +11.3 | 9
-8 | Tells | X-Factor | 0 | +1.42 (±0.16) | +5.05 | ypp +0.68 | +12.0 | —
-9 | Gameday Install 14 | Legacy | 290 LP | +1.37 (±0.17) | +4.52 | ypp +0.60 | +11.3 | —
-10 | Training Complex | Facility | 31 $M | +1.36 (±0.16) | +4.82 | ypp +0.60 | +10.2 | 23
-11 | DC Run D | Staff tree | 16 $M | +1.24 (±0.17) | +4.73 | opp ypp -0.54 | +9.7 | 13
-12 | Defensive Facility | Facility | 31 $M | +1.14 (±0.16) | +4.31 | opp ypp -0.47 | +8.7 | 27
-13 | Fresh Legs | X-Factor | 0 | +1.14 (±0.16) | +4.06 | opp ypp -0.38 | +9.3 | —
-14 | Run Through You | X-Factor | 0 | +1.07 (±0.16) | +3.57 | ypp +0.61 | +8.6 | —
-15 | Play-Caller | Capstone | 0 | +1.00 (±0.18) | +3.03 | ypp +0.36 | +9.3 | —
-16 | Sports Science | Facility | 31 $M | +0.96 (±0.15) | +3.38 | ypp +0.38 | +6.8 | 32
-17 | Gameday Install 12 | Legacy | 90 LP | +0.92 (±0.16) | +3.30 | ypp +0.43 | +7.8 | —
-18 | Kicking Complex | Facility | 31 $M | +0.91 (±0.18) | +3.25 | FG% -3.8 | +7.5 | 34
-19 | OC Run game | Staff tree | 16 $M | +0.90 (±0.17) | +3.07 | ypp +0.35 | +7.6 | 18
-20 | Hype video (every game) | Boost | 68 $M | +0.88 (±0.15) | +3.02 | ypp +0.37 | +7.4 | 77
-21 | Fourth-Quarter Fuel | X-Factor | 0 | +0.86 (±0.14) | +2.83 | ypp +0.34 | +6.8 | —
-22 | DC Coverage | Staff tree | 16 $M | +0.86 (±0.16) | +3.64 | opp ypp -0.41 | +6.4 | 19
-23 | Film Room | Facility | 31 $M | +0.86 (±0.16) | +3.28 | ypp +0.38 | +5.9 | 36
-24 | Hidden Yardage | Capstone | 0 | +0.86 (±0.18) | +2.41 | opp ypp +0.10 | +7.2 | —
-25 | Takeaway Artist | Capstone | 0 | +0.84 (±0.15) | +2.33 | opp ypp -0.19 | +6.3 | —
-26 | Bend Don't Break | X-Factor | 0 | +0.81 (±0.16) | +3.55 | opp ypp -0.32 | +6.3 | —
-27 | RB coach (★★) | Position coach | 13 $M | +0.76 (±0.17) | +2.57 | ypp +0.35 | +5.5 | 17
-28 | Playbook (tricks) max | Legacy | 530 LP | +0.74 (±0.16) | +2.38 | ypp +0.46 | +5.4 | —
-29 | Tunnel speech (every game) | Boost | 51 $M | +0.73 (±0.17) | +2.70 | ypp +0.18 | +5.9 | 70
-30 | Showtime | X-Factor | 0 | +0.70 (±0.11) | +2.43 | ypp +0.27 | +17.3 | —
-31 | ST Coverage | Staff tree | 16 $M | +0.69 (±0.16) | +2.67 | opp ypp +0.20 | +5.7 | 23
-32 | Weight Room | Facility | 31 $M | +0.68 (±0.17) | +2.65 | ypp +0.38 | +5.4 | 46
-33 | ST Kicking | Staff tree | 16 $M | +0.65 (±0.15) | +2.56 | FG% -4.7 | +5.0 | 25
-34 | Ice in the Veins | X-Factor | 0 | +0.62 (±0.13) | +1.13 | ypp +0.13 | +4.9 | —
-35 | QB coach (★★) | Position coach | 13 $M | +0.61 (±0.15) | +2.61 | INT% -0.5 | +4.8 | 21
-36 | OC Pass game | Staff tree | 16 $M | +0.60 (±0.16) | +2.22 | ypp +0.30 | +4.5 | 27
-37 | ST Returns | Staff tree | 16 $M | +0.59 (±0.15) | +2.61 | ypp -0.10 | +4.7 | 27
-38 | Snake Pit | X-Factor | 0 | +0.58 (±0.13) | +1.86 | sack% +0.2 | +4.4 | —
-39 | Film binge (every game) | Boost | 68 $M | +0.57 (±0.16) | +2.69 | opp ypp -0.35 | +4.2 | 120
-40 | Analytics dept | Front office | 21 $M | +0.53 (±0.16) | +2.13 | ypp +0.25 | +4.5 | 40
-41 | Training Camp max (+2 QB, WR1) | Legacy | 580 LP | +0.51 (±0.17) | +2.11 | ypp +0.20 | +4.0 | —
-42 | DC Pass rush | Staff tree | 16 $M | +0.50 (±0.16) | +2.06 | opp ypp -0.18 | +4.4 | 32
-43 | O-line coach (★★) | Position coach | 13 $M | +0.29 (±0.16) | +1.34 | sack% -1.0 | +2.2 | 45
-44 | Fan Experience | Facility | 31 $M | +0.00 (±0.00) | +0.00 | ypp +0.00 | +26.4 | —
-45 | Media Center | Facility | 31 $M | +0.00 (±0.00) | +0.00 | ypp +0.00 | +19.7 | —
-46 | Marketing push (all 4) | Front office | 16 $M | +0.00 (±0.00) | +0.00 | ypp +0.00 | +25.2 | —
+1 | All staff trees + coaches + Analytics | Totals | 217 $M | +11.72 (±0.14) | +41.00 | ypp +2.04 | +94.7 | 19
+2 | All 8 facilities + 3 X-Factors | Totals | 248 $M | +8.98 (±0.15) | +24.34 | ypp +1.73 | +175.1 | 28
+3 | DC full tree (no capstone) | Staff tree | 48 $M | +3.90 (±0.17) | +10.52 | opp ypp -1.02 | +32.9 | 12
+4 | ST full tree (no capstone) | Staff tree | 48 $M | +2.68 (±0.17) | +7.30 | FG% -3.5 | +21.3 | 18
+5 | OC full tree (no capstone) | Staff tree | 48 $M | +2.36 (±0.18) | +6.65 | ypp +0.89 | +18.1 | 20
+6 | DC Run D | Staff tree | 16 $M | +1.81 (±0.17) | +5.35 | opp ypp -0.47 | +13.7 | 9
+7 | WR/TE coach (★★) | Position coach | 13 $M | +1.43 (±0.16) | +3.66 | ypp +0.51 | +10.2 | 9
+8 | Hidden Yardage | Capstone | 0 | +1.40 (±0.17) | +3.62 | FG% -1.0 | +11.6 | —
+9 | Training Complex | Facility | 31 $M | +1.37 (±0.16) | +3.90 | ypp +0.46 | +10.1 | 23
+10 | Defensive Facility | Facility | 31 $M | +1.36 (±0.17) | +4.33 | opp ypp -0.43 | +10.2 | 23
+11 | ST Kicking | Staff tree | 16 $M | +1.32 (±0.17) | +3.25 | FG% -3.7 | +9.9 | 12
+12 | DC Coverage | Staff tree | 16 $M | +1.22 (±0.15) | +3.64 | opp ypp -0.39 | +9.7 | 13
+13 | Kicking Complex | Facility | 31 $M | +1.18 (±0.15) | +3.33 | FG% -3.1 | +8.4 | 26
+14 | Film binge (every game) | Boost | 68 $M | +1.07 (±0.16) | +3.39 | opp ypp -0.33 | +8.0 | 63
+15 | Fresh Legs | X-Factor | 0 | +1.06 (±0.16) | +3.36 | opp ypp -0.33 | +8.1 | —
+16 | Tells | X-Factor | 0 | +1.05 (±0.16) | +2.52 | ypp +0.48 | +8.0 | —
+17 | Bend Don't Break | X-Factor | 0 | +0.98 (±0.16) | +3.48 | opp ypp -0.28 | +8.1 | —
+18 | Sports Science | Facility | 31 $M | +0.96 (±0.14) | +2.44 | ypp +0.29 | +5.7 | 32
+19 | Fourth-Quarter Fuel | X-Factor | 0 | +0.88 (±0.14) | +2.02 | ypp +0.28 | +6.2 | —
+20 | ST Coverage | Staff tree | 16 $M | +0.85 (±0.17) | +2.62 | FG% -0.8 | +5.7 | 19
+21 | Run Through You | X-Factor | 0 | +0.84 (±0.15) | +2.16 | ypp +0.40 | +7.1 | —
+22 | Film Room | Facility | 31 $M | +0.83 (±0.15) | +2.24 | ypp +0.36 | +5.8 | 37
+23 | Gameday Install 14 | Legacy | 290 LP | +0.82 (±0.16) | +2.93 | ypp +0.50 | +6.4 | —
+24 | Snake Pit | X-Factor | 0 | +0.80 (±0.13) | +2.08 | sack% -0.2 | +6.3 | —
+25 | Hype video (every game) | Boost | 68 $M | +0.76 (±0.15) | +1.94 | ypp +0.29 | +5.4 | 89
+26 | ST Returns | Staff tree | 16 $M | +0.74 (±0.16) | +2.16 | sack% -0.3 | +5.1 | 22
+27 | Ice in the Veins | X-Factor | 0 | +0.72 (±0.13) | +0.82 | ypp +0.12 | +4.6 | —
+28 | Tunnel speech (every game) | Boost | 51 $M | +0.71 (±0.16) | +1.79 | ypp +0.19 | +5.1 | 72
+29 | Analytics dept | Front office | 21 $M | +0.70 (±0.15) | +2.18 | ypp +0.30 | +4.9 | 30
+30 | Takeaway Artist | Capstone | 0 | +0.70 (±0.15) | +2.14 | takeaway% +0.4 | +6.4 | —
+31 | Play-Caller | Capstone | 0 | +0.69 (±0.18) | +1.77 | ypp +0.18 | +5.5 | —
+32 | Weight Room | Facility | 31 $M | +0.68 (±0.16) | +1.85 | sack% -1.1 | +4.2 | 46
+33 | Showtime | X-Factor | 0 | +0.68 (±0.10) | +1.71 | ypp +0.23 | +15.0 | —
+34 | OC Pass game | Staff tree | 16 $M | +0.68 (±0.15) | +1.67 | sack% -1.4 | +4.6 | 24
+35 | RB coach (★★) | Position coach | 13 $M | +0.57 (±0.17) | +1.68 | sack% -1.3 | +3.6 | 23
+36 | DC Pass rush | Staff tree | 16 $M | +0.55 (±0.15) | +1.70 | opp ypp -0.19 | +4.0 | 29
+37 | OC Run game | Staff tree | 16 $M | +0.51 (±0.15) | +1.56 | ypp +0.21 | +2.9 | 31
+38 | QB coach (★★) | Position coach | 13 $M | +0.44 (±0.16) | +1.15 | ypp +0.17 | +3.0 | 29
+39 | Training Camp max (+2 QB, WR1) | Legacy | 580 LP | +0.28 (±0.15) | +0.98 | ypp +0.17 | +2.1 | —
+40 | O-line coach (★★) | Position coach | 13 $M | +0.19 (±0.16) | +0.74 | sack% -1.5 | +0.9 | 68
+41 | Fan Experience | Facility | 31 $M | +0.00 (±0.00) | +0.00 | ypp +0.00 | +24.5 | —
+42 | Media Center | Facility | 31 $M | +0.00 (±0.00) | +0.00 | ypp +0.00 | +18.9 | —
+43 | Marketing push (all 4) | Front office | 16 $M | +0.00 (±0.00) | +0.00 | ypp +0.00 | +24.2 | —
