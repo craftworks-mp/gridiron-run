@@ -136,7 +136,7 @@
       RP('trap', 'Trap', 'run_in', 'single', 'A', 'igu'),
       RP('iso', 'Iso', 'run_in', 'iform', 'A', 'iu'),
       RP('draw', 'Draw', 'run_in', 'gun', 'A', 'is'),
-      RP('delay', 'Delay', 'run_in', 'empty', 'A', 'is'),
+      RP('delay', 'Delay', 'run_in', 'gun', 'A', 'is'),
       RP('dive', 'Dive', 'run_in', 'jumbo', 'A', 'ihu'),
       RP('gl_lead', 'Goal-Line Lead', 'run_in', 'jumbo', 'B', 'ihgu'),
       RP('wham', 'Wham', 'run_in', 'single', 'A', 'igu'),
@@ -465,17 +465,16 @@
         fakefg: `4th and ${w ? 4 : 3} or less inside the ${w ? 30 : 25}` }[k];
     }
     const TSAMPLE = { flea: { down: 1, togo: 10, yl: 45 }, reverse: { down: 2, togo: 6, yl: 45 }, hook: { down: 2, togo: 10, yl: 55 }, philly: { down: 4, togo: 2, yl: 70 }, fakepunt: { down: 4, togo: 2, yl: 40 }, fakefg: { down: 4, togo: 2, yl: 80 } };
-    function trickPlay(R, off, def, st, k, sch, adj) {
+    function trickPlay(R, off, def, st, k, sch, adj, T0) {
       adj = adj || 0; const a8 = Math.round(adj * 80); def = { rush: def.rush - a8, cov: def.cov - a8, rund: def.rund - a8 };
       const edge = ((sch || 0) >= 3 ? 0.06 : 0) + adj, rem = 100 - st.yl; let ev;
       if (k === 'flea') {
         ev = resolvePlay(R, off, { rush: def.rush - 4, cov: def.cov - 13, rund: def.rund }, st, 'deep', {});
-        if (!ev.fumble && R() < Math.max(0.01, 0.035 - edge / 3)) { ev.result = 'incomplete'; ev.fumble = true; ev.yards = -4; ev.trickFail = 'pitch dropped'; }
+        if (!ev.fumble && R() < Math.max(0.01, 0.035 - edge / 3)) { ev.result = 'incomplete'; ev.fumble = true; ev.yards = -4; ev.trickFail = 'pitch dropped'; if (!ev.slot) { ev.slot = 'WR1'; ev.target = (off.WR1 || off.WR2).name; ev.route = 'go'; ev.depth = 20; ev.sep = 1; ev.pComp = 0.3; } /* 12/23: the sim had ended in a sack, so there was no target to draw and the live game froze */ }
       } else if (k === 'reverse') {
-        const wr = off.WR1 || off.WR2; ev = resolvePlay(R, off, { rush: def.rush, cov: def.cov, rund: def.rund - 9 }, st, 'run_out', {});
-        ev.carrier = wr.name; ev.rev = true;
-        if (!ev.fumble && R() < clamp(0.2 - edge, 0.05, 0.35)) { ev.yards = -3 - Math.floor(R() * 6); ev.big = false; ev.trickFail = 'sniffed out'; }
-        else if (!ev.fumble) ev.yards = Math.round(ev.yards * (0.8 + (wr.speed - 60) * 0.012) + 2);
+        // the receiver takes it back the other way in the run sim; what sells it is the defense having seen the outside run (edge: a longer first look)
+        const wr = off.WR1 || off.WR2; ev = resolvePlay(R, off, { rush: def.rush, cov: def.cov, rund: def.rund - 4 }, st, 'run_out', { rev: off.WR1 ? 'WR1' : 'WR2', revSell: edge, trk: T0 });
+        ev.carrier = wr.name; ev.rev = true; if ((ev.yards || 0) <= -2 && !ev.fumble) ev.trickFail = 'sniffed out';
       } else if (k === 'hook') {
         ev = resolvePlay(R, off, def, st, 'short', {});
         if (ev.result === 'complete') { if (R() < Math.max(0.015, 0.05 - edge / 2)) { ev.fumble = true; ev.trickFail = 'lateral loose'; } else { ev.ladder = off.RB.name; ev.yards += Math.round(4 + R() * 9 + (off.RB.burst - 60) * 0.12); if (ev.yards >= 20) ev.big = true; } }
@@ -494,15 +493,28 @@
       return ev;
     }
     // real odds: replay the trick 80 times on a side stream (gain the line to gain, no turnover)
+    const TOC = new WeakMap();
     function trickOdds(off, def, st, k, sch, adj) {
+      // every sample is a full play now, so 40 are enough and the same question in the same game is only worked out once
+      let mc = TOC.get(off); if (!mc) TOC.set(off, mc = {}); const key = [k, sch, adj, st.yl, st.down, st.togo, def.rush, def.cov, def.rund].join('|'); if (mc[key] != null) return mc[key];
       const R2 = rng(7919 + st.yl * 31 + st.down * 7 + k.length * 101); let ok = 0;
-      for (let i = 0; i < 80; i++) { const e = trickPlay(R2, off, def, st, k, sch, adj); if (!e.fumble && e.result !== 'int' && (e.yards || 0) >= (k === 'philly' ? Math.min(st.togo, 100 - st.yl) : st.togo)) ok++; }
-      return ok / 80;
+      for (let i = 0; i < 40; i++) { const e = trickPlay(R2, off, def, st, k, sch, adj); if (!e.fumble && e.result !== 'int' && (e.yards || 0) >= (k === 'philly' ? Math.min(st.togo, 100 - st.yl) : st.togo)) ok++; }
+      return mc[key] = ok / 40;
     }
     function trickMenu(off, def, sch, T) {
       return Object.entries(TRICKS).filter(([k, t]) => (sch || 0) >= (t.sch || 0))
         .map(([k, t]) => { const p = trickOdds(off, def, Object.assign({ q: 2, clock: 100, lead: -3 }, TSAMPLE[k]), k, sch, TBON[T]); return { id: k, label: t.label, sub: `fires on ${trickWinTxt(k, T)} · ~${Math.round(p * 100)}% to ${k === 'philly' ? 'convert' : 'move the chains'} there`, odds: p, trick: 1 }; });
     }
+    // what a snap needs to be played out in sim.js (passes and runs share it)
+    const simOf = () => root.GridironSim || (typeof require !== 'undefined' ? require('./sim.js') : null);
+    const LANE = { lo: 1.2, hi: 3.8, avg: 2.8 }; // yards of daylight at the line: tight / wide open / average (tools/run_trace.js)
+    function simIn(LU, play, off, dCov, dRun, call, st, ctx, box, card, blitz, dt0, sx, fire) {
+      const ol = off.OL, cf = k => card && card[k] || 0, dbl = ctx.scheme && ctx.scheme.k === 'double' ? ctx.scheme.slot : null, tight = st.q >= 4 && Math.abs(st.lead || 0) <= 8;
+      const shellC = card ? ({ blitz: 'blitz', box: 'box', dl_box: 'box', cover2: 'c2', dl_two: 'c2', spy: 'spy' }[ctx.card] || 'base') : blitz ? 'blitz' : 'base';
+      return { off, hand: off.QB && (off.QB.hand === 'L' || LEFTK.has(off.QB.name + '|' + off.QB.season)) ? 'L' : 'R', form: play.f, routes: play.r, prim: play.p, ol: LU.O, lu: LU, dCov, dRun, db: ctx.db || null, shell: shellC, box, rushN: blitz ? (st.togo >= 7 ? 6 : 5) : 4, spy: !!cf('spy'), hot: !!ctx.hot, tells: !!(ctx.tells && blitz),
+        rt: RT, dt: { man: clamp(dt0.man + sx[1], 0.05, 0.9), two: clamp(dt0.two + sx[2], 0.05, 0.9) }, chem: ctx.chem || null, conf: ctx.conf || null, shade: ctx.shade || null, cold: ctx.cold || null, sure: { RB: hasA(off.RB || {}, 'surehands') },
+        mv: { set: p => mvSet(p), rate: (p, k) => mvRate(p, k), ab: (p, k) => { const a = MV_ABIL[k] ? MV_ABIL[k].find(x => hasA(p, x)) : null; return a ? aM(p) : 0; }, fire: (p, k) => { const a = MV_ABIL[k] ? MV_ABIL[k].find(x => hasA(p, x)) : null; if (a) fire(p, a); } },
+        bump: blitz && !card ? 12 : 0, wall: hasA(ol, 'wall') ? 4 * aM(ol) : 0, intX: cf('intX') || 0, hawk: !!(ctx && ctx.hawk), rty: !!ctx.rty, dbl, tight, down: st.down, togo: st.togo, yl: st.yl, hr: st.down >= 4 || ((st.q === 2 || st.q >= 4) && st.clock != null && st.clock <= 120), call, trk: !!ctx.trk, edge: ctx.edge || 0 }; }
     function resolvePlay(R, off, def, st, call, ctx) {
       ctx = ctx || {}; const ol = off.OL, qb = off.QB, ev = { call, down: st.down, togo: st.togo, yl: st.yl, why: [] };
       const fired = []; const fire = (p, id) => { const sg = !!(ctx.sig && p.tier === 'legend' && !ctx.sig.has(p.name)); if (sg) ctx.sig.add(p.name); fired.push(sg ? { who: p.name, id, sig: 1 } : { who: p.name, id }); return aM(p) * (sg ? SIG_MUL : 1); }; ev.abil = fired; // a Legend's first ability of the game is his signature moment (live and sim plays; odds samples pass no ctx.sig)
@@ -521,36 +533,26 @@
       if (call === 'run_in' || call === 'run_out') {
         const rb = off.RB.pos === 'RB' ? off.RB : off.RB; ev.type = 'run'; ev.carrier = rb.name; if (box) ev.box = 1;
         const shortSit = st.togo <= 2 || st.yl >= 95;
-        let lane = 1.0 + (ol.rb - dRun) * K.lane + (ctx.hot ? 0.3 : 0) + gauss(R) * 0.45; // yards of daylight at the line
-        if (hasA(ol, 'grader')) lane += 0.3 * fire(ol, 'grader'); if (shortSit && hasA(ol, 'goalline')) lane += 0.6 * fire(ol, 'goalline');
-        lane = clamp(lane, 0.1, 2.9);
-        { const play = pickPlay(R, call, st, ctx.side); ev.play = play.id; ev.form = play.f; if (play.ed) ev.rt = { r: play.r, p: play.p }; { const fp = famPen(ctx.side, play.id, ev); if (fp) { dRun += fp; dRush += fp * 0.5; dCov += fp; lane = clamp(lane - fp * K.lane, 0.1, 2.9); } }
-          const LU = lineUp(ol, ctx.front, ol.pb, dRush, ol.rb, dRun), sd = R() < 0.5 ? -1 : 1;
-          ev.line = LU.m.map(x => [LU.O[x.o].spot, LU.O[x.o].name, LU.D[x.d].name, LU.D[x.d].pos, Math.round(x.rb - LU.D[x.d].run), x.c || 0]);
-          const df = LU.m.map(x => x.rb - LU.D[x.d].run), avg = df.reduce((a2, b2) => a2 + b2, 0) / 4;
-          const at = (h, s2) => { const i = s2 < 0 ? (h === 'A' ? [1] : h === 'B' ? [0, 1] : [0]) : (h === 'A' ? [2] : h === 'B' ? [2, 3] : [3]); return i.reduce((a2, k) => a2 + df[k], 0) / i.length; };
-          const holeL = (h, s2) => clamp(lane + (at(h, s2) - avg) * 0.03 + (h === 'E' || h === 'D' ? gauss(R) * 0.45 : gauss(R) * 0.3), 0.1, 2.9);
-          const d0 = play.hole, l0 = holeL(d0, sd), ins = d0 === 'A' || d0 === 'B';
-          const alts = ins ? [[d0 === 'A' ? 'B' : 'A', sd], ['C', sd], ['B', -sd]] : [['B', sd], ['A', -sd]];
-          const al = alts.map(([h, s2]) => [h, s2, holeL(h, s2)]).sort((x, y) => y[2] - x[2])[0];
-          ev.hole = { d: d0, to: d0, side: sd, def: LU.D[sd < 0 ? (ins ? 1 : 0) : (ins ? 2 : 3)].name };
-          if (l0 < 1.0 && al[2] > l0 + 0.3 && R() < clamp(0.55 + (rb.burst - 64) * 0.012, 0.3, 0.8)) { lane = al[2] * 0.85; ev.hole.to = al[0]; ev.hole.side2 = al[1]; ev.hole.cut = al[1] !== sd ? 'cutback' : 'bounce'; }
-          else lane = l0; }
-        ev.lane = +lane.toFixed(2);
-        const shortYd = st.togo <= 2 && call === 'run_in';
-        let base = (call === 'run_in' ? 2.6 : 2.1) + lane * 1.0 + (rb.power - 64) * (shortYd ? 0.04 : 0.015) + (rb.burst - 64) * 0.02;
-        let y = base + gauss(R) * 2.6 + (call === 'run_out' ? gauss(R) * 1.4 : 0);
-        if (ctx.rty && R() < 0.10) y += 3 + R() * 4; // 12/12 audit: was 0.22 (+1.7 wins)
-        if (shortSit && hasA(rb, 'workhorse')) y += 1.6 * fire(rb, 'workhorse'); if (tight && hasA(rb, 'clutch')) y += 1.2 * fire(rb, 'clutch');
-        let breakaway = sig(-4.2 + (rb.burst - 60) * 0.05 + lane * 0.5) * (call === 'run_out' ? 1.4 : 1);
-        if (hasA(rb, 'homerun')) breakaway *= 1 + 0.5 * aM(rb);
-        if (R() < breakaway) { const free = sig(-1.7 + (rb.burst - 64) * 0.05 + lane * 0.3); y += R() < free ? 999 : 10 + (-Math.log(1 - R())) * (8 + Math.max(0, rb.burst - 60) * 0.22); ev.big = true; if (hasA(rb, 'homerun')) fire(rb, 'homerun'); }
-        if (R() < (0.08 - (ol.rb - dRun) * 0.0015) * (shortSit && hasA(rb, 'workhorse') ? 0.5 : 1)) { y = -1 - R() * 3; ev.stuff = true; }
-        const lbs = ctx.db ? ctx.db.slice(4, 6) : null, wR = lbs && rb.wt ? clamp(rb.wt - (lbs[0].wt + lbs[1].wt) / 2 + 26, -40, 40) : 0;
-        if (!ev.stuff && y >= 1 && y < 900) { y += contact(R, rb, dRun - wR * 0.06, shortSit, fire, 'run', ev); if (lbs && ev.broken && wR >= 15) ev.sizeTag = `${rb.wt} LB ${lastN(rb.name)} RUNS THROUGH ${lastN(lbs[0].name)}`; }
-        ev.yards = Math.round(clamp(y, -6, 100 - st.yl));
-        ev.broken = ev.broken || 0; ev.gang = ev.yards <= 2 && !ev.stuff; ev.cut = !ev.stuff && ev.yards >= 4 && (lane < 0.95 || call === 'run_out' && ev.yards >= 9);
-        ev.fumble = !hasA(rb, 'surehands') && R() < 0.008; ev.why.push(lane > 1.3 ? `${ol.name} opened a ${ev.lane}-yd lane` : lane < 0.6 ? `Run D clogged the lane (${ev.lane} yd)` : `${ev.lane}-yd lane`);
+        // run sim (12/24): the snap is played out man by man in sim.js. Abilities, coaches and upgrades change the players; nothing here
+        // rolls a lane, a stuff, a breakaway, a broken tackle or a fumble.
+        const play = pickPlay(R, call, st, ctx.side); ev.play = play.id; ev.form = play.f; if (play.ed) ev.rt = { r: play.r, p: play.p }; { const fp = famPen(ctx.side, play.id, ev); if (fp) { dRun += fp; dRush += fp * 0.5; dCov += fp; } }
+        let rbU = ol.rb, bk = rb; const lift = (p, o) => { const c = Object.assign({}, p); for (const k in o) if (typeof c[k] === 'number') c[k] = clamp(c[k] + o[k], 30, 105); return c; };
+        if (hasA(ol, 'grader')) rbU += 5 * fire(ol, 'grader'); if (shortSit && hasA(ol, 'goalline')) rbU += 9 * fire(ol, 'goalline');
+        if (shortSit && hasA(rb, 'workhorse')) bk = lift(bk, { power: 12 * fire(rb, 'workhorse') }); if (tight && hasA(rb, 'clutch')) { const m = fire(rb, 'clutch'); bk = lift(bk, { power: 6 * m, burst: 5 * m }); }
+        if (hasA(rb, 'homerun')) bk = lift(bk, { burst: 6 * aM(rb) });
+        const LU = lineUp(ol, ctx.front, ol.pb, dRush, rbU, dRun), sd0 = R() < 0.5 ? -1 : 1, slot = ctx.rev || 'RB', sd = slot === 'WR1' ? 1 : slot === 'WR2' ? -1 : sd0; // which side he calls it to
+        const fr = ctx.front && ctx.front.length ? ctx.front : null; LU.D.forEach(d => { const f = fr && fr.find(x => x.name === d.name); if (f) d.ht = f.ht; });
+        ev.line = LU.m.map(x => [LU.O[x.o].spot, LU.O[x.o].name, LU.D[x.d].name, LU.D[x.d].pos, Math.round(x.rb - LU.D[x.d].run), x.c || 0]);
+        const S = simOf().pass(R, Object.assign(simIn(LU, play, off, dCov, dRun, call, st, ctx, box, card, blitz, dt0, sx, fire), { off: Object.assign({}, off, { RB: bk }), routes: {}, prim: [], F: {}, rushN: blitz ? 5 : 4, run: { id: play.id, hole: play.hole, t: play.t, side: sd, slot, sell: ctx.revSell || 0 } }));
+        ['yards', 'broken', 'moves', 'mvFail', 'trk', 'fumble', 'fumOwn', 'recBy', 'dtd', 'touchback', 'fumOob', 'loose', 'fumBy', 'retY', 'retYds', 'retBy', 'retHow', 'retSafety', 'retTk', 'retDown', 'kneel', 'scoop', 'holyRoller', 'fumAdv', 'lane', 'crossX', 'tLos', 'gangN', 'shedBy', 't'].forEach(k => { if (S[k] !== undefined) ev[k === 't' ? 'simT' : k] = S[k]; });
+        delete ev.kneel; ev.fumble = !!S.fumble; ev.oobS = !!S.oob && !ev.fumble; ev.broken = ev.broken || 0; if (S.tackler) ev.tk = S.tackler;
+        const HXV = { A: 0.25, B: 3.15, C: 5.3, D: 8, E: 12.5 }, dx = ev.crossX, near = dx == null ? play.hole : Object.keys(HXV).sort((x, y) => Math.abs(HXV[x] - Math.abs(dx)) - Math.abs(HXV[y] - Math.abs(dx)))[0], ins = play.hole === 'A' || play.hole === 'B';
+        ev.hole = { d: play.hole, to: near, side: sd, def: LU.D[sd < 0 ? (ins ? 1 : 0) : (ins ? 2 : 3)].name };
+        if (dx != null && Math.abs(dx - sd * HXV[play.hole]) > 2.4) { ev.hole.side2 = dx < 0 ? -1 : 1; ev.hole.cut = (dx - sd * HXV[play.hole]) * sd < 0 ? 'cutback' : 'bounce'; ev.cut = true; }
+        ev.stuff = ev.yards <= 0 && !ev.fumble; ev.big = ev.yards >= 15; ev.gang = (ev.gangN || 0) >= 3 && ev.yards <= 3 && !ev.stuff; if (ev.big && hasA(rb, 'homerun')) fire(rb, 'homerun');
+        if (ev.lane == null) ev.lane = 0;
+        { const lbs = ctx.db ? ctx.db.slice(4, 6) : null; if (lbs && (ev.moves || []).some(k => k === 'truck' || k === 'stiff') && rb.wt && rb.wt - lbs[0].wt > -12) ev.sizeTag = `${rb.wt} LB ${lastN(rb.name)} RUNS THROUGH A TACKLE`; }
+        ev.why.push(ev.lane >= LANE.hi ? `${ol.name} opened ${ev.lane} yds of daylight` : ev.lane <= LANE.lo ? `Run D closed the hole (${ev.lane} yds of daylight)` : `${ev.lane} yds of daylight at the line`);
         ev.clock = 38;
         return ev;
       }
@@ -563,20 +565,14 @@
       const LU = lineUp(ol, ctx.front, ol.pb, dRush, ol.rb, dRun);
       ev.line = LU.m.map(x => [LU.O[x.o].spot, LU.O[x.o].name, LU.D[x.d].name, LU.D[x.d].pos, Math.round(x.pb - LU.D[x.d].rush), x.c || 0]);
       // player sim phase 1 (12/12): every pass snap is played out player by player (sim.js); nothing here rolls the result
-      const SIMP = root.GridironSim || (typeof require !== 'undefined' ? require('./sim.js') : null);
       const fr = ctx.front && ctx.front.length ? ctx.front : null; LU.D.forEach(d => { const f = fr && fr.find(x => x.name === d.name); if (f) d.ht = f.ht; });
       const F = {}, AB = { QB: ['general', 'deepball', 'clutch', 'escape'], R: ['deepthreat', 'seam', 'clutch', 'possession', 'redzone', 'valve', 'highlight', 'yac'] };
       ['QB', 'WR1', 'WR2', 'TE', 'FLEX', 'RB'].forEach(s0 => { const p = off[s0]; if (!p) return; (s0 === 'QB' ? AB.QB : AB.R).forEach(a => { if (hasA(p, a)) F[s0 + ':' + a] = aM(p); }); });
-      const shellC = card ? ({ blitz: 'blitz', box: 'box', dl_box: 'box', cover2: 'c2', dl_two: 'c2', spy: 'spy' }[ctx.card] || 'base') : blitz ? 'blitz' : 'base';
-      const S = SIMP.pass(R, { off, hand: off.QB && (off.QB.hand === 'L' || LEFTK.has(off.QB.name + '|' + off.QB.season)) ? 'L' : 'R', form: play.f, routes: play.r, prim: play.p, ol: LU.O, lu: LU, dCov, dRun, db: ctx.db || null, shell: shellC, box, rushN: ev.rush, spy: !!cf('spy'), hot: !!ctx.hot, tells: !!(ctx.tells && blitz),
-        rt: RT, dt: { man: clamp(dt0.man + sx[1], 0.05, 0.9), two: clamp(dt0.two + sx[2], 0.05, 0.9) }, chem: ctx.chem || null, conf: ctx.conf || null, shade: ctx.shade || null, cold: ctx.cold || null, sure: { RB: hasA(off.RB || {}, 'surehands') },
-        mv: { set: p => mvSet(p), rate: (p, k) => mvRate(p, k), ab: (p, k) => { const a = MV_ABIL[k] ? MV_ABIL[k].find(x => hasA(p, x)) : null; return a ? aM(p) : 0; }, fire: (p, k) => { const a = MV_ABIL[k] ? MV_ABIL[k].find(x => hasA(p, x)) : null; if (a) fire(p, a); } },
-        bump: blitz && !card ? 12 : 0, wall: hasA(ol, 'wall') ? 4 * aM(ol) : 0, intX: cf('intX') || 0, hawk: !!(ctx && ctx.hawk), rty: !!ctx.rty, dbl, tight, down: st.down, togo: st.togo, yl: st.yl, hr: st.down >= 4 || ((st.q === 2 || st.q >= 4) && st.clock != null && st.clock <= 120), call, F, trk: !!ctx.trk,
-        moveTry: (R2, p, tack, short) => moveTry(R2, p, tack, short, fire) });
+      const S = simOf().pass(R, Object.assign(simIn(LU, play, off, dCov, dRun, call, st, ctx, box, card, blitz, dt0, sx, fire), { F }));
       S.used.forEach(([s0, a]) => fire(off[s0], a)); if (hasA(ol, 'wall') && !S.pz) fire(ol, 'wall');
-      const keep = ['zp', 'zone', 'winN', 'zAim', 'leadE', 'result', 'how', 'yards', 'yac', 'depth', 'sep', 'contested', 'pressured', 'escape', 'improv', 'covScr', 'held', 'spotted', 'checkdown', 'looks', 'readOrder', 'reads', 'seps', 'tThrow', 'throwT', 'place', 'catchT', 'pComp', 'moves', 'broken', 'mvFail', 'trk', 'shellCov', 'sepThrow', 'whyT', 'aw', 'fumble', 'blind', 'shade', 'tip', 'hotRead', 'reachM', 'hitThrow', 'windup', 'al', 'pa', 'fumOwn', 'recBy', 'dtd', 'touchback', 'fumOob', 'tipBy', 'loose', 'miss', 'fumBy', 'batBy', 'pbu', 'felt', 'left', 'slid', 'hitF', 'hitPh', 'hitArm', 'hitTip', 'hitV', 'hitDa', 'lateral', 'intended', 'grounding', 'awOut', 'awTo', 'retY', 'retYds', 'retBy', 'retHow', 'retSafety', 'retTk', 'retDown', 'kneel', 'scoop', 'holyRoller', 'fumAdv', 'rt'];
+      const keep = ['zp', 'zone', 'winN', 'zAim', 'leadE', 'result', 'how', 'yards', 'yac', 'depth', 'sep', 'contested', 'pressured', 'escape', 'improv', 'covScr', 'held', 'spotted', 'checkdown', 'looks', 'readOrder', 'reads', 'seps', 'tThrow', 'throwT', 'place', 'catchT', 'pComp', 'moves', 'broken', 'mvFail', 'trk', 'shellCov', 'sepThrow', 'whyT', 'aw', 'fumble', 'blind', 'shade', 'tip', 'hotRead', 'reachM', 'hitThrow', 'windup', 'al', 'pa', 'fumOwn', 'recBy', 'dtd', 'touchback', 'fumOob', 'tipBy', 'loose', 'miss', 'fumBy', 'batBy', 'pbu', 'felt', 'left', 'slid', 'hitF', 'hitPh', 'hitArm', 'hitTip', 'hitV', 'hitDa', 'lateral', 'intended', 'grounding', 'awOut', 'awTo', 'retY', 'retYds', 'retBy', 'retHow', 'retSafety', 'retTk', 'retDown', 'kneel', 'scoop', 'holyRoller', 'fumAdv', 'rt', 'adj', 'hotAdj', 'offPage'];
       keep.forEach(k => { if (S[k] !== undefined) ev[k] = S[k]; });
-      ev.pocket = S.pocket; ev.need = S.tThrow || S.pocket; if (S.pz) { const d = LU.D[+S.pz.id.slice(2)] || {}; ev.pz = Object.assign(pz0(S.pz, d), { t: S.pz.t }); } else ev.pz = { by: '', pos: 'DL', side: 0, move: 'speed', t: S.pocket, clean: 1 };
+      ev.oobS = !!S.oob && !ev.fumble; ev.pocket = S.pocket; ev.need = S.tThrow || S.pocket; if (S.pz) { const d = LU.D[+S.pz.id.slice(2)] || {}; ev.pz = Object.assign(pz0(S.pz, d), { t: S.pz.t }); } else ev.pz = { by: '', pos: 'DL', side: 0, move: 'speed', t: S.pocket, clean: 1 };
       function pz0(z, d) { const sp = z.spot || 'OL2', oi = +sp.slice(2) || 2; return { by: d.name || z.by, pos: d.pos || (z.id[0] === 'D' ? 'DL' : 'LB'), num: d.num, vs: (LU.O[oi] || {}).name || z.vs, spot: (LU.O[oi] || {}).spot, side: oi === 0 ? -1 : oi === 4 ? 1 : 0, free: z.id[0] !== 'D' ? 1 : 0, move: oi === 0 || oi === 4 ? (R() < 0.55 ? 'speed' : 'rip') : (d.wt || 300) >= 310 && R() < 0.6 ? 'bull' : 'swim' }; }
       const DBi = { CB0: 0, CB1: 1, S0: 2, S1: 3, LB0: 4, LB1: 5, LB2: 5 };
       if (S.target) { const tg = off[S.target]; ev.slot = S.target; ev.target = tg.name; ev.route = play.r[S.target];
@@ -611,7 +607,7 @@
     const cardFit = (id, h) => { const v = CARDS[id].vs; return h.run * v.run + h.short * v.short + h.deep * v.deep; };
     // shown odds for coach calls: replay the snap 80 times on a side stream (never touches the game's own rolls)
     function convOdds(off, def, st, call, need) {
-      const T = rng((st.yl * 131 + st.togo * 17 + st.down * 7 + call.length * 977 + (off.QB ? off.QB.ovr : 0)) >>> 0 || 1); let ok = 0; const n = 80;
+      const T = rng((st.yl * 131 + st.togo * 17 + st.down * 7 + call.length * 977 + (off.QB ? off.QB.ovr : 0)) >>> 0 || 1); let ok = 0; const n = 50;
       for (let i = 0; i < n; i++) { const e = resolvePlay(T, off, def, st, call, {}); if (!(e.result === 'int' || e.fumble) && e.yards >= (need || st.togo)) ok++; }
       return ok / n;
     }
@@ -663,17 +659,21 @@
       const RUNK = ['burst', 'power', 'rb'], PASSK = ['route', 'pb']; // OC Run game / Pass game branches
       g.wind = Math.round((HR() * 2 - 1) * 14); const fgR = fgRange(opts);
       const kR = !opts.sheet ? fgR : opts.sheet.kick === 'safe' ? fgR - 6 : opts.sheet.kick === 'long' ? fgR + 4 : fgR;
-      // Call Sheet (12/09): presets replace the in-game prompts (live and sims); only halftime stays live, plus the FG meter on a late tying/winning kick
+      // Call Sheet (12/09): presets replace the in-game prompts (live and sims); only halftime stays live, plus the kick itself on a late tying/winning kick
       const SH = opts.sheet ? Object.assign({ trick: ['none', 'none'], dcall: ['none', 'none'], fourth: 'odds', two: 'chart', mom: 'both', kick: 'range', clock: 'bal' }, opts.sheet) : null;
       const LIVE = opts.live || null, sty = k => CLK[(k === 'me' && SH && SH.clock) || 'bal'] || CLK.bal;
       const tick = s => { if (s <= 0) return false; if ((g.q === 2 || g.q === 4) && !g.tmw[g.q] && g.clock > 120 && g.clock - s <= 120) { g.clock = 120; g.tmw[g.q] = 1; return true; } g.clock -= s; return false; };
-      const bigKick = () => g.q >= 4 && g.clock <= 120 && g.me - g.them <= 0 && g.me - g.them >= -3;
-      function* kickFG(mine, dist, pK, pK0, clutch) { if (mine && !auto && (!SH || bigKick())) { const M = fgMeter(dist, fgR, pK0, g.wind, clutch && XF.has('ice')); const a = yield Object.assign({ kind: 'fgMeter', dist, g: snap(g) }, M); if (a && typeof a.p === 'number') return meterOk(M, a); } return R() < pK; }
+      const bigKick = () => g.q >= 4 && (g.clock <= 120 || !!g.ot) && g.me - g.them <= 0 && g.me - g.them >= -3;
+      function* kickFG(mine, dist, pK, pK0, clutch) { if (mine && !auto && (!SH || bigKick())) { const M = fgMeter(dist, fgR, pK0, g.wind, clutch && XF.has('ice')); const a = yield Object.assign({ kind: 'fgMeter', dist, g: snap(g) }, M); if (a && typeof a.p === 'number' && typeof a.x === 'number') { g.kf = fgFlight(M, dist, a, HR); return g.kf.ok; } } g.kf = null; return R() < pK; }
       const momG = (opts.momGain || 1) * (XF.has('fresh') ? 1.25 : 1); const addMom = x => { g.mom = clamp(g.mom + (x > 0 ? x * momG : x), 0, 100); };
       let myDefH = myDef;
       if (!auto && opts.toss) { const a = yield { kind: 'toss', ot: false, g: snap(g) }; if (a === 'me' || a === 'them') g.poss = a; }
       let half2Receive = g.poss === 'me' ? 'them' : 'me', yl = 25; g.ko = 1;
       const lead = mine => mine ? g.me - g.them : g.them - g.me;
+      // overtime (12/23, the NFL rule since 2025): both teams get a possession, even after a touchdown; still tied after that, the next score wins.
+      // A defense that scores on the opening possession (a safety or a return) wins it. Regular season: one 10-minute period, then it's a tie
+      // (a first drive that eats all 10 minutes ends it). Playoffs: 15-minute periods until there's a winner.
+      const otOver = () => { if (g.me === g.them) return false; const P = g.otP, up = g.me > g.them ? 'me' : 'them', dn = up === 'me' ? 'them' : 'me'; return P[dn] > 0; }; // the team that's behind has had its chance
       function* coach(type, options, def, extra) { if (SH && type !== 'halftime') return sheetAns(type, options, def, extra); if (auto) return def; g.impact.calls++; const a = yield Object.assign({ kind: 'coach', type, options, def, g: snap(g) }, extra || {}); return a || def; }
       function sheetAns(type, options, def, x) { const ids = options.map(o => o.id), hN = g.q <= 2 ? 0 : 1;
         if (type === 'momentum') { const m = SH.mom; if (m === 'off') return 'save'; if (m === 'hot') return x && x.mine ? 'hot' : 'save'; if (m === 'stand') return x && x.mine ? 'save' : 'stand'; return def; }
@@ -695,7 +695,8 @@
             if (h === 'box') { myDefH.rund += 4; myDefH.rush += 2; myDefH.cov -= 2; }
             myRoster = mr; continue; }
           if (g.q < 4) { g.q++; g.clock = 900; g.run = false; fuel(); yield { kind: 'quarter', q: g.q, g: snap(g) }; }
-          else if (g.me === g.them && !g.ot) { g.ot = true; g.q = 5; g.clock = 600; g.to = { me: 2, them: 2 }; g.run = false; g.poss = R() < 0.5 ? 'me' : 'them'; if (!auto && opts.toss) { const a = yield { kind: 'toss', ot: true, g: snap(g) }; if (a === 'me' || a === 'them') g.poss = a; } yl = 25; g.ko = 1; yield { kind: 'quarter', q: 5, g: snap(g) }; continue; }
+          else if (g.ot && opts.po && !otOver()) { g.q++; g.clock = 900; g.run = false; if (g.q % 2) g.to = { me: 3, them: 3 }; yield { kind: 'quarter', q: g.q, g: snap(g) }; continue; } // playoffs: another period until somebody wins
+          else if (g.me === g.them && !g.ot) { g.ot = true; g.otP = { me: 0, them: 0 }; g.q = 5; g.clock = opts.po ? 900 : 600; g.to = opts.po ? { me: 3, them: 3 } : { me: 2, them: 2 }; g.run = false; g.poss = R() < 0.5 ? 'me' : 'them'; if (!auto && opts.toss) { const a = yield { kind: 'toss', ot: true, g: snap(g) }; if (a === 'me' || a === 'them') g.poss = a; } yl = 25; g.ko = 1; yield { kind: 'quarter', q: 5, g: snap(g) }; continue; }
           else break;
         }
         // one drive
@@ -711,14 +712,14 @@
         g.run = false; // after a change of possession the clock starts on the snap
         const hurryAI = () => { const c = sty(mine ? 'me' : 'them'), ld = lead(mine);
           if (g.q === 2) return g.clock <= c.q2h && ld <= 14 && !(st.yl < 20 && g.clock < 45) && !(ld >= 0 && st.yl < 30 && g.clock <= 40);
-          if (g.q >= 4) return (ld <= 0 && g.clock <= (g.q === 5 ? 150 : c.hurry4)) || (ld <= -9 && g.clock <= 600);
+          if (g.q >= 5 && opts.po) return false; if (g.q >= 4) return (ld <= 0 && g.clock <= (g.q === 5 ? 150 : c.hurry4)) || (ld <= -9 && g.clock <= 600);
           return false; };
         let hurry = hurryAI(), fourMin = false;
-        const key = g.q === 5 || (hurry && (g.q >= 4 || mine)) || (g.q >= 4 && g.clock <= 420 && Math.abs(g.me - g.them) <= 8);
+        const key = g.q >= 5 || (hurry && (g.q >= 4 || mine)) || (g.q >= 4 && g.clock <= 420 && Math.abs(g.me - g.them) <= 8);
         yield { kind: 'drive', mine, team: mine ? 'You' : opp.short, yl: st.yl, hurry, key, stTag, g: snap(g) };
         let momUse = null;
         if (g.mom >= 100) {
-          const o = mine ? [{ id: 'hot', label: 'Hot Drive', sub: '+0.4 yd separation, +0.3 s pocket, +0.3 yd run lanes this drive' }, { id: 'save', label: 'Save it', sub: 'keep the meter full for later' }]
+          const o = mine ? [{ id: 'hot', label: 'Hot Drive', sub: '+0.4 yd separation, +0.3 s pocket, a stronger push up front this drive' }, { id: 'save', label: 'Save it', sub: 'keep the meter full for later' }]
             : [{ id: 'stand', label: 'Goal-Line Stand', sub: '+6 pass rush, coverage and run D this drive' }, { id: 'save', label: 'Save it', sub: 'keep the meter full for later' }];
           const u = yield* coach('momentum', o, mine ? 'hot' : 'stand', { mine });
           if (u === 'hot' || u === 'stand') { momUse = u; g.mom = 0; g.impact.mom++; yield { kind: 'momUse', use: u, mine, g: snap(g) }; }
@@ -757,7 +758,7 @@
             if (toBy) { g.to[toBy]--; g.impact.to = (g.impact.to || 0) + (toBy === 'me' ? 1 : 0); g.run = false; yield { kind: 'timeout', side: toBy, mine: toBy === 'me', left: g.to[toBy], g: snap(g) }; }
             else if (tick(gap)) yield { kind: 'twoMin', g: snap(g) };
             g.run = false;
-            if (g.clock <= 0) { if (g.q === 2 || g.q >= 4) { result = 'clock'; break; } g.q++; g.clock = 900; fuel(); }
+            if (g.clock <= 0) { if (g.q === 2 || g.q === 4 || (g.q > 4 && !opts.po)) { result = 'clock'; break; } g.q++; g.clock = 900; fuel(); }
             st.q = g.q; st.clock = g.clock;
           }
           if (!hurry && !spikeNow && (g.q >= 4 ? ld0 > 0 : g.q === 2 && ld0 >= 0 && st.yl < 40)) { const k = 4 - st.down, burn = k * 2 + Math.max(0, k - g.to[dK]) * 40; if (st.down < 4 ? g.clock <= burn : g.clock <= 3) kneelNow = true; }
@@ -765,11 +766,11 @@
           let forced = null;
           if (!special && mine && (!auto || SH) && st.down < 4 && g.clock <= 20 && 100 - st.yl + 17 <= kR && (g.q === 2 || (g.q >= 4 && st.lead <= 0 && st.lead >= -3))) {
             const d = 100 - st.yl + 17, p0 = clamp(kickP(d) + (opts.kickAdj || 0), 0.3, 0.995);
-            const u = yield* coach('fglate', [{ id: 'kick', label: `Kick the ${d}-yd field goal`, sub: `timing meter · ~${Math.round(p0 * 100)}% for a clean kick`, odds: p0 }, { id: 'play', label: 'Run one more play', sub: `${g.clock}s left · the clock may run out` }], 'kick', { st: Object.assign({}, st) });
-            if (u === 'kick') { const ok = yield* kickFG(true, d, p0, p0, g.q >= 4); g.clock -= 5; result = ok ? 'FG' : 'missed FG'; if (ok) g.me += 3; yield { kind: 'kick', mine, dist: d, ok, g: snap(g) }; break; }
+            const u = yield* coach('fglate', [{ id: 'kick', label: `Kick the ${d}-yd field goal`, sub: `you kick it · ~${Math.round(p0 * 100)}% for a clean kick`, odds: p0 }, { id: 'play', label: 'Run one more play', sub: `${g.clock}s left · the clock may run out` }], 'kick', { st: Object.assign({}, st) });
+            if (u === 'kick') { const ok = yield* kickFG(true, d, p0, p0, g.q >= 4); g.clock -= 5; result = ok ? 'FG' : 'missed FG'; if (ok) g.me += 3; yield { kind: 'kick', mine, dist: d, ok, kf: g.kf || null, g: snap(g) }; break; }
           }
           if (st.down === 4 && !special) {
-            const clutch = st.q >= 4 && Math.abs(st.lead) <= 3, fgDist = 100 - st.yl + 17, pK0 = clamp(kickP(fgDist) + (mine ? (opts.kickAdj || 0) : 0), 0.3, 0.995), pK = clamp(pK0 + (mine && XF.has('ice') && clutch ? 0.08 : 0), 0.3, 0.995), late4 = st.q >= 4 && st.lead < 0 && g.clock < 300;
+            const clutch = st.q >= 4 && Math.abs(st.lead) <= 3, fgDist = 100 - st.yl + 17, pK0 = clamp(kickP(fgDist) + (mine ? (opts.kickAdj || 0) : 0), 0.3, 0.995), pK = clamp(pK0 + (mine && XF.has('ice') && clutch ? 0.08 : 0), 0.3, 0.995), fgTies = st.lead >= -3 && fgDist <= (mine ? Math.min(56, kR) : 56), late4 = st.q >= 4 && st.lead < 0 && (g.clock < 300 || !!g.ot) && !fgTies; // behind late (or on your one overtime possession): go for it, unless a makeable field goal ties or wins it
             const aiGo = (st.togo <= 1 && st.yl > 45) || late4 || (st.togo <= 3 && st.yl >= 60 && st.yl < 70);
             let dec = aiGo ? 'go' : fgDist <= (mine && !auto ? Math.min(56, fgR) : 56) ? 'fg' : 'punt';
             if (mine && SH) { const inR = fgDist <= kR, sty = SH.fourth;
@@ -778,7 +779,7 @@
             else if (mine && !auto && (late4 || (st.yl >= 40 && st.togo <= 2) || (st.yl >= 55 && st.togo <= 5) || (st.yl >= 60 && fgDist <= 60))) {
               const bg = bestGo(offC, def, st); const net = Math.round(clamp(100 - st.yl - 10, 20, 40));
               const o = [{ id: 'go', label: 'Go for it', sub: `${Math.round(bg.p * 100)}% to convert · ${bg.call === 'run_in' ? 'inside run' : 'quick pass'}`, odds: bg.p }];
-              if (fgDist <= fgR) o.push({ id: 'fg', label: `${fgDist}-yd field goal`, sub: `timing meter · ~${Math.round(pK * 100)}% for a clean kick · +3`, odds: pK });
+              if (fgDist <= fgR) o.push({ id: 'fg', label: `${fgDist}-yd field goal`, sub: `you kick it · ~${Math.round(pK * 100)}% for a clean kick · +3`, odds: pK });
               o.push({ id: 'punt', label: 'Punt', sub: `pins them ~${net} yds deeper` });
               const ak = g.armed && !trickWin(g.armed, st, dr, T) ? g.armed : null;
               if (ak) { const p = trickOdds(off, def, st, ak, opts.schemer, TFORCE); o.push({ id: 'force', label: `Force the ${TRICKS[ak].label}`, sub: `outside its window · ${Math.round(p * 100)}% to convert`, odds: p, trick: 1 }); }
@@ -786,7 +787,7 @@
               if (dec === 'force') { trickNext = ak; trickAdj = TFORCE; g.armed = null; dec = 'trick'; }
             }
             if (g.armed && !trickNext && trickWin(g.armed, st, dr, T) && mine) { trickNext = g.armed; trickAdj = TBON[T]; g.armed = null; dec = 'trick'; }
-            if (dec === 'fg') { const ok = yield* kickFG(mine, fgDist, pK, pK0, clutch); g.clock -= 5; result = ok ? 'FG' : 'missed FG'; if (ok) { mine ? g.me += 3 : g.them += 3; } const kTag = mine && ok && fgDist >= 48 && SL('kick') ? `ST · KICKING +${SL('kick')}` : null; if (kTag) g.impact.stHelp = (g.impact.stHelp || 0) + 1; yield { kind: 'kick', mine, dist: fgDist, ok, stTag: kTag, g: snap(g) }; break; }
+            if (dec === 'fg') { const ok = yield* kickFG(mine, fgDist, pK, pK0, clutch); g.clock -= 5; result = ok ? 'FG' : 'missed FG'; if (ok) { mine ? g.me += 3 : g.them += 3; } const kTag = mine && ok && fgDist >= 48 && SL('kick') ? `ST · KICKING +${SL('kick')}` : null; if (kTag) g.impact.stHelp = (g.impact.stHelp || 0) + 1; yield { kind: 'kick', mine, dist: fgDist, ok, kf: g.kf || null, stTag: kTag, g: snap(g) }; break; }
             if (dec === 'punt') { const net = Math.round(clamp(40 + gauss(R) * 6 + (mine ? opts.puntAdj || 0 : 0), 25, 64)); yl = clamp(100 - (st.yl + net), 5, 40); if (st.yl + net >= 100) yl = 20; g.clock -= 8; result = 'punt'; yield { kind: 'punt', mine, net, g: snap(g) }; g.poss = mine ? 'them' : 'me'; g.ko = 1; break; }
           }
           if (special);
@@ -794,7 +795,7 @@
           // last chance: an armed trick never goes unused. Inside the last 4:00 of Q4 (or OT) it fires on the next snap before 4th down, at plain odds
           else if (mine && g.armed && !trickNext && st.down < 4 && (g.q > 4 || (g.q === 4 && g.clock <= 240)) && TRICKS[g.armed].when !== 'fourth') { trickNext = g.armed; trickAdj = 0; g.armed = null; trickLast = true; }
           const fmP = ld0 <= 8 ? 0.3 : 0.18; let call = special ? (spikeNow ? 'spike' : 'kneel') : forced || (mine ? autoCall(R, st, off, hurry ? 0.8 : fourMin ? fmP : (opts.myPass == null ? 0.58 : opts.myPass) + ((g.conf.RB || 0) <= -0.45 ? 0.08 : 0), opts.myDeep) : autoCall(R, st, off, hurry ? Math.max(0.8, opp.passRate) : fourMin ? fmP : opp.passRate, opp.deep));
-          const ctx = { sig: mine ? sigUsed : null, hurry, hot: momUse === 'hot', tells: mine && XF.has('tells'), rty: mine && XF.has('rty'), scheme: mine ? null : opts.scheme || null, front: mine ? frontOpp : frontMe, db: mine ? dbOpp : dbMe, dt: mine ? dtOpp : dtMe, side: mine ? sideMe : sideOpp, chem: mine ? CH : null, conf: mine ? g.conf : null, shade: hotOf(mine ? 'me' : 'them'), cold: mine ? Object.keys(g.conf).filter(k => g.conf[k] <= -0.45) : null, trk: !!opts.trk };
+          const ctx = { sig: mine ? sigUsed : null, hurry, hot: momUse === 'hot', tells: mine && XF.has('tells'), rty: mine && XF.has('rty'), scheme: mine ? null : opts.scheme || null, front: mine ? frontOpp : frontMe, db: mine ? dbOpp : dbMe, dt: mine ? dtOpp : dtMe, side: mine ? sideMe : sideOpp, chem: mine ? CH : null, conf: mine ? g.conf : null, shade: hotOf(mine ? 'me' : 'them'), cold: mine ? Object.keys(g.conf).filter(k => g.conf[k] <= -0.45) : null, trk: !!opts.trk, edge: hurry && !special ? 1 : fourMin ? -1 : 0 };
           let offS = forced && mine && opts.ocCall ? offC : off, defS = def;
           // OC branches (staff trees v2): Run game on runs, Pass game on passes, Situational on 3rd down and in the red zone
           let cTag = null; if (mine && !trickNext) { const run = call.indexOf('run') === 0, lb = run ? [0, 2, 3, 5][SL('run')] : SL('pass'), sit = (st.down === 3 || st.yl >= 80 ? [0, 1, 1, 2][SL('sit')] : 0) + (st.down === 3 ? opts.an3 || 0 : 0); // 12/12 audit: Situational trimmed, Analytics adds 3rd downs
@@ -819,7 +820,7 @@
             else { pc = yield { kind: 'dcard', st: Object.assign({}, st), hint, hand: hand.slice(), fit: hand.map(id => +cardFit(id, hint).toFixed(1)), g: snap(g) }; if (pc === 'auto') pc = aiPick(); }
             if (pc && hand.includes(pc)) { hand.splice(hand.indexOf(pc), 1); ctx.card = pc; g.impact.cards++; }
           }
-          const ev = special ? clockPlay(off, st, call) : trickNext ? trickPlay(R, off, def, st, trickNext, opts.schemer, trickAdj) : resolvePlay(R, offS, defS, st, call, ctx); if (trickNext) { ev.trickWin = trickAdj > 0; ev.trickLast = trickLast; ev.trickCost = cost; } trickNext = null; trickAdj = 0; trickLast = false;
+          const ev = special ? clockPlay(off, st, call) : trickNext ? trickPlay(R, off, def, st, trickNext, opts.schemer, trickAdj, !!opts.trk) : resolvePlay(R, offS, defS, st, call, ctx); if (trickNext) { ev.trickWin = trickAdj > 0; ev.trickLast = trickLast; ev.trickCost = cost; } trickNext = null; trickAdj = 0; trickLast = false;
           if (ev.type === 'pass' && ev.slot && ev.result === 'complete') { const sd = mine ? 'me' : 'them'; g.recY[sd][ev.slot] = (g.recY[sd][ev.slot] || 0) + (ev.yards || 0); }
           if (mine && !special) { if (ev.type === 'pass' && ev.slot) { if (ev.how === 'drop') confHit(ev.slot, -0.35); else if (ev.how === 'breakup') confHit(ev.slot, -0.08); else if (ev.result === 'complete') confHit(ev.slot, (ev.yards || 0) >= 20 || ev.td ? 0.25 : 0.06); if (ev.fumble && ev.result === 'complete') confHit(ev.slot, -0.5); }
             if (ev.type === 'run' && ev.fumble) confHit('RB', -0.5); else if (ev.type === 'run' && (ev.yards || 0) >= 15) confHit('RB', 0.2); }
@@ -835,8 +836,8 @@
             if (!mine && ctx.hawk && ev.result === 'int') ct = ['★ DC', 'TAKEAWAY ARTIST', 0];
             else if (!mine) { if (ev.result === 'sack' && SL('rush')) ct = ['DC', 'PASS RUSH', SL('rush')]; else if ((ev.result === 'int' || ev.how === 'breakup') && SL('cov')) ct = ['DC', 'COVERAGE', SL('cov')]; else if (ev.type === 'run' && (ev.yards || 0) <= 0 && SL('rund')) ct = ['DC', 'RUN D', SL('rund')]; }
             if (ct && !cDone[ct[0]]) { cDone[ct[0]] = 1; ev.coach = `${ct[0]} · ${ct[1]}${ct[2] ? ' +' + ct[2] : ''}`; g.impact.coach = (g.impact.coach || 0) + 1; if (ct[0][0] === '★') g.impact.cap = (g.impact.cap || 0) + 1; } }
-          if (mine) { if (ev.pocket) g.impact.pocketGain += ev.pocket - LEAGUE.pocket; if (ev.sep != null) g.impact.sepGain += ev.sep - LEAGUE.sep; if (ev.lane != null) g.impact.laneGain += ev.lane - 1; if (ev.big) g.impact.big++; if (forced && (ev.yards || 0) >= st.togo && !ev.fumble && ev.result !== 'int') g.impact.callsWon++; }
-          { let oob = false; const r = ev.result; if (!special && !ev.fumble && st.yl + (ev.yards || 0) < 100 && (r === 'complete' || r === 'run' || r === 'scramble')) { let p = r === 'complete' ? (hurry ? 0.32 : 0.18) : r === 'scramble' ? 0.25 : ev.call === 'run_out' ? 0.2 : 0.05; if (hurry && r !== 'complete') p *= 1.5; if (fourMin) p *= 0.3; oob = HR() < p; }
+          if (mine) { if (ev.pocket) g.impact.pocketGain += ev.pocket - LEAGUE.pocket; if (ev.sep != null) g.impact.sepGain += ev.sep - LEAGUE.sep; if (ev.lane != null) g.impact.laneGain += ev.lane - LANE.avg; if (ev.big) g.impact.big++; if (forced && (ev.yards || 0) >= st.togo && !ev.fumble && ev.result !== 'int') g.impact.callsWon++; }
+          { const r = ev.result, oob = !!ev.oobS && st.yl + (ev.yards || 0) < 100; // 12/24: he's out because he ran there or got shoved there, never a set chance
             ev.oob = oob; const dur = playDur(ev); ev.clock = dur; g.ld = dur; const tw = tick(dur); if (tw) ev.twoMin = true;
             const stopWin = (g.q === 2 && g.clock <= 120) || (g.q >= 4 && g.clock <= 300), in2 = (g.q === 2 || g.q >= 4) && g.clock <= 120;
             g.run = r === 'incomplete' || r === 'grounding' || r === 'int' || ev.fumble || tw ? false : r === 'sack' ? !in2 : oob ? (stopWin ? false : 'oob') : true; }
@@ -852,10 +853,10 @@
           st.yl += ev.yards; driveYds += ev.yards;
           if (st.yl >= 100) {
             ev.td = true; mine ? g.me += 6 : g.them += 6; result = 'TD'; yield Object.assign(ev, { g: snap(g) });
-            if (!g.ot) {
-              const la = lead(mine); let pat = st.q >= 4 && g.clock < 720 && [-2, -5, -10, 1, 5].includes(la) ? 'two' : 'kick';
+            if (!g.ot || lead(mine) <= 0 || !g.otP[mine ? 'them' : 'me']) { // overtime: a touchdown that already wins it needs no extra point
+              const la = lead(mine); let pat = st.q >= 4 && (g.ot || g.clock < 720) && (g.ot ? [-2] : [-2, -5, -10, 1, 5]).includes(la) ? 'two' : 'kick';
               const two = { down: 4, togo: 2, yl: 98, q: st.q, clock: g.clock };
-              if (mine && SH) pat = SH.two === 'never' ? 'kick' : SH.two === 'always' ? 'two' : pat;
+              if (mine && SH) pat = g.ot && la === -2 ? 'two' : SH.two === 'never' ? 'kick' : SH.two === 'always' ? 'two' : pat;
               else if (mine && !auto && st.q >= 3) { const bg = bestGo(offC, def, two); pat = yield* coach('pat', [{ id: 'kick', label: 'Kick the PAT', sub: '94% good · +1', odds: 0.94 }, { id: 'two', label: 'Go for 2', sub: `${Math.round(bg.p * 100)}% · +2 · ${bg.call === 'run_in' ? 'inside run' : 'quick pass'}`, odds: bg.p }], pat, { lead: la }); }
               let ok; if (pat === 'kick') ok = R() < 0.94; else { const e2 = resolvePlay(R, mine && (!auto || SH) ? offC : off, def, two, R() < 0.45 ? 'run_in' : 'short', {}); ok = !(e2.result === 'int' || e2.fumble) && e2.yards >= 2; }
               if (ok) { const pts = pat === 'kick' ? 1 : 2; mine ? g.me += pts : g.them += pts; }
@@ -867,15 +868,16 @@
           if (ev.yards >= st.togo) { st.down = 1; st.togo = Math.min(10, 100 - st.yl); ev.firstDown = true; } else { st.down++; st.togo -= ev.yards; }
           yield Object.assign(ev, { g: snap(g) });
           if (st.down > 4) { result = 'downs'; yl = clamp(100 - st.yl, 1, 99); g.poss = mine ? 'them' : 'me'; break; }
-          if (g.clock <= 0 && (g.q === 2 || g.q >= 4)) { result = 'clock'; break; }
+          if (g.clock <= 0 && (g.q === 2 || g.q === 4 || (g.q > 4 && !opts.po))) { result = 'clock'; break; } // a playoff overtime drive carries over into the next period
           if (g.clock <= 0) { g.q++; g.clock = 900; g.run = false; fuel(); if (g.q === 3) { result = 'half'; break; } }
         }
         if (!mine && (result === 'punt' || result === 'downs')) addMom(10); if (mine && result === 'downs') addMom(-15); // Call Sheet: a failed 4th-down try costs momentum like a turnover
         if (momUse && (mine ? result === 'TD' : result !== 'TD')) g.impact.momWon++;
         if (result === 'FG' || result === 'missed FG') { if (result === 'missed FG') yl = clamp(100 - st.yl - 7, 20, 80); else { yl = 25; g.ko = 1; } g.poss = mine ? 'them' : 'me'; }
         if (result === 'safety') g.poss = mine ? 'them' : 'me';
-        yield { kind: 'driveEnd', mine, team: mine ? 'You' : opp.short, result, yds: driveYds, plays, summary: summary(mine ? 'You' : opp.name, result, driveYds, plays), g: snap(g) };
-        if (g.ot && g.me !== g.them) break;
+        let otT = ''; if (g.ot) { g.otP[mine ? 'me' : 'them']++; if (!otOver() && !(g.clock <= 0 && !opts.po)) otT = g.me !== g.them ? ` · ${mine ? opp.short + ' get' : 'you get'} a possession` : g.otP.me && g.otP.them ? ' · next score wins' : ''; }
+        yield { kind: 'driveEnd', mine, team: mine ? 'You' : opp.short, result, yds: driveYds, plays, summary: summary(mine ? 'You' : opp.name, result, driveYds, plays) + otT, g: snap(g) };
+        if (g.ot && otOver()) break;
         // kickoff after a score: the trailing team can try an onside kick late
         if ((result === 'TD' || result === 'FG') && g.clock > 0) {
           const lk = lead(mine); const aiOn = g.q >= 4 && lk < 0 && lk >= -16 && g.clock <= 150; let ko = aiOn ? 'onside' : 'deep';
@@ -1010,7 +1012,7 @@
       WR: [['deepthreat', 'Deep Threat', 'Gets behind the defense on deep calls'], ['possession', 'Possession', 'Reliable catches on 3rd down'], ['yac', 'YAC Monster', 'More yards after the catch'], ['redzone', 'Red Zone Threat', 'Wins near the goal line'], ['clutch', 'Clutch', 'Extra edge in a tight 4th quarter'], ['ankle', 'Ankle Breaker', 'Unlocks the spin move after the catch: defenders grab air'], ['highlight', 'Highlight Hands', 'Unlocks the one-handed stab: hauls in throws that are off target']],
       TE: [['seam', 'Seam Stretcher', 'Splits the safeties on deep calls'], ['valve', 'Safety Valve', 'QB\'s outlet under pressure'], ['redzone', 'Red Zone Threat', 'Wins near the goal line'], ['possession', 'Possession', 'Reliable catches on 3rd down'], ['truck', 'Bulldozer', 'Unlocks the truck after the catch: runs through tacklers'], ['highlight', 'Highlight Hands', 'Unlocks the one-handed stab: hauls in throws that are off target']],
       DEF: [],
-      OL: [['wall', 'Pass-Pro Wall', 'Longer pocket on every dropback'], ['grader', 'Road Graders', 'Wider run lanes'], ['goalline', 'Goal-Line Push', 'Big push in short yardage and at the goal line']] };
+      OL: [['wall', 'Pass-Pro Wall', 'Longer pocket on every dropback'], ['grader', 'Road Graders', 'A stronger push on every run'], ['goalline', 'Goal-Line Push', 'Big push in short yardage and at the goal line']] };
     const ABIL_BY = {}; Object.values(ABIL).forEach(L => L.forEach(([id, label, desc]) => ABIL_BY[id] = { id, label, desc }));
     // tier odds per card (hidden). Big seasons earn honors more often, like the real Pro Bowl.
     // honors follow the real season: no Pro Bowl below 70, no All-Pro below 78, Legends only from 82+ seasons
@@ -1077,20 +1079,28 @@
     }
     const dcallWinTxt = (k, w) => ({ zero: `fires on their 3rd & ${w ? 5 : 6}+`, prevent: `fires when they trail late (last ${w ? '2:30' : '1:30'} of the half, ${w ? '6:00' : '4:00'} of the game)`,
       robber: `fires on their 2nd/3rd & 4-${w ? 12 : 10}`, bear: `fires on 3rd/4th & ${w ? 3 : 2} or less, or inside your ${w ? 6 : 4}`, press: `fires on their 3rd & ${w ? 1 : 2}-${w ? 7 : 6}` })[k];
-    // ---- FG timing meter (Build E2a): live kicks only; sims keep kickP. Power must reach `need` (distance vs the ST coach's range);
-    // overpowering past need + sweet narrows the aim window. Aim: stop a swinging needle (-1..1) within gw of center (wind pushes the center).
+    // ---- pull-back field goal (12/24, replaces the two-tap meter): live kicks only; sims keep kickP. He drags back for power, aims against
+    // the wind and lets go; nothing on the screen moves, so there's no timing. The ball then really flies: power is how far it carries, the
+    // wind pushes it sideways for as long as it's in the air, and every foot has some scatter (yards at the posts) that grows with the
+    // distance and with how hard he swings, and shrinks with a better kicking game (pK: ST coach, Kicking Complex). The posts are always
+    // 18'6\" apart, so from farther away the same angle misses.
+    const POST = 3.083 - 0.12; // half the width between the posts, less half a ball
+    const probit = q => { let a = 0, b = 6; for (let k = 0; k < 40; k++) { const m = (a + b) / 2, z = 2 * (1 / (1 + Math.exp(-1.702 * m))) - 1; if (z < q) a = m; else b = m; } return a; };
     function fgMeter(dist, range, pK, wind, ice) {
-      const need = clamp((dist - 17) / (range - 12), 0.15, 0.97), w = Math.abs(wind) / 15;
-      const gw = clamp(0.1 + 0.4 * (pK - 0.3) / 0.7 - 0.03 * w, 0.08, 0.5) * (ice ? 1.4 : 1);
-      return { need: +need.toFixed(3), sweet: 0.2, gw: +gw.toFixed(3), center: +(wind / 15 * 0.3).toFixed(3), wind, range, ice: !!ice, period: +(1.35 - 0.45 * need).toFixed(2) };
-    }
-    const meterOk = (M, a) => !!a && a.p >= M.need && Math.abs(a.a - M.center) <= M.gw * (a.p > M.need + M.sweet ? 0.7 : 1);
+      const leg = range + 4, clean = clamp(pK + (1 - pK) * 0.42, 0.45, 0.985); // a perfect aim still misses some: ~1 in 60 from close, ~1 in 4 from the edge of his range
+      return { need: +(dist / leg).toFixed(3), leg, sd: +(POST / probit(clean) * (ice ? 0.75 : 1)).toFixed(3), wind, range, ice: !!ice }; }
+    const fgCarry = (M, p) => M.leg * clamp(p, 0, 1);
+    const fgScatter = (M, p) => M.sd * (0.8 + 0.2 * clamp(p / Math.max(0.3, M.need), 0, 1.6) ** 3); // a harder swing than the kick needs is a wilder one
+    const fgDrift = (M, dist) => { const T = 1.1 + dist * 0.032; return 0.5 * M.wind * 0.07 * T * T; }; // sideways push over the hang time (14 mph from 45 yds: ~3.2 yds)
+    // a = { p: power 0-1, x: where he aimed, yards right of center at the posts }
+    function fgFlight(M, dist, a, R) { const off = gauss(R) * fgScatter(M, a.p), dr = fgDrift(M, dist), x = a.x + off + dr, carry = fgCarry(M, a.p) * (1 + gauss(R) * 0.012), short = carry < dist;
+      return { ok: !short && Math.abs(x) <= POST, x: +x.toFixed(2), aim: +(a.x + off).toFixed(2), drift: +dr.toFixed(2), short, carry: +carry.toFixed(1) }; }
     const fgRange = o => 52 + 3 * ((o && o.stStars) || 0) + (o && o.stLeg ? 3 : 0) + ((o && o.stRange) || 0); // + ST Range branch (E2b)
     const hasA = (p, id) => !!(p && p.abil && p.abil.includes(id));
     const aM = p => p && p.tier === 'legend' ? 1.5 : 1;
     const SIG_MUL = 2.5;
 
-    return { DB6, DT, chemNext, CHEM_MAX, CLK, setPace: k => { PACEK = k; }, setFam: (k, cap, rep, free, step) => { FAM_K = k; FAM_CAP = cap; FAM_REP = rep; if (free != null) FAM_FREE = free; if (step != null) FAM_SET = { 12: step[0], 14: step[1] }; }, OL5, DL4, TN, PLAYS, PLAY, pickPlay, STARTER, CALLS, BOOK_SIZES, BOOK_MIX, bookCheck, autoBook, routeAlts, modPlay, ACH_PLAYS, playRar, rollPlay, RAR_W, RBAND, FAM_K, FAM_CAP, FAM_REP, lineUp, RT, SCH, scoutOff, scoutJob, MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
+    return { DB6, DT, chemNext, CHEM_MAX, CLK, setPace: k => { PACEK = k; }, setFam: (k, cap, rep, free, step) => { FAM_K = k; FAM_CAP = cap; FAM_REP = rep; if (free != null) FAM_FREE = free; if (step != null) FAM_SET = { 12: step[0], 14: step[1] }; }, OL5, DL4, TN, PLAYS, PLAY, pickPlay, STARTER, CALLS, BOOK_SIZES, BOOK_MIX, bookCheck, autoBook, routeAlts, modPlay, ACH_PLAYS, playRar, rollPlay, RAR_W, RBAND, FAM_K, FAM_CAP, FAM_REP, lineUp, RT, SCH, scoutOff, scoutJob, MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, fgFlight, fgScatter, fgDrift, fgCarry, POST, LANE, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
   root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h33';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };

@@ -1,1 +1,1 @@
-Player sim Chat 3 (12/13): live ball, alignment drops, situational INTs, scrambles, contested deep YAC, 5 upgrade retunes.
+Run sim (12/24): runs played out man by man, receiver brain, pull-back kick, out of bounds from the field. Rerun every row.

@@ -1,0 +1,12 @@
+// Raw sim bursts and ~180 turns, same definitions as ngs_bursts.py / ngs_turns.py (12/23). node tools/body_audit.js [engineDir]
+const dir=process.argv[2]||__dirname+'/..';const {Engine,rng}=require(dir+'/engine.js');const D=require(dir+'/data.json');const E=Engine(D);const R=rng(11);
+const f=pos=>{const c=E.P.filter(p=>p.pos===pos&&p.ovr>=62&&p.ovr<=84);return c[Math.floor(R()*c.length)]},H=Math.hypot,B={},C={},P={};const q=(a,p)=>a.slice().sort((x,y)=>x-y)[Math.floor(a.length*p)];
+const t0=E.allTS[200],my={QB:f('QB'),RB:f('RB'),WR1:f('WR'),WR2:f('WR'),TE:f('TE'),FLEX:f('WR'),OL:{name:'OL',pos:'OL',ovr:t0.ol,pb:t0.pb,rb:t0.rb}};
+for(const o of E.schedule(R,'pro')){const r=E.playAuto(R,my,o,{diff:'pro',trk:true});for(const e of r.events){if(e.kind!=='play'||!e.trk||!e.trk.f)continue;const K=e.trk,F=K.f,n=F.length-1;
+ K.ids.forEach((id,j)=>{const g=/^(WR|TE|FLEX)/.test(id)?'WR/TE':/^(CB|S)/.test(id)?'DB':/^LB/.test(id)?'LB':/^RB/.test(id)?'RB':null;if(!g)return;const X=[],Y=[];for(let i=0;i<n;i++){X.push(F[i][j][0]/100);Y.push(F[i][j][1]/100)}
+  const gr=a=>a.map((_,i)=>i===0?(a[1]-a[0])/K.dt:i===a.length-1?(a[i]-a[i-1])/K.dt:(a[i+1]-a[i-1])/2/K.dt),sm=a=>a.map((_,i)=>((a[i-1]||0)+a[i]+(a[i+1]||0))/3);
+  if(X.length<8)return;const vx=sm(gr(X)),vy=sm(gr(Y)),s=vx.map((v,i)=>H(v,vy[i]));let mA=0;for(let i=5;i<s.length;i++)mA=Math.max(mA,(s[i]-s[i-5])/.5);(P[g]=P[g]||[]).push(mA);
+  for(let i=0;i<s.length-1;i++)if(s[i]<=1.5&&s[i+1]>1.5){let k=i;while(k<s.length-1&&s[k]<6&&(k===i||s[k]>s[k-1]-.3))k++;if(s[k]>=6)(B[g]=B[g]||[]).push((k-i)*.1);i=k}
+  let i=2;while(i<X.length-6){if(s[i]>=4&&s[i]<=8){const hx=vx[i]/s[i],hy=vy[i]/s[i];let hit=0;for(let k=i+3;k<Math.min(i+21,X.length-2);k++)if(s[k]>=3&&(vx[k]*hx+vy[k]*hy)/s[k]<=-.7){hit=k;break}
+   if(hit){let a=i;for(let m=i;m<hit;m++)if(vx[m]*hx+vy[m]*hy>=.95*s[i])a=m;let lo=9,hi=-9,ms=9;for(let m=a;m<=hit;m++){const l=-hy*(X[m]-X[a])+hx*(Y[m]-Y[a]);lo=Math.min(lo,l);hi=Math.max(hi,l);ms=Math.min(ms,s[m])}(C[g]=C[g]||[]).push([(hit-a)*.1,ms,hi-lo]);i=hit+5;continue}}i++}})}}
+for(const g in P)console.log('SIM',g.padEnd(6),'burst median',B[g]?q(B[g],.5).toFixed(1):'-','p10',B[g]?q(B[g],.1).toFixed(1):'-','| peak accel p90',q(P[g],.9).toFixed(1),'| turns n',(C[g]||[]).length,C[g]?`secs ${q(C[g].map(c=>c[0]),.5).toFixed(1)} slowest ${q(C[g].map(c=>c[1]),.5).toFixed(1)} width ${q(C[g].map(c=>c[2]),.5).toFixed(2)} p90 ${q(C[g].map(c=>c[2]),.9).toFixed(2)}`:'');

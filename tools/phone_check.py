@@ -177,8 +177,11 @@ try:
                 pg.wait_for_timeout(350)
                 if not ex(pg, "$('#prompt').classList.contains('on')"): errors.append('prompt %s did not open' % k)
                 shot(pg, 'prompt-' + k)
-                if fn == 'askFG':  # finish the meter the way a player does: power tap, then aim tap
-                    for _ in range(2): pg.wait_for_timeout(700); ev(pg, "$('#fgTap').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}))")
+                if fn == 'askFG':  # kick it the way a player does: press the ball, pull back, slide, let go
+                    ev(pg, "$('#fin').classList.remove('on')")  # the final screen from the game above sits over the prompt here
+                    bx = pg.evaluate("()=>{const r=document.querySelector('#fgC').getBoundingClientRect();return [r.left+r.width/2,r.top+196]}")
+                    pg.mouse.move(bx[0], bx[1]); pg.mouse.down(); pg.mouse.move(bx[0] - 10, bx[1] + 60, steps=6); pg.mouse.move(bx[0] - 14, bx[1] + 88, steps=6); pg.wait_for_timeout(150)
+                    shot(pg, 'prompt-fgMeter-pull'); pg.mouse.up()
                     pg.wait_for_timeout(500)
                 else: ev(pg, "const b=[...$$('#prompt button')].find(x=>!x.disabled);b&&b.click()")
                 if ex(pg, "$('#prompt').classList.contains('on')"): errors.append('prompt %s did not close' % k)
