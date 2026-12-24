@@ -493,10 +493,13 @@
       return ev;
     }
     // real odds: replay the trick 80 times on a side stream (gain the line to gain, no turnover)
+    const TOC = new WeakMap();
     function trickOdds(off, def, st, k, sch, adj) {
+      // every sample is a full play now, so 40 are enough and the same question in the same game is only worked out once
+      let mc = TOC.get(off); if (!mc) TOC.set(off, mc = {}); const key = [k, sch, adj, st.yl, st.down, st.togo, def.rush, def.cov, def.rund].join('|'); if (mc[key] != null) return mc[key];
       const R2 = rng(7919 + st.yl * 31 + st.down * 7 + k.length * 101); let ok = 0;
-      for (let i = 0; i < 80; i++) { const e = trickPlay(R2, off, def, st, k, sch, adj); if (!e.fumble && e.result !== 'int' && (e.yards || 0) >= (k === 'philly' ? Math.min(st.togo, 100 - st.yl) : st.togo)) ok++; }
-      return ok / 80;
+      for (let i = 0; i < 40; i++) { const e = trickPlay(R2, off, def, st, k, sch, adj); if (!e.fumble && e.result !== 'int' && (e.yards || 0) >= (k === 'philly' ? Math.min(st.togo, 100 - st.yl) : st.togo)) ok++; }
+      return mc[key] = ok / 40;
     }
     function trickMenu(off, def, sch, T) {
       return Object.entries(TRICKS).filter(([k, t]) => (sch || 0) >= (t.sch || 0))
@@ -604,7 +607,7 @@
     const cardFit = (id, h) => { const v = CARDS[id].vs; return h.run * v.run + h.short * v.short + h.deep * v.deep; };
     // shown odds for coach calls: replay the snap 80 times on a side stream (never touches the game's own rolls)
     function convOdds(off, def, st, call, need) {
-      const T = rng((st.yl * 131 + st.togo * 17 + st.down * 7 + call.length * 977 + (off.QB ? off.QB.ovr : 0)) >>> 0 || 1); let ok = 0; const n = 80;
+      const T = rng((st.yl * 131 + st.togo * 17 + st.down * 7 + call.length * 977 + (off.QB ? off.QB.ovr : 0)) >>> 0 || 1); let ok = 0; const n = 50;
       for (let i = 0; i < n; i++) { const e = resolvePlay(T, off, def, st, call, {}); if (!(e.result === 'int' || e.fumble) && e.yards >= (need || st.togo)) ok++; }
       return ok / n;
     }
