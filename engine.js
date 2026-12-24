@@ -890,20 +890,23 @@
     function summary(team, result, yds, plays) { const r = { TD: 'TD', FG: 'FG', 'missed FG': 'missed FG', punt: 'punt', INT: 'INT', fumble: 'fumble', 'fumble TD': 'fumble returned for a TD', 'INT TD': 'interception returned for a TD', 'return safety': 'safety on the return', downs: 'turnover on downs', safety: 'safety', clock: 'end of half', half: 'end of half' }[result] || result; return `${team} drove ${yds} yds in ${plays} plays, ${r}`; }
     function snap(g) { return { to: g.to ? [g.to.me, g.to.them] : null, run: !!g.run, me: g.me, them: g.them, q: g.q, clock: Math.max(0, g.clock), mom: Math.round(g.mom || 0), armed: g.armed || null, darmed: g.darmed || null }; }
     // pregame scouting (12/10): simulate their snaps the way the game will play them; scheme = your pregame scheme (or null)
-    function scoutOff(opp, def, scheme, n) {
-      n = n || 600; const R = rng(4243 + (opp.ts ? opp.ts.season * 31 + opp.ts.fk.length : 7)), off = opp.roster, slots = ['WR1', 'WR2', 'TE', 'FLEX', 'RB'];
+    // scoutJob runs it a few snaps at a time (step(k) -> true when done, result() -> the numbers), so a screen can fill it in between frames
+    function scoutOff(opp, def, scheme, n) { const j = scoutJob(opp, def, scheme, n); j.step(1e9); return j.result(); }
+    function scoutJob(opp, def, scheme, n) {
+      n = n || 600; let i = 0; const R = rng(4243 + (opp.ts ? opp.ts.season * 31 + opp.ts.fk.length : 7)), off = opp.roster, slots = ['WR1', 'WR2', 'TE', 'FLEX', 'RB'];
       const t = { pass: 0, run: 0, tgt: {}, car: 0, yds: {}, big: 0, plays: 0, rzP: 0, rzN: 0, rzT: {}, sack: 0, scr: 0, int: 0, comp: 0, att: 0, ydsP: 0, ydsR: 0 }; slots.forEach(s => { t.tgt[s] = 0; t.yds[s] = 0; t.rzT[s] = 0; });
-      for (let i = 0; i < n; i++) {
+      const step = k => { for (let c = 0; c < k && i < n; c++, i++) {
         const down = 1 + Math.floor(R() * 3), togo = down === 1 ? 10 : 1 + Math.floor(R() * 10), yl = i % 4 === 0 ? 80 + Math.floor(R() * 15) : 20 + Math.floor(R() * 55);
         const st = { down, togo: Math.min(togo, 100 - yl), yl, q: 2, clock: 600, lead: 0 }, call = autoCall(R, st, off, opp.passRate, opp.deep), rz = yl >= 80;
         const ev = resolvePlay(R, off, def, st, call, { scheme }); t.plays++; if (rz) t.rzN++;
         if (ev.type === 'run') { t.run++; t.car++; t.ydsR += ev.yards; if (ev.yards >= 20) t.big++; continue; }
         t.pass++; if (rz) t.rzP++; if (ev.result === 'sack') { t.sack++; continue; } if (ev.result === 'scramble') { t.scr++; continue; }
         const s = ev.slot && slots.includes(ev.slot) ? ev.slot : null; if (ev.how === 'throwaway') continue; t.att++;
-        if (s) { t.tgt[s]++; if (rz) t.rzT[s]++; } if (ev.result === 'int') t.int++; if (ev.result === 'complete') { t.comp++; t.ydsP += ev.yards; if (s) t.yds[s] += ev.yards; if (ev.yards >= 20) t.big++; } }
-      const tt = slots.reduce((a, k) => a + t.tgt[k], 0) || 1, rzt = slots.reduce((a, k) => a + t.rzT[k], 0) || 1;
+        if (s) { t.tgt[s]++; if (rz) t.rzT[s]++; } if (ev.result === 'int') t.int++; if (ev.result === 'complete') { t.comp++; t.ydsP += ev.yards; if (s) t.yds[s] += ev.yards; if (ev.yards >= 20) t.big++; } } return i >= n; };
+      const result = () => { const tt = slots.reduce((a, k) => a + t.tgt[k], 0) || 1, rzt = slots.reduce((a, k) => a + t.rzT[k], 0) || 1;
       return { passRate: t.pass / t.plays, share: Object.fromEntries(slots.map(k => [k, t.tgt[k] / tt])), rzShare: Object.fromEntries(slots.map(k => [k, t.rzT[k] / rzt])), rzPass: t.rzP / Math.max(1, t.rzN),
-        big: t.big / t.plays, ypa: t.ydsP / Math.max(1, t.att), ypc: t.ydsR / Math.max(1, t.car), comp: t.comp / Math.max(1, t.att), sack: t.sack / Math.max(1, t.pass), scr: t.scr / Math.max(1, t.pass), int: t.int / Math.max(1, t.att) };
+        big: t.big / t.plays, ypa: t.ydsP / Math.max(1, t.att), ypc: t.ydsR / Math.max(1, t.car), comp: t.comp / Math.max(1, t.att), sack: t.sack / Math.max(1, t.pass), scr: t.scr / Math.max(1, t.pass), int: t.int / Math.max(1, t.att) }; };
+      return { step, result };
     }
     function playAuto(R, my, opp, opts) { const it = game(R, my, opp, Object.assign({ auto: true }, opts)); let r = it.next(); const evs = []; while (!r.done) { evs.push(r.value); r = it.next(); } return { final: r.value, events: evs }; }
 
@@ -1087,7 +1090,7 @@
     const aM = p => p && p.tier === 'legend' ? 1.5 : 1;
     const SIG_MUL = 2.5;
 
-    return { DB6, DT, chemNext, CHEM_MAX, CLK, setPace: k => { PACEK = k; }, setFam: (k, cap, rep, free, step) => { FAM_K = k; FAM_CAP = cap; FAM_REP = rep; if (free != null) FAM_FREE = free; if (step != null) FAM_SET = { 12: step[0], 14: step[1] }; }, OL5, DL4, TN, PLAYS, PLAY, pickPlay, STARTER, CALLS, BOOK_SIZES, BOOK_MIX, bookCheck, autoBook, routeAlts, modPlay, ACH_PLAYS, playRar, rollPlay, RAR_W, RBAND, FAM_K, FAM_CAP, FAM_REP, lineUp, RT, SCH, scoutOff, MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
+    return { DB6, DT, chemNext, CHEM_MAX, CLK, setPace: k => { PACEK = k; }, setFam: (k, cap, rep, free, step) => { FAM_K = k; FAM_CAP = cap; FAM_REP = rep; if (free != null) FAM_FREE = free; if (step != null) FAM_SET = { 12: step[0], 14: step[1] }; }, OL5, DL4, TN, PLAYS, PLAY, pickPlay, STARTER, CALLS, BOOK_SIZES, BOOK_MIX, bookCheck, autoBook, routeAlts, modPlay, ACH_PLAYS, playRar, rollPlay, RAR_W, RBAND, FAM_K, FAM_CAP, FAM_REP, lineUp, RT, SCH, scoutOff, scoutJob, MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, meterOk, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
   root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h33';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };
