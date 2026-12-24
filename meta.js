@@ -102,18 +102,19 @@
   // ---------- season goals ----------
   // st: {f, n, res:[{won,me,them}], poWins, champ, bye, top:{pyd,ryd,reyd}, tds, mqW, mqN}
   const streak = res => { let s = 0, b = 0; res.forEach(x => { s = x.won ? s + 1 : 0; b = Math.max(b, s); }); return b; };
-  const GOALS = {
-    wins: { lab: f => `Win ${Math.ceil(11 * f)}+ games`, prog: (s) => [s.res.filter(x => x.won).length, Math.ceil(11 * s.f)] },
-    bye: { lab: f => `Earn a first-round bye (${Math.ceil(13 * f)}+ wins)`, prog: s => [s.res.filter(x => x.won).length, Math.ceil(13 * s.f)] },
+  const nC = n => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
+  const GOALS = { // wording redone 12/23: every goal reads as one plain line
+    wins: { lab: f => `Win ${Math.ceil(11 * f)} games`, prog: (s) => [s.res.filter(x => x.won).length, Math.ceil(11 * s.f)] },
+    bye: { lab: f => `Win ${Math.ceil(13 * f)} games and earn the bye`, prog: s => [s.res.filter(x => x.won).length, Math.ceil(13 * s.f)] },
     poWin: { lab: () => 'Win a playoff game', prog: s => [n0(s.poWins), 1] },
-    pass: { lab: f => `Your QB throws for ${Math.round(4800 * f / 100) * 100}+ yds`, prog: s => [n0(s.top.pyd), Math.round(4800 * s.f / 100) * 100] },
-    rush: { lab: f => `A rusher gains ${Math.round(1600 * f / 100) * 100}+ yds`, prog: s => [n0(s.top.ryd), Math.round(1600 * s.f / 100) * 100] },
-    rec: { lab: f => `A receiver gains ${Math.round(1500 * f / 100) * 100}+ yds`, prog: s => [n0(s.top.reyd), Math.round(1500 * s.f / 100) * 100] },
-    tds: { lab: f => `Score ${Math.round(46 * f)}+ offensive TDs`, prog: s => [n0(s.tds), Math.round(46 * s.f)] },
+    pass: { lab: f => `Have a ${nC(Math.round(4800 * f / 100) * 100)}-yard passer`, prog: s => [n0(s.top.pyd), Math.round(4800 * s.f / 100) * 100] },
+    rush: { lab: f => `Have a ${nC(Math.round(1600 * f / 100) * 100)}-yard rusher`, prog: s => [n0(s.top.ryd), Math.round(1600 * s.f / 100) * 100] },
+    rec: { lab: f => `Have a ${nC(Math.round(1500 * f / 100) * 100)}-yard receiver`, prog: s => [n0(s.top.reyd), Math.round(1500 * s.f / 100) * 100] },
+    tds: { lab: f => `Score ${Math.round(46 * f)} offensive touchdowns`, prog: s => [n0(s.tds), Math.round(46 * s.f)] },
     marq: { lab: () => 'Win every marquee game', prog: s => [n0(s.mqW), Math.max(1, n0(s.mqN))], strict: true },
-    diff: { lab: f => `Point differential +${Math.round(100 * f / 10) * 10} or better`, prog: s => [s.res.reduce((a, x) => a + x.me - x.them, 0), Math.round(100 * s.f / 10) * 10] },
-    blow: { lab: () => 'Win 3 games by 21+', prog: s => [s.res.filter(x => x.won && x.me - x.them >= 21).length, 3] },
-    streak: { lab: f => `Win ${f < 1 ? 4 : 7} straight`, prog: s => [streak(s.res), s.f < 1 ? 4 : 7] }
+    diff: { lab: f => `Outscore your opponents by ${Math.round(100 * f / 10) * 10} points`, prog: s => [s.res.reduce((a, x) => a + x.me - x.them, 0), Math.round(100 * s.f / 10) * 10] },
+    blow: { lab: () => 'Win 3 games by 21 or more', prog: s => [s.res.filter(x => x.won && x.me - x.them >= 21).length, 3] },
+    streak: { lab: f => `Win ${f < 1 ? 4 : 7} games in a row`, prog: s => [streak(s.res), s.f < 1 ? 4 : 7] }
   };
   const GOAL_IDS = Object.keys(GOALS);
   const GOAL_PAY = 10;

@@ -470,7 +470,7 @@
       const edge = ((sch || 0) >= 3 ? 0.06 : 0) + adj, rem = 100 - st.yl; let ev;
       if (k === 'flea') {
         ev = resolvePlay(R, off, { rush: def.rush - 4, cov: def.cov - 13, rund: def.rund }, st, 'deep', {});
-        if (!ev.fumble && R() < Math.max(0.01, 0.035 - edge / 3)) { ev.result = 'incomplete'; ev.fumble = true; ev.yards = -4; ev.trickFail = 'pitch dropped'; }
+        if (!ev.fumble && R() < Math.max(0.01, 0.035 - edge / 3)) { ev.result = 'incomplete'; ev.fumble = true; ev.yards = -4; ev.trickFail = 'pitch dropped'; if (!ev.slot) { ev.slot = 'WR1'; ev.target = (off.WR1 || off.WR2).name; ev.route = 'go'; ev.depth = 20; ev.sep = 1; ev.pComp = 0.3; } /* 12/23: the sim had ended in a sack, so there was no target to draw and the live game froze */ }
       } else if (k === 'reverse') {
         const wr = off.WR1 || off.WR2; ev = resolvePlay(R, off, { rush: def.rush, cov: def.cov, rund: def.rund - 9 }, st, 'run_out', {});
         ev.carrier = wr.name; ev.rev = true;
@@ -667,13 +667,17 @@
       const SH = opts.sheet ? Object.assign({ trick: ['none', 'none'], dcall: ['none', 'none'], fourth: 'odds', two: 'chart', mom: 'both', kick: 'range', clock: 'bal' }, opts.sheet) : null;
       const LIVE = opts.live || null, sty = k => CLK[(k === 'me' && SH && SH.clock) || 'bal'] || CLK.bal;
       const tick = s => { if (s <= 0) return false; if ((g.q === 2 || g.q === 4) && !g.tmw[g.q] && g.clock > 120 && g.clock - s <= 120) { g.clock = 120; g.tmw[g.q] = 1; return true; } g.clock -= s; return false; };
-      const bigKick = () => g.q >= 4 && g.clock <= 120 && g.me - g.them <= 0 && g.me - g.them >= -3;
+      const bigKick = () => g.q >= 4 && (g.clock <= 120 || !!g.ot) && g.me - g.them <= 0 && g.me - g.them >= -3;
       function* kickFG(mine, dist, pK, pK0, clutch) { if (mine && !auto && (!SH || bigKick())) { const M = fgMeter(dist, fgR, pK0, g.wind, clutch && XF.has('ice')); const a = yield Object.assign({ kind: 'fgMeter', dist, g: snap(g) }, M); if (a && typeof a.p === 'number') return meterOk(M, a); } return R() < pK; }
       const momG = (opts.momGain || 1) * (XF.has('fresh') ? 1.25 : 1); const addMom = x => { g.mom = clamp(g.mom + (x > 0 ? x * momG : x), 0, 100); };
       let myDefH = myDef;
       if (!auto && opts.toss) { const a = yield { kind: 'toss', ot: false, g: snap(g) }; if (a === 'me' || a === 'them') g.poss = a; }
       let half2Receive = g.poss === 'me' ? 'them' : 'me', yl = 25; g.ko = 1;
       const lead = mine => mine ? g.me - g.them : g.them - g.me;
+      // overtime (12/23, the NFL rule since 2025): both teams get a possession, even after a touchdown; still tied after that, the next score wins.
+      // A defense that scores on the opening possession (a safety or a return) wins it. Regular season: one 10-minute period, then it's a tie
+      // (a first drive that eats all 10 minutes ends it). Playoffs: 15-minute periods until there's a winner.
+      const otOver = () => { if (g.me === g.them) return false; const P = g.otP, up = g.me > g.them ? 'me' : 'them', dn = up === 'me' ? 'them' : 'me'; return P[dn] > 0; }; // the team that's behind has had its chance
       function* coach(type, options, def, extra) { if (SH && type !== 'halftime') return sheetAns(type, options, def, extra); if (auto) return def; g.impact.calls++; const a = yield Object.assign({ kind: 'coach', type, options, def, g: snap(g) }, extra || {}); return a || def; }
       function sheetAns(type, options, def, x) { const ids = options.map(o => o.id), hN = g.q <= 2 ? 0 : 1;
         if (type === 'momentum') { const m = SH.mom; if (m === 'off') return 'save'; if (m === 'hot') return x && x.mine ? 'hot' : 'save'; if (m === 'stand') return x && x.mine ? 'save' : 'stand'; return def; }
@@ -695,7 +699,8 @@
             if (h === 'box') { myDefH.rund += 4; myDefH.rush += 2; myDefH.cov -= 2; }
             myRoster = mr; continue; }
           if (g.q < 4) { g.q++; g.clock = 900; g.run = false; fuel(); yield { kind: 'quarter', q: g.q, g: snap(g) }; }
-          else if (g.me === g.them && !g.ot) { g.ot = true; g.q = 5; g.clock = 600; g.to = { me: 2, them: 2 }; g.run = false; g.poss = R() < 0.5 ? 'me' : 'them'; if (!auto && opts.toss) { const a = yield { kind: 'toss', ot: true, g: snap(g) }; if (a === 'me' || a === 'them') g.poss = a; } yl = 25; g.ko = 1; yield { kind: 'quarter', q: 5, g: snap(g) }; continue; }
+          else if (g.ot && opts.po && !otOver()) { g.q++; g.clock = 900; g.run = false; if (g.q % 2) g.to = { me: 3, them: 3 }; yield { kind: 'quarter', q: g.q, g: snap(g) }; continue; } // playoffs: another period until somebody wins
+          else if (g.me === g.them && !g.ot) { g.ot = true; g.otP = { me: 0, them: 0 }; g.q = 5; g.clock = opts.po ? 900 : 600; g.to = opts.po ? { me: 3, them: 3 } : { me: 2, them: 2 }; g.run = false; g.poss = R() < 0.5 ? 'me' : 'them'; if (!auto && opts.toss) { const a = yield { kind: 'toss', ot: true, g: snap(g) }; if (a === 'me' || a === 'them') g.poss = a; } yl = 25; g.ko = 1; yield { kind: 'quarter', q: 5, g: snap(g) }; continue; }
           else break;
         }
         // one drive
@@ -711,10 +716,10 @@
         g.run = false; // after a change of possession the clock starts on the snap
         const hurryAI = () => { const c = sty(mine ? 'me' : 'them'), ld = lead(mine);
           if (g.q === 2) return g.clock <= c.q2h && ld <= 14 && !(st.yl < 20 && g.clock < 45) && !(ld >= 0 && st.yl < 30 && g.clock <= 40);
-          if (g.q >= 4) return (ld <= 0 && g.clock <= (g.q === 5 ? 150 : c.hurry4)) || (ld <= -9 && g.clock <= 600);
+          if (g.q >= 5 && opts.po) return false; if (g.q >= 4) return (ld <= 0 && g.clock <= (g.q === 5 ? 150 : c.hurry4)) || (ld <= -9 && g.clock <= 600);
           return false; };
         let hurry = hurryAI(), fourMin = false;
-        const key = g.q === 5 || (hurry && (g.q >= 4 || mine)) || (g.q >= 4 && g.clock <= 420 && Math.abs(g.me - g.them) <= 8);
+        const key = g.q >= 5 || (hurry && (g.q >= 4 || mine)) || (g.q >= 4 && g.clock <= 420 && Math.abs(g.me - g.them) <= 8);
         yield { kind: 'drive', mine, team: mine ? 'You' : opp.short, yl: st.yl, hurry, key, stTag, g: snap(g) };
         let momUse = null;
         if (g.mom >= 100) {
@@ -757,7 +762,7 @@
             if (toBy) { g.to[toBy]--; g.impact.to = (g.impact.to || 0) + (toBy === 'me' ? 1 : 0); g.run = false; yield { kind: 'timeout', side: toBy, mine: toBy === 'me', left: g.to[toBy], g: snap(g) }; }
             else if (tick(gap)) yield { kind: 'twoMin', g: snap(g) };
             g.run = false;
-            if (g.clock <= 0) { if (g.q === 2 || g.q >= 4) { result = 'clock'; break; } g.q++; g.clock = 900; fuel(); }
+            if (g.clock <= 0) { if (g.q === 2 || g.q === 4 || (g.q > 4 && !opts.po)) { result = 'clock'; break; } g.q++; g.clock = 900; fuel(); }
             st.q = g.q; st.clock = g.clock;
           }
           if (!hurry && !spikeNow && (g.q >= 4 ? ld0 > 0 : g.q === 2 && ld0 >= 0 && st.yl < 40)) { const k = 4 - st.down, burn = k * 2 + Math.max(0, k - g.to[dK]) * 40; if (st.down < 4 ? g.clock <= burn : g.clock <= 3) kneelNow = true; }
@@ -769,7 +774,7 @@
             if (u === 'kick') { const ok = yield* kickFG(true, d, p0, p0, g.q >= 4); g.clock -= 5; result = ok ? 'FG' : 'missed FG'; if (ok) g.me += 3; yield { kind: 'kick', mine, dist: d, ok, g: snap(g) }; break; }
           }
           if (st.down === 4 && !special) {
-            const clutch = st.q >= 4 && Math.abs(st.lead) <= 3, fgDist = 100 - st.yl + 17, pK0 = clamp(kickP(fgDist) + (mine ? (opts.kickAdj || 0) : 0), 0.3, 0.995), pK = clamp(pK0 + (mine && XF.has('ice') && clutch ? 0.08 : 0), 0.3, 0.995), late4 = st.q >= 4 && st.lead < 0 && g.clock < 300;
+            const clutch = st.q >= 4 && Math.abs(st.lead) <= 3, fgDist = 100 - st.yl + 17, pK0 = clamp(kickP(fgDist) + (mine ? (opts.kickAdj || 0) : 0), 0.3, 0.995), pK = clamp(pK0 + (mine && XF.has('ice') && clutch ? 0.08 : 0), 0.3, 0.995), fgTies = st.lead >= -3 && fgDist <= (mine ? Math.min(56, kR) : 56), late4 = st.q >= 4 && st.lead < 0 && (g.clock < 300 || !!g.ot) && !fgTies; // behind late (or on your one overtime possession): go for it, unless a makeable field goal ties or wins it
             const aiGo = (st.togo <= 1 && st.yl > 45) || late4 || (st.togo <= 3 && st.yl >= 60 && st.yl < 70);
             let dec = aiGo ? 'go' : fgDist <= (mine && !auto ? Math.min(56, fgR) : 56) ? 'fg' : 'punt';
             if (mine && SH) { const inR = fgDist <= kR, sty = SH.fourth;
@@ -852,10 +857,10 @@
           st.yl += ev.yards; driveYds += ev.yards;
           if (st.yl >= 100) {
             ev.td = true; mine ? g.me += 6 : g.them += 6; result = 'TD'; yield Object.assign(ev, { g: snap(g) });
-            if (!g.ot) {
-              const la = lead(mine); let pat = st.q >= 4 && g.clock < 720 && [-2, -5, -10, 1, 5].includes(la) ? 'two' : 'kick';
+            if (!g.ot || lead(mine) <= 0 || !g.otP[mine ? 'them' : 'me']) { // overtime: a touchdown that already wins it needs no extra point
+              const la = lead(mine); let pat = st.q >= 4 && (g.ot || g.clock < 720) && (g.ot ? [-2] : [-2, -5, -10, 1, 5]).includes(la) ? 'two' : 'kick';
               const two = { down: 4, togo: 2, yl: 98, q: st.q, clock: g.clock };
-              if (mine && SH) pat = SH.two === 'never' ? 'kick' : SH.two === 'always' ? 'two' : pat;
+              if (mine && SH) pat = g.ot && la === -2 ? 'two' : SH.two === 'never' ? 'kick' : SH.two === 'always' ? 'two' : pat;
               else if (mine && !auto && st.q >= 3) { const bg = bestGo(offC, def, two); pat = yield* coach('pat', [{ id: 'kick', label: 'Kick the PAT', sub: '94% good · +1', odds: 0.94 }, { id: 'two', label: 'Go for 2', sub: `${Math.round(bg.p * 100)}% · +2 · ${bg.call === 'run_in' ? 'inside run' : 'quick pass'}`, odds: bg.p }], pat, { lead: la }); }
               let ok; if (pat === 'kick') ok = R() < 0.94; else { const e2 = resolvePlay(R, mine && (!auto || SH) ? offC : off, def, two, R() < 0.45 ? 'run_in' : 'short', {}); ok = !(e2.result === 'int' || e2.fumble) && e2.yards >= 2; }
               if (ok) { const pts = pat === 'kick' ? 1 : 2; mine ? g.me += pts : g.them += pts; }
@@ -867,15 +872,16 @@
           if (ev.yards >= st.togo) { st.down = 1; st.togo = Math.min(10, 100 - st.yl); ev.firstDown = true; } else { st.down++; st.togo -= ev.yards; }
           yield Object.assign(ev, { g: snap(g) });
           if (st.down > 4) { result = 'downs'; yl = clamp(100 - st.yl, 1, 99); g.poss = mine ? 'them' : 'me'; break; }
-          if (g.clock <= 0 && (g.q === 2 || g.q >= 4)) { result = 'clock'; break; }
+          if (g.clock <= 0 && (g.q === 2 || g.q === 4 || (g.q > 4 && !opts.po))) { result = 'clock'; break; } // a playoff overtime drive carries over into the next period
           if (g.clock <= 0) { g.q++; g.clock = 900; g.run = false; fuel(); if (g.q === 3) { result = 'half'; break; } }
         }
         if (!mine && (result === 'punt' || result === 'downs')) addMom(10); if (mine && result === 'downs') addMom(-15); // Call Sheet: a failed 4th-down try costs momentum like a turnover
         if (momUse && (mine ? result === 'TD' : result !== 'TD')) g.impact.momWon++;
         if (result === 'FG' || result === 'missed FG') { if (result === 'missed FG') yl = clamp(100 - st.yl - 7, 20, 80); else { yl = 25; g.ko = 1; } g.poss = mine ? 'them' : 'me'; }
         if (result === 'safety') g.poss = mine ? 'them' : 'me';
-        yield { kind: 'driveEnd', mine, team: mine ? 'You' : opp.short, result, yds: driveYds, plays, summary: summary(mine ? 'You' : opp.name, result, driveYds, plays), g: snap(g) };
-        if (g.ot && g.me !== g.them) break;
+        let otT = ''; if (g.ot) { g.otP[mine ? 'me' : 'them']++; if (!otOver() && !(g.clock <= 0 && !opts.po)) otT = g.me !== g.them ? ` · ${mine ? opp.short + ' get' : 'you get'} a possession` : g.otP.me && g.otP.them ? ' · next score wins' : ''; }
+        yield { kind: 'driveEnd', mine, team: mine ? 'You' : opp.short, result, yds: driveYds, plays, summary: summary(mine ? 'You' : opp.name, result, driveYds, plays) + otT, g: snap(g) };
+        if (g.ot && otOver()) break;
         // kickoff after a score: the trailing team can try an onside kick late
         if ((result === 'TD' || result === 'FG') && g.clock > 0) {
           const lk = lead(mine); const aiOn = g.q >= 4 && lk < 0 && lk >= -16 && g.clock <= 150; let ko = aiOn ? 'onside' : 'deep';
