@@ -474,6 +474,7 @@ p{margin:0}
   <div class="glass set"><div><div class="d">FRAME RATE</div><p class="mu sm">Shows how smoothly your phone draws the game (60 is ideal).</p></div><button class="tog" id="sFps" aria-label="Frame rate"></button></div>
   <div class="glass set"><div><div class="d">GAME SPEED</div><p class="mu sm">Starting speed for every game.</p></div><div class="spd" id="sSpd"></div></div>
   <div class="glass set"><div><div class="d">SAVE CODE</div><p class="mu sm">Back up your save or move it to another phone.</p></div><button class="chip" id="sSave">Open</button></div>
+  <div class="glass set"><div><div class="d">CRASH REPORT</div><p class="mu sm">What broke and in which game, ready to copy.</p></div><button class="chip" id="sCrash">Open</button></div>
   <div class="glass set"><div><div class="d">UPDATES</div><p class="mu sm" id="sVer"></p></div><button class="chip" id="sUpd">Check</button></div>
 </section>
 
@@ -589,12 +590,12 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 <canvas id="fx" aria-hidden="true"></canvas>
 
 
-<script src="sim.js?v=h39"></script>
-<script src="engine.js?v=h39"></script>
-<script src="meta.js?v=h39"></script>
-<script src="hooks.js?v=h39"></script>
-<script src="econ.js?v=h39"></script>
-<script src="rig.js?v=h39"></script>
+<script src="sim.js?v=h40"></script>
+<script src="engine.js?v=h40"></script>
+<script src="meta.js?v=h40"></script>
+<script src="hooks.js?v=h40"></script>
+<script src="econ.js?v=h40"></script>
+<script src="rig.js?v=h40"></script>
 <script>
 {
 'use strict';
@@ -628,7 +629,7 @@ const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
 // ---------- modal ----------
 function modal(html){$('#mbox').className='';$('#mbox').innerHTML=html;$('#modal').classList.add('on')}
 function closeModal(){$('#modal').classList.remove('on')}
-$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!SIMMING)closeModal()});
 function backNav(){if($('#modal').classList.contains('on')){const x=$('#mbox #cmX');x?x.click():closeModal();return true}
   const id=($('.scr.on')||{}).id;
   if(id==='game'){const mn=$('#menu');if(mn.classList.contains('on'))mn.classList.remove('on');else if(!$('#prompt').classList.contains('on')&&!$('#fin').classList.contains('on'))mn.classList.add('on');return true}
@@ -636,7 +637,7 @@ function backNav(){if($('#modal').classList.contains('on')){const x=$('#mbox #cm
   const bb=document.querySelector('#'+id+' [id$="Back"]');if(bb){bb.click();return true}
   home();return true}
 try{history.replaceState({gr:0},'');history.pushState({gr:1},'')}catch(e){}
-addEventListener('popstate',()=>{let stay=true;try{stay=backNav()}catch(e){}if(!stay){history.back();return}try{history.pushState({gr:1},'')}catch(e){}});
+addEventListener('popstate',()=>{let stay=true;try{stay=SIMMING||backNav()}catch(e){}if(!stay){history.back();return}try{history.pushState({gr:1},'')}catch(e){}});
 
 // ---------- prestige hooks (v2 turns these on; level 0 = no change) ----------
 // Opponents +1 every rating per prestige level (cap +8); your drafted players +1.5 per level.
@@ -692,7 +693,7 @@ const primeOf=(po,o)=>po||o.offRating>=90||o.ts.w>=13;
 
 
 // ---------- loading ----------
-const BUILD='h39';
+const BUILD='h40';
 function buildMismatch(){return [window.GR_BUILD_ENGINE,window.GridMeta&&window.GridMeta.BUILD,window.GridHooks&&window.GridHooks.BUILD,window.GridEcon&&window.GridEcon.BUILD,window.RIG&&window.RIG.BUILD].some(b=>b!==BUILD)}
 async function freshReload(){let n=0;try{n=+sessionStorage.getItem('grFix')||0}catch(e){}if(n>=2)return false;try{sessionStorage.setItem('grFix',n+1)}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.reload();return true}
@@ -1451,7 +1452,7 @@ function settings(){show('settings');const S=SAVE.set;
   tg('#sSnd','sound');tg('#sShk','shake');tg('#sFull','full');tg('#sFps','fps');
   $('#sSpd').innerHTML=[1,2,3].map(n=>`<button class="chip ${SAVE.speed===n?'on':''}" data-s="${n}">${n}x</button>`).join('');
   $$('#sSpd .chip').forEach(b=>b.onclick=()=>{SAVE.speed=+b.dataset.s;save();Snd.tap();settings()});
-  $('#sSave').onclick=savesModal;$('#sVer').textContent=VER+' · saves stay on this phone';
+  $('#sSave').onclick=savesModal;$('#sCrash').onclick=crashModal;$('#sVer').textContent=VER+' · saves stay on this phone';
   $('#sUpd').onclick=()=>{$('#sVer').textContent='Checking…';if(!SWR){$('#sVer').textContent='Updates check when the app runs from its home-screen icon.';return}
     SWR.update().then(()=>setTimeout(()=>{$('#sVer').textContent=SWR.waiting||SWR.installing?'Update found: tap the banner up top.':'You have the latest version.'},1500)).catch(()=>{$('#sVer').textContent='Offline: try again later.'})}}
 
@@ -1463,8 +1464,16 @@ function swInit(){if(!('serviceWorker' in navigator)||!(location.protocol==='htt
   navigator.serviceWorker.register('sw.js').then(reg=>{SWR=reg;const ready=()=>{if(navigator.serviceWorker.controller)$('#upd').classList.add('on')};
     if(reg.waiting)ready();reg.addEventListener('updatefound',()=>{const w=reg.installing;w&&w.addEventListener('statechange',()=>{if(w.state==='installed')ready()})});
     document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!(V&&V.anim))reg.update().catch(()=>{})})}).catch(()=>{})}
-let crashed=false;function crashBanner(){if(crashed||!$('#upd'))return;crashed=true;const u=$('#upd');u.querySelector('.d').textContent='SOMETHING BROKE';u.querySelector('p').textContent='Tap to reload. Your save is safe.';u.classList.add('on');u.dataset.crash='1'}
-window.addEventListener('error',e=>{if(e&&e.target&&e.target!==window)return;crashBanner()});window.addEventListener('unhandledrejection',crashBanner);
+// (12/24) crash report: what broke, in which game, and the run it happened in, ready to copy from Settings. gameMark stays behind if a game never finished.
+let LASTEV=null;const lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}},lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+function gameMark(m){if(!m){const p=lsGet('gr_ing');if(p)lsSet('gr_ing',null);return}LASTEV=null;m.at=new Date().toISOString();m.v=BUILD;lsSet('gr_ing',m)}
+function recErr(x){const er=x&&(x.error||x.reason)||x||{},L=LASTEV,ev=L?{kind:L.kind,type:L.type,result:L.result,how:L.how,trick:L.trick,play:L.play,mine:L.mine,yl:L.yl,yards:L.yards,q:L.g&&L.g.q,clock:L.g&&L.g.clock}:null;
+  lsSet('gr_err',{msg:String(er.message||x&&x.message||er).slice(0,300),stack:String(er.stack||'').slice(0,1500),game:lsGet('gr_ing'),ev,v:BUILD,at:new Date().toISOString()})}
+function crashReport(){const S=Object.assign({},SAVE);['col','pl','history','hof','awLog','car'].forEach(k=>delete S[k]);return JSON.stringify({err:lsGet('gr_err'),unfinished:lsGet('gr_ing'),v:BUILD,ua:navigator.userAgent,save:S})}
+function crashModal(){const e=lsGet('gr_err'),u=lsGet('gr_ing');modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">CRASH REPORT</span></div><p class="li sm" style="margin:0">${e?'Last error: '+esc(e.msg):u?`Last game that never finished: week ${u.wk} vs ${esc(u.opp)} '${String(u.s).slice(-2)}`:'Nothing has broken on this version.'}</p><textarea id="crT" readonly style="width:100%;height:90px">${esc(crashReport())}</textarea><p class="mu sm" id="crS" style="margin:0">Copy it and paste it to Claude.</p><div class="hb" style="width:100%"><button class="btn ghost" id="cmX">Close</button><button class="btn pri" id="crC">Copy</button></div>`);
+  $('#cmX').onclick=closeModal;$('#crC').onclick=async()=>{try{await navigator.clipboard.writeText($('#crT').value);$('#crS').textContent='Copied.'}catch(x){$('#crT').select();$('#crS').textContent='Select the text above and copy it.'}}}
+let crashed=false;function crashBanner(x){if(crashed||!$('#upd'))return;crashed=true;recErr(x);const u=$('#upd');u.querySelector('.d').textContent='SOMETHING BROKE';u.querySelector('p').textContent='Tap to reload. Your save is safe. Then copy Settings > Crash report.';u.classList.add('on');u.dataset.crash='1'}
+window.addEventListener('error',e=>{if(e&&e.target&&e.target!==window)return;crashBanner(e)});window.addEventListener('unhandledrejection',crashBanner);
 $('#upd').onclick=()=>{if($('#upd').dataset.crash){freshReload().then(ok=>{if(!ok)location.reload()});return}const w=SWR&&SWR.waiting;if(w)w.postMessage('skip');else location.reload()};
 
 function newRunModal(NRX){NRX=NRX&&NRX.era?NRX:{};
@@ -1625,13 +1634,14 @@ async function playGame(sim){
   const opp=oppOf(ref),my=myRoster(),seed=po?r.seed+50000+r.po.round*7919:r.seed+(r.res.length+1)*7919,FA=frApply(r,my,opp);
   const LV=sim?null:{hurry:null,to:false},it=E.game(gridRng(seed),my,opp,Object.assign({diff:r.diff,toss:!sim,live:LV,trk:true,po:!!po},FA.opts));
   const env=cosEnv(envFor(r,po?40+r.po.round:r.res.length,primeOf(po,opp)));
+  gameMark({how:sim?'sim game':'live',wk:r.res.length+1,po:po?r.po.round:null,opp:ref.fk,s:ref.s,seed});
   setupView(my,opp,po?ROUND[r.po.round]:'WEEK '+(r.res.length+1),ref.fk,env);V.live=LV;
   if(sim)V.auto=true;
   show('game');
   if(FA.opts.dcLink&&!sim)hkToast(`<b>🔗 COACHED THEM</b><span>${esc(r.fr.staff.dc.name)} knows this ${esc(r.def.fk)} defense: +2 team D</span>`);
   await intro(r,opp,env,po);
-  const fin=await run(it);if(fin==='quit'){V=null;return hub()}
-  const{next,cg}=recordGame(fin,opp,po,seed,my);
+  const fin=await run(it);if(fin==='quit'){V=null;gameMark(null);return hub()}
+  const{next,cg}=recordGame(fin,opp,po,seed,my);gameMark(null);
   finalPanel(fin,opp,next,cg);
 }
 function recordGame(fin,opp,po,seed,my){
@@ -2163,8 +2173,8 @@ function animate(a){if(a.meta&&(a.meta.cut||a.meta.type==='kick'))cutCam(a.meta.
 
 // event pump
 let QUIT=null;
-async function run(it){let x=it.next();QUIT=null;
-  while(!x.done){if(QUIT){QUIT=null;return'quit'}const ev=x.value;let ans;
+async function run(it){let x=it.next(),t0=performance.now();QUIT=null;
+  while(!x.done){if(QUIT){QUIT=null;return'quit'}const ev=x.value;let ans;LASTEV=ev;if(V&&V.auto&&performance.now()-t0>60){await breathe();t0=performance.now();if(!V)return'quit'}
     if(ev.kind==='callPlay')ans=await askCall(ev);else if(ev.kind==='fgMeter')ans=await askFG(ev);else if(ev.kind==='coach')ans=await askCoach(ev);else if(ev.kind==='dcard')ans=await askCard(ev);else if(ev.kind==='toss')ans=await askToss(ev);else await showEv(ev);
     if(QUIT){QUIT=null;return'quit'}x=it.next(ans)}
   return x.value}
@@ -2193,6 +2203,7 @@ async function showEv(ev){
     V.fast=!!(V.cond&&!V.replay&&!(ev.trick||ev.td||ev.turnover||ev.fumble||ev.big||ev.safety||ev.ctx&&ev.ctx.card||ev.goForIt));
     if(ev.ctx&&ev.ctx.dcall){banner('🛡️ '+E.CARDS[ev.card].label.toUpperCase(),'DEFENSIVE CALL · IT HOLDS THIS DRIVE','#ffd23f');Snd.crowd(.5,1.2);await wait(.9)}
     if(ev.trick){banner(E.TRICKS[ev.trick].label.toUpperCase(),ev.trickWin?'TRICK PLAY · PERFECT SPOT':ev.trickLast?'TRICK PLAY · LAST CHANCE':'TRICK PLAY · FORCED','#3fe0e8');Snd.crowd(.5,1.2);await wait(.9)}
+    if(V.auto&&!V.replay&&!V.drill){land();V.anim=null;V.pose=form(V.los);return}/* simming: nothing to draw */
     freezeWalk();const a=buildAnim(ev);a.meta.clk=[c0,ev.cs!=null?ev.cs:c0,V.clock];V.metric=null;await animate(a);land();V.hud=a.hud(a.dur);V.metric=a.metric(a.dur);
     if(!ev.g&&V.drill){const T=E.DRILL_T;V.clock=Math.max(0,V.clock-(ev.result==='incomplete'?T.incomplete:ev.result==='sack'?T.sack:ev.type==='run'?T.run:T.play))}
     V.ticker=playText(ev)+(ev.oob?' · out of bounds':'');if(ev.hurry!=null)V.hzAuto=!!ev.hurry;
@@ -2550,11 +2561,21 @@ function sectionRecap(r,k){const b=secB(r.sched.length),L=r.res.slice(b[k],b[k+1
     <div class="trio"><div><div class="d">${w}-${L.length-w-t}${t?'-'+t:''}</div><div class="c">RECORD</div></div><div><div class="d">${best}</div><div class="c">LONGEST STREAK</div></div><div><div class="d ${pf>=pa?'gr':'rd'}">${pf-pa>=0?'+':''}${pf-pa}</div><div class="c">POINT DIFF</div></div></div>
     <p class="li sm" style="margin:10px 0 12px">${big?`Biggest win: ${big.me}-${big.them} over ${esc(big.opp)}.`:'No wins in this stretch.'} Season so far ${recStr(r)}.</p><button class="btn pri" id="recapGo">${k<3?'ON TO THE '+SECN[k+1]:'TO THE PLAYOFF PICTURE'}</button></div>`}
 // one game with no screen: same seed and same bookkeeping as a watched game
-function simHeadless(){const r=SAVE.run,po=r.phase==='po',ref=po?r.po.opp:r.sched[r.res.length],opp=oppOf(ref),my=myRoster(),seed=po?r.seed+50000+r.po.round*7919:r.seed+(r.res.length+1)*7919;
-  const FA=frApply(r,my,opp),out=E.playAuto(gridRng(seed),my,opp,Object.assign({diff:r.diff,po:!!po},FA.opts));V={my,opp,drill:false,auto:true,track:{db:0,pk:0,tg:0,sp:0,rn:0,ln:0,big:0,cards:0,stops:0,att:0,cmp:0,pyd:0,ra:0,ryd:0,to:0,sacks:0,oy:0}};
-  out.events.forEach(e=>{if(e.kind==='play')track(e)});const fin=out.final,rec=recordGame(fin,opp,po,seed,my);V=null;return Object.assign({fin,opp},rec)}
-function simChunk(i,j){const r=SAVE.run,out=[];for(let k=i;k<j&&r.phase==='season'&&r.res.length===k;k++){const wk=k+1,x=simHeadless();out.push({wk,fin:x.fin,opp:x.opp});if(x.next==='end')break}
-  Snd.tap();modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">SIMMED ${out.length} GAME${out.length>1?'S':''}</span><span class="c mu sm">${recStr(r)}</span></div>
+function simPrep(){const r=SAVE.run,po=r.phase==='po',ref=po?r.po.opp:r.sched[r.res.length],opp=oppOf(ref),my=myRoster(),seed=po?r.seed+50000+r.po.round*7919:r.seed+(r.res.length+1)*7919;
+  const FA=frApply(r,my,opp);gameMark({how:'sim',wk:r.res.length+1,po:po?r.po.round:null,opp:ref.fk,s:ref.s,seed});return{po,opp,my,seed,opts:Object.assign({diff:r.diff,po:!!po,auto:true},FA.opts)}}
+function simDone(c,fin,events){V={my:c.my,opp:c.opp,drill:false,auto:true,track:{db:0,pk:0,tg:0,sp:0,rn:0,ln:0,big:0,cards:0,stops:0,att:0,cmp:0,pyd:0,ra:0,ryd:0,to:0,sacks:0,oy:0}};
+  events.forEach(e=>{if(e.kind==='play')track(e)});const rec=recordGame(fin,c.opp,c.po,c.seed,c.my);V=null;gameMark(null);return Object.assign({fin,opp:c.opp},rec)}
+function simHeadless(){const c=simPrep(),out=E.playAuto(gridRng(c.seed),c.my,c.opp,c.opts);return simDone(c,out.final,out.events)}
+const breathe=()=>new Promise(r=>setTimeout(r,0));
+// (12/24) the same sim in short slices, so the screen stays alive and shows progress instead of freezing until the last game is done
+async function simSliced(onQ){const c=simPrep(),it=E.game(gridRng(c.seed),c.my,c.opp,c.opts),ev=[];let x=it.next(),t0=performance.now();
+  while(!x.done){ev.push(x.value);if(x.value.g&&onQ)onQ(x.value.g);if(performance.now()-t0>40){await breathe();t0=performance.now()}x=it.next()}return simDone(c,x.value,ev)}
+let SIMMING=false;
+async function simChunk(i,j){if(SIMMING)return;SIMMING=true;const r=SAVE.run,out=[],N=j-i;Snd.tap();
+  modal(`<span class="d" style="font-size:22px" id="smT">SIMMING</span><p class="mu sm" id="smS" style="margin:0">&nbsp;</p><div style="width:100%;height:8px;border-radius:4px;background:#ffffff1c;overflow:hidden"><i id="smB" style="display:block;height:100%;width:0;background:var(--cy)"></i></div>`);await breathe();
+  try{for(let k=i;k<j&&r.phase==='season'&&r.res.length===k;k++){const wk=k+1,nm=oppOf(r.sched[k]).name;if($('#smT'))$('#smT').textContent=`WEEK ${wk}${N>1?` · ${k-i+1} OF ${N}`:''}`;
+    const x=await simSliced(g=>{const u=Math.min(1,((g.q-1)*900+(900-g.clock))/3600);if($('#smB'))$('#smB').style.width=100*(k-i+u)/N+'%';if($('#smS'))$('#smS').textContent=`You ${g.me} · ${nm} ${g.them}`});out.push({wk,fin:x.fin,opp:x.opp});if(x.next==='end')break}}finally{SIMMING=false}
+  modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">SIMMED ${out.length} GAME${out.length>1?'S':''}</span><span class="c mu sm">${recStr(r)}</span></div>
     <p class="li sm" style="margin:0">Budget <b class="ye">$${frOf(r).budget}M</b> · Chemistry <b>${frOf(r).chem}</b> · Hype <b>${frOf(r).hype}</b></p>
     <div class="sched" style="width:100%">${out.map(x=>`<div><span class="mu">WK ${x.wk}</span><span>${esc(x.opp.name)}</span><span class="${x.fin.won?'gr':x.fin.tie?'ye':'rd'}">${x.fin.won?'W':x.fin.tie?'T':'L'} ${x.fin.me}-${x.fin.them}</span></div>`).join('')}</div><button class="btn pri" id="cmX">Continue</button>`);
   $('#cmX').onclick=()=>{closeModal();if(r.phase==='done'){hub();runEnd()}else hub()}}
@@ -2660,7 +2681,7 @@ function drawIntro(now){const I=V.intro,e=(now-I.t0)/1000;if(e>=IDUR||V.auto){V.
   cx.restore();cx.textAlign='left'}
 function replayTag(){cx.save();cx.font=BCF('italic 800',16);const t=V.slow<1?'● REPLAY · SLOW-MO':'● REPLAY',w=cx.measureText(t).width+20;cx.fillStyle='#c60c30';cx.beginPath();cx.roundRect(10,86,w,26,8);cx.fill();cx.fillStyle='#fff';cx.fillText(t,20,105);cx.restore()}
 function draw(now){
-  raf=requestAnimationFrame(draw);fit();if(!V)return;
+  raf=requestAnimationFrame(draw);if(V&&V.auto&&!V.replay&&V.sd&&now-V.sd<200)return;if(V)V.sd=now;/* simming: 5 frames a second, just for the score */fit();if(!V)return;
   const dt=Math.min(.05,(now-(V.lt||now))/1000);V.lt=now;
   // frame guard: if this phone runs slow frames in play, draw far players with less shading (step by step, never back up mid-game)
   if(V.anim&&dt>0){const fg=V.fg||(V.fg={n:0,sum:0});fg.n++;fg.sum+=dt;if(fg.n>=45){if(fg.sum/fg.n>.024&&RIG_LOD<2.5)RIG_LOD+=.35;fg.n=0;fg.sum=0}}
