@@ -1,5 +1,5 @@
 // Fights for the ball, for the 3D test page (12/25): finds real snaps of the sim and records one of them exactly as it was played.
-//   node tools/fight_find.js contested|breakup|beaten [snaps] [seed]                       lists the ones that fit, best first
+//   node tools/fight_find.js contested|breakup|beaten|tight [snaps] [seed]                       lists the ones that fit, best first
 //   node tools/fight_find.js breakup 20000 1 --pick 1234 --out design/3d-test/play-breakup.json   records snap 1234 of that search
 // Always the same two teams (record_team.json). Nothing is edited: every man's path, the throw, both men's hands and the loose ball are the sim's own.
 const fs = require('fs'), P = require('path'), D = P.join(__dirname, '..'), H = Math.hypot, { Engine, rng } = require(P.join(D, 'engine.js')), E = Engine(require(P.join(D, 'data.json'))), T = require('./record_team.json');
@@ -12,6 +12,7 @@ for (let i = 0; i < N; i++) {
   const F = K.ft, done = q.result === 'complete', gap = H(F.dman[0] - F.man[0], F.dman[1] - F.man[1]), sp = H(F.man[2], F.man[3]), me = K.st.filter(s => s[1] > K.thr - 1.6 && s[1] < K.arr), o = { i, play: q.play, slot: q.slot, route: q.route, d: F.d, depth: q.depth, yds: q.yards, gap: f2(gap), sp: f2(sp), z: F.at[2], need: F.need, dneed: F.dneed, rm: F.rm, dm: F.dm, blind: F.blind, job: F.job, sep: q.sep, st: me, fk: K.fk.filter(k => k[1] === q.slot && k[2] < K.arr), x: F.at[0], thr: K.thr, arr: K.arr, end: K.end, falls: K.fl.filter(x => x[1] < K.arr + .3) };
   if (o.x < 5 || o.x > 48.3) continue;
   if (KIND === 'contested' && done && q.contested && K.by && !o.falls.length && gap < 1.3 && F.dm > -0.1 && F.rm > 0.2) { o.score = F.need * 3 + F.dneed * 2 + F.dm; out.push(o); }
+  if (KIND === 'tight' && done && K.by && /hitch|curl|sit|comeback/.test(q.route) && F.d[0] === 'C' && !o.falls.length && !me.length && gap < 1.3 && F.need === 0 && F.at[2] < 2.1 && F.rm > .4 && K.end - K.arr < 1.2) { o.score = F.dm + F.rm - Math.abs(F.at[2] - 1.5) * .3; out.push(o); }
   if (KIND === 'breakup' && !done && q.pbu === F.d && K.lb && !o.falls.length && gap < 1.4 && F.rm > 0.2 && F.dm > 0.1) { o.score = F.dm + F.rm * .5 + F.need + F.dneed - (F.blind ? .4 : 0); out.push(o); }
   if (KIND === 'beaten' && done && K.by && me.some(s => s[3] === q.slot && s[2] >= .15)) { const s = me.find(s => s[3] === q.slot && s[2] >= .15), k = o.fk.find(k => k[0] === s[0]); o.score = Math.min(1.3, s[2]) + (k ? k[3] * 4 : 0) + Math.min(5, q.sep) * .25; o.sid = s[0]; out.push(o); }
 }

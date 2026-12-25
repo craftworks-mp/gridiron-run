@@ -7,7 +7,7 @@
 // Coordinates: x across the field 0-53.3 (ball in the middle), y downfield from the line of scrimmage (0 = LOS).
 (function (root) {
   'use strict';
-  const DT = 0.05, C = 26.65, W = 53.3, ACC = 5.5, VTOP = 10.4, HIST = 10;
+  const DT = 0.05, C = 26.65, W = 53.3, ACC = 5.5, VTOP = 10.4, HIST = 14;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const sig = x => 1 / (1 + Math.exp(-x));
   const hyp = (x, y, z) => z === undefined ? Math.sqrt(x * x + y * y) : Math.sqrt(x * x + y * y + z * z); // Math.hypot is several times slower
@@ -55,7 +55,7 @@
   // The fight for the ball (12/25, Nick: 'the defender lets it happen, receivers should fight for the catch'). Physical inputs only: who gets it comes
   // from where both men are, how fast, which way they face, how high they get and how good they are. bite / biteK: seconds a fooled man follows the
   // fake; bal: how much too fast (yd/s) for the cut an average man's feet still hold; foot: small differences from step to step. body: a man's half width.
-  const FT = { turnT: 0, bite: -0.05, biteK: 0.3, biteN: 0.09, biteMax: 0.6, lean: 0.5, tstep: 1.5, bal: 5.5, foot: 0.12, stum: 0.8, fall: 1.25, body: 0.3, dOff: 0, rOff: 0, fkOff: 0 };
+  const FT = { turnT: 0, bite: -0.05, biteK: 0.3, biteN: 0.09, biteMax: 0.6, lean: 0.5, tstep: 1.5, bal: 5.5, foot: 0.12, stum: 0.8, fall: 1.25, body: 0.3, dOff: 0, rOff: 0, fkOff: 0, hips: 1 };
   const reachOf = h => (PHYS.reachK * (h || 73) + PHYS.reachB) / 36; // arm reach from the body (yd): half a wingspan plus the hands
   // ---------- ball height + jumping (12/14 Chat 7, Nick: no ball is catchable just because it's near a man) ----------
   // Every pass flies in 3D under gravity. Standing reach 1.33 x height (an assumption). Max vertical from the nflverse combine fit
@@ -155,6 +155,12 @@
   // he stays inbounds and turns upfield, and he never runs out the back of the end zone
   function runOn(r, x, y) { let tx = x + r.ld[0] * 6, ty = y + r.ld[1] * 6; if (tx < 1.5 || tx > W - 1.5) { tx = clamp(tx, 1.5, W - 1.5); ty = Math.max(ty, r.y + 2.5); } r.tx = tx; r.ty = Math.min(ty, r.eb - 1.5); }
   const lagAhead = (p, n, ahead) => { const [x0, y0] = lag(p, n), [x1, y1] = lag(p, n + 2); return [x0 + (x0 - x1) / (2 * DT) * ahead, y0 + (y0 - y1) / (2 * DT) * ahead]; };
+  // reading the brakes (12/25, Nick: defenders were still backing up when short throws left). What a cover man sees is still his own reaction time old, but he
+  // sees his man's hips sink too, not just how fast he was going: a man who's slowing down will be going slower, and not as far, by now. How much of it he
+  // trusts is his coverage and his head (0 = he only sees the speed, the old way). Never what the receiver will really do: a man who slows and goes again fools him.
+  const hipsOf = d => clamp(0.6 + (((d.cov || 64) - 64) * 0.6 + ((d.iq || 64) - 64) * 0.4) * 0.015, 0.15, 1) * FT.hips;
+  function seen(p, n, T, k) { const [x0, y0] = lag(p, n), [x1, y1] = lag(p, n + 2), [x2, y2] = lag(p, n + 4), vx = (x0 - x1) / (2 * DT), vy = (y0 - y1) / (2 * DT), v = hyp(vx, vy), w = hyp(x1 - x2, y1 - y2) / (2 * DT);
+    if (v < 0.5 || w <= v) return [x0 + vx * T, y0 + vy * T, vx, vy, 1]; const a = Math.min(8, (w - v) / (2 * DT)) * k, u = Math.max(0, v - a * T), m = (v + u) / 2 * (u > 0 ? T : Math.min(T, v / a)) / v; return [x0 + vx * m, y0 + vy * m, vx * u / v, vy * u / v, u / v]; }
   function chase(d, c, k) { const dist = hyp(c.x - d.x, c.y - d.y), lead = Math.min(1.1, dist / Math.max(d.top, 1)) * (k == null ? 0.85 : k); d.tx = c.x + c.vx * lead; d.ty = c.y + c.vy * lead; }
 
   // I: everything the engine already knows about the snap (ratings after every upgrade, card, scheme and familiarity effect)
@@ -989,16 +995,16 @@
         if (d.spy) { d.tx = O.QB.x; d.ty = Math.max(O.QB.y + 4, 3); if (phase === 'scramble') chase(d, O.QB); continue; }
         if (phase === 'scramble' && d.zone && !d.zone[3] && hyp(O.QB.x - d.x, O.QB.y - d.y) < 8) { chase(d, O.QB); continue; }
         if (d.fk && fooled(d)) continue;
-        if (d.man) { const n = Math.round(d.react / DT), [lx, ly] = lagAhead(d.man, n, d.react + PHYS.look), deep = d.id[0] !== 'L', cush = deep ? 0.9 : 0.4;
+        if (d.man) { const n = Math.round(d.react / DT), [lx, ly, sx, sy, sk] = seen(d.man, n, d.react + PHYS.look, hipsOf(d)), deep = d.id[0] !== 'L', cush = deep ? 0.9 : 0.4;
           // lateral breaks fool him for his reaction time; vertically a DB stays on top of a man running past him (speed vs speed decides it)
           const vy = d.man.y > 8 && d.man.vy > 4 && deep ? Math.max(ly, d.man.y - 1.2 + (d.cov - (d.man.p.route || 64)) * 0.02) : ly;
-          d.fv = vLag(d.man, n); // step for step with him
+          d.fv = [sx, sy]; // step for step with him
           // leverage (12/23): inside shoulder by default (take away the quick inside throw); with a free safety in the deep middle a corner plays the
           // outside shoulder and funnels his man in to the help
           const inn = d.man.x < C ? 1 : -1, lev = d.lev || 1; d.tx = lx + inn * 0.5 * lev; d.ty = vy + (d.man.y > 12 || d.bracket ? cush + 0.6 : cush);
           // off man: while his man is still coming at him vertically, a DB keeps his cushion and pedals (~3 yd/s), never steps
           // up into him (12/13 Chat 2: DBs walked up to the receiver and got run past from a standstill)
-          if (deep && d.man.vy > 3 && d.y > d.man.y) { d.ty = Math.max(d.ty, d.y + PHYS.pedal);
+          if (deep && d.man.vy > 3 && sk > 0.7 && d.y > d.man.y) { // (12/25) until he sees him put the brakes on d.ty = Math.max(d.ty, d.y + PHYS.pedal);
             // (12/25) he turns and runs while he still has cushion left: enough for the ground he'll lose opening his hips and getting up to speed (he used to pedal until
             // his man was even with him, so on go routes the corner was a median 3.4 yd behind at the throw)
             d.ped = FT.dOff || d.y - ly > Math.max(0, d.fv[1] - d.vy) * ((d.flipT || 0.2) + FT.turnT) + 0.5 ? 1 : 0; } continue; }
@@ -1008,7 +1014,9 @@
           // (12/15 Chat 9) a deep defender owns his slice of the field's width at any depth, not a circle around his landmark: a man who runs past
           // ~28-30 yd used to leave the circle and get dropped. He carries the deepest man in his slice as far as his read and legs allow.
           for (const r of rec) { const dz = hyp(r.x - zx, r.y - zy), inZ = deepZ ? Math.abs(r.x - zx) < zr && r.y > zy - 9 : Math.abs(r.x - zx) < zr && r.y > -3 && r.y < zy + zr, k = deepZ ? -r.y : dz - (r === eye ? 3 : 0) + (clm.has(r) ? 5 : 0); if (inZ && k < tb) { tb = k; thr = r; } } d.cv = thr; if (thr && !deepZ) clm.add(thr); /* (12/23) an underneath man owns his slice of the width from the line up (flats and drags used to run under the circle around his landmark with nobody on them), and two zones don't take the same man while another runs free */
-          if (thr) { const nz = Math.round(d.react / DT), [lx, ly] = lagAhead(thr, nz, d.react + PHYS.look), mV = vLag(thr, nz), wz = deepZ ? 0.75 : 0.92; /* he matches the man in his zone and passes him off at its edge */ d.fv = deepZ ? [mV[0] * 0.75, d.ped ? 0 : Math.max(0, mV[1])] : [Math.abs(lx - zx) < zr ? mV[0] : 0, Math.abs(ly - zy) < zr ? mV[1] : 0]; d.tx = clamp(lx * wz + zx * (1 - wz), zx - zr, zx + zr); if (deepZ && thr.vy > 3 && d.y > thr.y) d.ped = 1; d.ty = deepZ ? Math.max(thr.y + 2.5, zy - 4, thr.vy > 3 && d.y > thr.y ? d.y + PHYS.pedal : -99) : clamp(ly < zy - 3 ? ly * 0.65 + zy * 0.35 : ly * 0.92 + zy * 0.08 - 0.4, 1, zy + zr) /* top down: over a short man he keeps a couple of yards of depth and drives on the throw */; }
+          if (thr) { const nz = Math.round(d.react / DT), [lx, ly, sx, sy] = seen(thr, nz, d.react + PHYS.look, deepZ ? 0 : hipsOf(d)), mV = [sx, sy], up = thr.vy, /* the deep men never sit on a short stop: they stay over the top */ wz = deepZ ? 0.75 : 0.92; /* he matches the man in his zone and passes him off at its edge */ d.fv = deepZ ? [mV[0] * 0.75, d.ped ? 0 : Math.max(0, mV[1])] : [Math.abs(lx - zx) < zr ? mV[0] : 0, Math.abs(ly - zy) < zr ? mV[1] : 0];
+            // (12/25) an underneath man doesn't run back stride for stride with somebody still in front of him: he gets to his depth under control, and once he sees the man settling he squats on him
+            const sit = FT.hips && !deepZ && t > 0.8 ? clamp((3.2 - hyp(sx, sy)) / 2, 0, 1) * hipsOf(d) : 0; if (FT.hips && !deepZ && ly < zy + 1) d.fv[1] *= clamp((ly - (zy - 3)) / 4, 0, 1) * (1 - sit); d.tx = clamp(lx * wz + zx * (1 - wz), zx - zr, zx + zr); if (deepZ && up > 3 && d.y > thr.y) d.ped = 1; d.ty = deepZ ? Math.max(thr.y + 2.5, zy - 4, up > 3 && d.y > thr.y ? d.y + PHYS.pedal : -99) : clamp((ly < zy - 3 ? ly * 0.65 + zy * 0.35 : ly * 0.92 + zy * 0.08 - 0.4) * (1 - sit) + (ly + 0.8) * sit, 1, zy + zr) /* top down: over a short man he keeps a couple of yards of depth and drives on the throw */; }
           else { d.tx = zx + (O.QB.x - C) * 0.15; d.ty = zy; } } }
       // once the quarterback is out of the pocket his linemen don't stand and watch: they turn and work back toward him
       if (!RUN && (moveT != null || ev.scramble) && phase !== 'air' && phase !== 'loose' && (!carrier || carrier === O.QB)) for (let i = 0; i < 5; i++) { const o = O['OL' + i]; if (o.down > 0 || blockers.some(b => b.o === o && !b.d.shed)) continue; o.tx = o.x + clamp((O.QB.x - o.x) * 0.5, -4, 4); o.ty = Math.min(o.y + 1.5, Math.max(O.QB.y + 2, 0)); o.cap = 4.5; }

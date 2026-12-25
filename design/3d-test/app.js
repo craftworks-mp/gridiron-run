@@ -6,7 +6,7 @@ import{buildField,envScene,blobTex,X,Z,KX}from'./field.js';
 const $=s=>document.querySelector(s),cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{const t=cl((v-a)/(b-a),0,1);return t*t*(3-2*t)},hyp=Math.hypot,PI=Math.PI;
 const S0=1.4,HOLD=1.4,TAIL=1.3;
 // the plays, each recorded from the sim by tools/record_play.py
-const PLAYS=[['hitch','play.json'],['lead','play-lead.json'],['deep','play-deep.json'],['contested','play-contested.json'],['breakup','play-breakup.json'],['beaten','play-beaten.json']];
+const PLAYS=[['hitch','play.json'],['lead','play-lead.json'],['deep','play-deep.json'],['tight','play-tight.json'],['contested','play-contested.json'],['breakup','play-breakup.json'],['beaten','play-beaten.json']];
 const get=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f+' '+r.status);return r.json()};
 const say=t=>$('#msg').textContent=t;
 
@@ -169,7 +169,7 @@ async function boot(){
       // it leaves from the spot the hands met it
       const w=1-ss(0,.12,u),c=CP.p;b.set(X(x)*(1-w)+c[0]*w,Math.max(.11*S0,y*S0*(1-w)+c[1]*w),Z(play.los+z)*(1-w)+c[2]*w);const r=Math.exp(-Math.max(0,u-T9)*2.2);sp(Math.sin(t*9*r),.7*Math.cos(t*13)*r,Math.cos(t*9*r),t*8*r)}
     else if(CP){// in his hands, then tucked: the ball goes where the hands take it
-      const w=ss(ARR+.10,ARR+.46,t),y=C.k.yaw,[ol,oh,of]=CP.o,m=[C.k.x+ol*Math.cos(y)+of*Math.sin(y),oh+lift(t),C.k.z-ol*Math.sin(y)+of*Math.cos(y)],a=C.at(.225*cside,-.135,.125),n=C.at(.195*cside,-.09,.32),bw=play.kind==='contested'||play.kind==='beaten'?Math.sin(PI*w)*.24*C.S:0;/* around his chest, not through it */b.set(...[0,1,2].map(i=>m[i]*(1-w)+a[i]*w+(i===0?Math.sin(y)*bw:i===2?Math.cos(y)*bw:0)));sp(...[0,1,2].map(i=>(n[i]-a[i])*w+CP.d[i]*.2*(1-w)))}
+      const w=ss(ARR+.10,ARR+.46,t),y=C.k.yaw,[ol,oh,of]=CP.o,m=[C.k.x+ol*Math.cos(y)+of*Math.sin(y),oh+lift(t),C.k.z-ol*Math.sin(y)+of*Math.cos(y)],a=C.at(.225*cside,-.135,.125),n=C.at(.195*cside,-.09,.32),bw=play.kind&&play.fight&&!play.loose?Math.sin(PI*w)*.24*C.S:0;/* around his chest, not through it */b.set(...[0,1,2].map(i=>m[i]*(1-w)+a[i]*w+(i===0?Math.sin(y)*bw:i===2?Math.cos(y)*bw:0)));sp(...[0,1,2].map(i=>(n[i]-a[i])*w+CP.d[i]*.2*(1-w)))}
     else if(t<ARR){const ft=ARR-THR,u=(t-THR)/ft,r=rel||[Q.wp[B.rh*3],2.8,Q.wp[B.rh*3+2]],c=C.at(CX,CY,.43),h=10.7*ft*ft/8*1.25,dy=c[1]-r[1]+4*h*(1-2*u);b.set(r[0]+(c[0]-r[0])*u,r[1]+(c[1]-r[1])*u+4*h*u*(1-u),r[2]+(c[2]-r[2])*u);sp(c[0]-r[0],dy,c[2]-r[2],t*52)}
     else{const w=ss(ARR+.08,ARR+.42,t),m=C.at(CX,CY,.43),a=C.at(.225*cside,-.135,.125),n=C.at(.195*cside,-.09,.32);b.set(...[0,1,2].map(i=>m[i]*(1-w)+a[i]*w));sp(...[0,1,2].map(i=>(n[i]-a[i])*w+(i===1?.03:.1)*(1-w)))}
     G.ball.copy(b)}
@@ -212,7 +212,7 @@ async function boot(){
   const restart=()=>{st.T=0;T1=0;rel=null;for(const m of list){m.reset();m.fd=null;m.la=m.lw=m.lx=m.lz=m.up_=0;m.k=m.kin(SN)}C.init=true;stepTo(0)};
   function simStep(t,dt){Man.left=4;for(const m of list)m.k=m.kin(t);for(const m of list)m.step(t,dt,G);ballStep(t)}
   function stepTo(T_){const t=SN-HOLD+T_;let d=T_-T1;if(T_===0||d<=0){simStep(Math.max(t,SN-HOLD),.001);T1=T_;return}const n=Math.max(1,Math.ceil(d/.034));for(let i=1;i<=n;i++)simStep(SN-HOLD+T1+d*i/n,d/n);T1=T_}
-  const hud=(t)=>{const p=$('#now');p.textContent=t<SN?'At the line':t<THR?'In the pocket':t<ARR?'Ball in the air':play.loose?'Broken up':t<END?(FT&&play.kind==='contested'?'Contested catch':'After the catch'):'Tackle'};
+  const hud=(t)=>{const p=$('#now');p.textContent=t<SN?'At the line':t<THR?'In the pocket':t<ARR?'Ball in the air':play.loose?'Broken up':t<END?(FT?'Contested catch':'After the catch'):'Tackle'};
   function frame(now,fixed){const dt=fixed!=null?fixed:Math.min(.1,(now-lt)/1000||0);const raw=now-lt;lt=now;if(fixed==null&&raw>0&&raw<1000){fr.a.push(raw);if(fr.a.length>240)fr.a.shift();adapt(raw)}
     const j0=performance.now();if(st.play){st.T+=dt*st.rate;if(st.T>=LEN+.5){if(test&&test.on){test.next();return}restart()}else stepTo(Math.min(st.T,LEN))}
     const t=SN-HOLD+Math.min(st.T,LEN);for(const m of list)m.body.sync();blobStep(!QL[st.q].sh);camera(t,dt);detail();const j1=performance.now();R.render(sc,cam);fr.js=fr.js*.92+(j1-j0)*.08;
