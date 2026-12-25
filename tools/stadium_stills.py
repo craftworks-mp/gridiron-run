@@ -104,7 +104,7 @@ try:
             if k != 'now':
                 src = open(os.path.join(ROOT, 'design', 'stadium-look', 'look.js')).read()
                 if not ev(pg, "return !!window.LOOKS"): ev(pg, src)
-                ev(pg, f"LOOKS.draw('{k.split('+')[0]}',{'true' if '+hud' in k else 'false'},{(k.split('@') + ['0'])[1]})")
+                m = k.split('@')[0].split(':'); ev(pg, f"LOOKS.draw('{k.split('+')[0]}',{'true' if '+hud' in k else 'false'},{(k.split('@') + ['0'])[1]},'{m[1] if len(m) > 1 else 'ring'}')")
             else: ev(pg, "__shot()")
             pg.evaluate("document.querySelectorAll('#ctl,#clk').forEach(e=>e.style.visibility='')")
             pg.screenshot(path=os.path.join(A.out, k + '.png'))

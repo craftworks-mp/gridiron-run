@@ -196,16 +196,29 @@ const HUD={
   col:h=>h.el>=h.pocket-.02?'#ff5b4d':h.el>h.pocket*.72?'#ffc53a':'#7ee29a',
   // under the players: time left is an arc on the grass that closes in on him as the pocket does
   stage:0,at_(h){if(h&&h.k==='pocket'&&HUD.stage){const u=HUD.stage;return Object.assign({},h,{pocket:3.1,need:2.4,el:3.1*u})}return h},
-  pocket(h,q){h=HUD.at_(h);if(!h||h.k!=='pocket')return;const[X,Y]=q.sc,s=(0.75+0.95*(Y-H0())/(BB()-H0()))*Math.min(1.15,W/390)*.92,u=cl(h.el/h.pocket,0,1),r=mix(58,30,u)*s,k=.36,c=HUD.col(h),y=Y-3*s;cx.save();cx.translate(X,y);cx.scale(1,k);
+  mode:'ring',
+  wall(h,q){const u=cl(h.el/h.pocket,0,1),pos=id=>{const a=V.anim;return a?a.pos(id,a.tw):V.pose[id]},qb=pos('QB'),ol=OFF.filter(i=>/^OL/.test(i)).map(pos).sort((a,b)=>a[0]-b[0]),c=u<.55?'#eafff0':HUD.col(h),k=.42*ss(.35,1,u);
+    // the line's own feet make the front edge; it bows in toward him as they give ground
+    const fr=ol.map((o,i)=>{const e=(i-(ol.length-1)/2)/((ol.length-1)/2);return[mix(o[0]+e*1.5,qb[0],k),mix(o[1]-.55,qb[1]+.6,k)]}),L=fr[0],R2=fr[fr.length-1],bk=qb[1]-1.7,pts=[...fr,[mix(R2[0],qb[0],.10)+.2,mix(R2[1],bk,.62)],[qb[0]+1.5*(1-k),bk],[qb[0]-1.5*(1-k),bk],[mix(L[0],qb[0],.10)-.2,mix(L[1],bk,.62)]].map(p=>PA(...p));
+    const path=(p,close)=>{cx.beginPath();const n=p.length,m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];if(close){const s0=m(p[n-1],p[0]);cx.moveTo(...s0);p.forEach((a,i)=>{const b=m(a,p[(i+1)%n]);cx.quadraticCurveTo(a[0],a[1],b[0],b[1])});cx.closePath()}else{cx.moveTo(...p[0]);for(let i=1;i<n-1;i++){const b=m(p[i],p[i+1]);cx.quadraticCurveTo(p[i][0],p[i][1],b[0],b[1])}cx.lineTo(...p[n-1])}};
+    cx.save();cx.globalCompositeOperation='soft-light';cx.filter='blur(5px)';cx.fillStyle=c;cx.globalAlpha=.55+.4*u;path(pts,true);cx.fill();cx.globalCompositeOperation='source-over';cx.filter='blur(2.5px)';cx.globalAlpha=.10+.22*u;cx.fill();
+    cx.filter='blur(1.6px)';cx.globalAlpha=.30+.55*u;cx.strokeStyle=c;cx.lineWidth=2.4+1.8*u;cx.lineCap='round';path(fr.map(p=>PA(...p)),false);cx.stroke();cx.restore()},
+  dial(h,q){const[X,Y]=q,s=(0.75+0.95*(Y-H0())/(BB()-H0()))*Math.min(1.15,W/390)*.92,u=cl(h.el/h.pocket,0,1),c=HUD.col(h),x=X+34*s,y=Y-30*s,r=14;cx.save();cx.shadowColor='#0009';cx.shadowBlur=8;cx.fillStyle='rgba(8,13,24,.88)';cx.beginPath();cx.arc(x,y,r+3,0,7);cx.fill();cx.shadowBlur=0;cx.lineWidth=3;cx.strokeStyle='#ffffff26';cx.beginPath();cx.arc(x,y,r,0,7);cx.stroke();cx.strokeStyle=c;cx.lineCap='round';cx.beginPath();cx.arc(x,y,r,-Math.PI/2,-Math.PI/2+Math.PI*2*Math.max(.001,1-u));cx.stroke();HUD.tx(Math.max(0,h.pocket-h.el).toFixed(1),BCF('800',14),'#fff',x,y+5,'center');cx.restore()},
+  pocket(h,q){h=HUD.at_(h);HUD.at=null;if(!h||h.k!=='pocket')return;HUD.q=q.sc;if(HUD.mode==='wall')return HUD.wall(h);if(HUD.mode!=='ring')return;const[X,Y]=q.sc,s=(0.75+0.95*(Y-H0())/(BB()-H0()))*Math.min(1.15,W/390)*.92,u=cl(h.el/h.pocket,0,1),r=mix(58,30,u)*s,k=.36,c=HUD.col(h),y=Y-3*s;cx.save();cx.translate(X,y);cx.scale(1,k);
     const g=cx.createRadialGradient(0,0,r*.2,0,0,r);g.addColorStop(0,c+'00');g.addColorStop(.75,c+'14');g.addColorStop(1,c+'40');cx.fillStyle=g;cx.beginPath();cx.arc(0,0,r,0,7);cx.fill();
     cx.lineWidth=6*s;cx.strokeStyle='rgba(4,12,8,.38)';cx.beginPath();cx.arc(0,0,r,0,7);cx.stroke();
     const a0=Math.PI/2,sp=Math.PI*2*(1-u);cx.lineCap='round';cx.globalAlpha=.30;cx.lineWidth=13*s;cx.strokeStyle=c;cx.beginPath();cx.arc(0,0,r,a0,a0+sp);cx.stroke();cx.globalAlpha=.95;cx.lineWidth=5*s;cx.beginPath();cx.arc(0,0,r,a0,a0+sp);cx.stroke();
     // white notch: when the throw is ready
     if(u>=1){cx.globalAlpha=.95;cx.lineWidth=5*s;cx.beginPath();cx.arc(0,0,r,0,7);cx.stroke()}
     const an=a0+Math.PI*2*(1-cl(h.need/h.pocket,0,1));cx.restore();cx.save();cx.globalAlpha=h.el>=h.need?.45:1;cx.fillStyle='#fff';cx.beginPath();cx.arc(X+Math.cos(an)*r,y+Math.sin(an)*r*k,3.1*s,0,7);cx.fill();cx.restore();HUD.at=[X+r+9,y,c]},
-  time(h){h=HUD.at_(h);if(!h||h.k!=='pocket'||!HUD.at)return;const[x,y,c]=HUD.at;cx.save();cx.shadowColor='#000c';cx.shadowBlur=6;const w=HUD.tx(Math.max(0,h.pocket-h.el).toFixed(1),BCF('800',21),'#fff',x,y+4);HUD.tx('s',BCF('700',13),c,x+w+2,y+4);HUD.tx('POCKET',BCF('700',10),'#ffffffb8',x,y+16);cx.restore()},
-  strip(h){if(!h)return;const x=12,w=W-24,hh=44,y=H-hh-18;cx.save();cx.shadowColor='#0009';cx.shadowBlur=14;cx.fillStyle='rgba(8,13,24,.90)';cx.beginPath();cx.roundRect(x,y,w,hh,8);cx.fill();cx.restore();cx.save();cx.beginPath();cx.roundRect(x,y,w,hh,8);cx.clip();
+  time(h){h=HUD.at_(h);if(HUD.mode==='dial'&&h&&h.k==='pocket')HUD.dial(h,HUD.q);if(!h||h.k!=='pocket'||!HUD.at)return;const[x,y,c]=HUD.at;cx.save();cx.shadowColor='#000c';cx.shadowBlur=6;const w=HUD.tx(Math.max(0,h.pocket-h.el).toFixed(1),BCF('800',21),'#fff',x,y+4);HUD.tx('s',BCF('700',13),c,x+w+2,y+4);HUD.tx('POCKET',BCF('700',10),'#ffffffb8',x,y+16);cx.restore()},
+  strip(h){if(!h)return;h=HUD.at_(h);const gl=HUD.mode==='glass'&&h.k==='pocket',x=12,w=W-24,hh=gl?50:44,y=H-hh-18;cx.save();cx.shadowColor='#0009';cx.shadowBlur=14;cx.fillStyle='rgba(8,13,24,.90)';cx.beginPath();cx.roundRect(x,y,w,hh,8);cx.fill();cx.restore();cx.save();cx.beginPath();cx.roundRect(x,y,w,hh,8);cx.clip();
     const g=cx.createLinearGradient(0,y,0,y+hh);g.addColorStop(0,'#ffffff12');g.addColorStop(.5,'#ffffff00');cx.fillStyle=g;cx.fillRect(x,y,w,hh);cx.fillStyle=YOU[1];cx.fillRect(x,y,4,hh);
+    if(gl){ // the bar closes in from both ends as the pocket does; the two ticks are where the throw is ready
+      const u=cl(h.el/h.pocket,0,1),c=HUD.col(h),mx=x+w/2,bw=w*(1-u),a=+(h.l2.match(/(\d+)\D+(\d+)\s*$/)||[])[1],b=+(h.l2.match(/(\d+)\D+(\d+)\s*$/)||[])[2];cx.fillStyle='#ffffff1c';cx.fillRect(x,y,w,5);if(u>=1){cx.fillStyle=c;cx.globalAlpha=.55;cx.fillRect(x,y,w,5);cx.globalAlpha=1}else{cx.fillStyle=c;cx.beginPath();cx.roundRect(mx-bw/2,y,bw,5,2);cx.fill()}
+      const tk=w*(1-cl(h.need/h.pocket,0,1))/2;cx.fillStyle='#fff';for(const d of[-1,1])cx.fillRect(mx+d*tk-1,y,2,7);
+      const[nm,fm]=h.title.split(' · ');HUD.tx(nm,BCF('800',18),'#fff',x+16,y+26);HUD.tx((fm||'')+' · '+h.l1.replace(/^.*· /,''),BCF('600',12.5),'#a9b6cc',x+16,y+41);
+      const R=x+w-14,tw=HUD.tx(Math.max(0,h.pocket-h.el).toFixed(1),BCF('800',29),u>=1?c:'#fff',R,y+37,'right');HUD.tx('BLOCK '+a,BCF('700',12.5),a>=b?'#7ee29a':'#ffc53a',R-tw-16,y+25,'right');HUD.tx('RUSH '+b,BCF('700',12.5),'#c3cee0',R-tw-16,y+40,'right');cx.fillStyle='#ffffff26';cx.fillRect(R-tw-9,y+14,1,28);cx.restore();return}
     const[nm,fm]=h.title.split(' · ');HUD.tx(nm,BCF('800',18),'#fff',x+16,y+20);HUD.tx((fm||'')+' · '+h.l1.replace(/^.*· /,''),BCF('600',12.5),'#a9b6cc',x+16,y+35);
     const m=h.l2.match(/(\d+)\D+(\d+)\s*$/);if(m){const a=+m[1],b=+m[2],c=a>=b?'#7ee29a':'#ffc53a',R=x+w-14,by=y+30,bw=112;HUD.tx('BLOCK '+a,BCF('700',12.5),c,R-bw,y+19);HUD.tx(b+' RUSH',BCF('700',12.5),'#c3cee0',R,y+19,'right');cx.fillStyle='#ffffff24';cx.beginPath();cx.roundRect(R-bw,by-3,bw,5,2.5);cx.fill();cx.fillStyle=c;cx.beginPath();cx.roundRect(R-bw,by-3,bw*a/(a+b),5,2.5);cx.fill()}cx.restore()},
   bug(){const x=12,y=12,w=W-24,h=44,tw=w*.335;cx.save();cx.shadowColor='#000a';cx.shadowBlur=14;cx.fillStyle='#080d18';cx.beginPath();cx.roundRect(x,y,w,h,8);cx.fill();cx.restore();cx.save();cx.beginPath();cx.roundRect(x,y,w,h,8);cx.clip();
@@ -240,7 +253,7 @@ function patched(){let s=drawFrame0.toString();const cut=(a,b,to,keepB=true)=>{c
   cut("if(live&&M.tackle&&car&&t>live.dur-.5)","{const e=(t-(live.dur-.5))","LOOKS.h.players();if(live&&M.tackle&&car&&t>live.dur-.5)");
   cut("weather(now);","\n","LOOKS.h.glow();");return s}
 let drawFrame0=null;
-return{h:Object.assign(H4,{glow}),hud:HUD,LK,draw(k,h,st){cur=LK[k];hud=!!h;HUD.stage=st||0;if(h){HUD.css();V.ticker=''}if(!drawFrame0){drawFrame0=drawFrame;R0=RIG.rig;const t=mk(1,1).getContext('2d');t.strokeStyle='rgba(10,12,18,.6)';INK=t.strokeStyle}
+return{h:Object.assign(H4,{glow}),hud:HUD,LK,draw(k,h,st,md){HUD.mode=md||'ring';cur=LK[k];hud=!!h;HUD.stage=st||0;if(h){HUD.css();V.ticker=''}if(!drawFrame0){drawFrame0=drawFrame;R0=RIG.rig;const t=mk(1,1).getContext('2d');t.strokeStyle='rgba(10,12,18,.6)';INK=t.strokeStyle}
   RIG.rig=(...a)=>{if(a[0]===cx)queue.list.push(a);else R0(...a)};queue={main:[],list:[],side:[]};
   const f=eval('('+patched()+')');V.lt=V.ct=performance.now()-16;V.shk=null;V.banner=null;f(performance.now());RIG.rig=R0}};
 })();0
