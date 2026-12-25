@@ -1,0 +1,106 @@
+// The movement: picks real recorded motion for each man from where he is going, keeps his planted feet planted, and adds the football parts
+// (ball in the arm, hands to the ball, blocks, stances, the tackle). Body space is yards on a 6'2" man, +z is the way he faces, +x his left.
+export const NB=20,B={hip:0,lu:1,ll:2,lf:3,lt:4,ru:5,rl:6,rf:7,rt:8,belly:9,ribs:10,chest:11,neck:12,head:13,la:14,le:15,lh:16,ra:17,re:18,rh:19};
+const cl=(v,a,b)=>v<a?a:v>b?b:v,{sin,cos,sqrt,atan2,hypot,exp,PI}=Math;
+const bytes=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer};
+export const dec={i16:s=>new Int16Array(bytes(s)),i8:s=>new Int8Array(bytes(s)),u8:s=>new Uint8Array(bytes(s)),u16:s=>new Uint16Array(bytes(s))};
+
+// ---- small quaternion kit: arrays [x,y,z,w] with offsets, no garbage in the frame loop --------------------------------------------
+export const qm=(o,oi,a,ai,b,bi)=>{const ax=a[ai],ay=a[ai+1],az=a[ai+2],aw=a[ai+3],bx=b[bi],by=b[bi+1],bz=b[bi+2],bw=b[bi+3];o[oi]=aw*bx+ax*bw+ay*bz-az*by;o[oi+1]=aw*by-ax*bz+ay*bw+az*bx;o[oi+2]=aw*bz+ax*by-ay*bx+az*bw;o[oi+3]=aw*bw-ax*bx-ay*by-az*bz};
+export const qcm=(o,oi,a,ai,b,bi)=>{const ax=-a[ai],ay=-a[ai+1],az=-a[ai+2],aw=a[ai+3],bx=b[bi],by=b[bi+1],bz=b[bi+2],bw=b[bi+3];o[oi]=aw*bx+ax*bw+ay*bz-az*by;o[oi+1]=aw*by-ax*bz+ay*bw+az*bx;o[oi+2]=aw*bz+ax*by-ay*bx+az*bw;o[oi+3]=aw*bw-ax*bx-ay*by-az*bz}; // conj(a)*b
+export const qv=(o,oi,q,qi,x,y,z)=>{const a=q[qi],b=q[qi+1],c=q[qi+2],w=q[qi+3],tx=2*(b*z-c*y),ty=2*(c*x-a*z),tz=2*(a*y-b*x);o[oi]=x+w*tx+b*tz-c*ty;o[oi+1]=y+w*ty+c*tx-a*tz;o[oi+2]=z+w*tz+a*ty-b*tx};
+const qn=(q,i)=>{const l=1/(hypot(q[i],q[i+1],q[i+2],q[i+3])||1);q[i]*=l;q[i+1]*=l;q[i+2]*=l;q[i+3]*=l};
+export const qa=(x,y,z,a)=>{const s=sin(a/2),l=hypot(x,y,z)||1;return[x/l*s,y/l*s,z/l*s,cos(a/2)]};
+const qe=(rx,ry,rz)=>{const a=qa(0,1,0,ry),b=qa(1,0,0,rx),c=qa(0,0,1,rz),o=[0,0,0,1],p=[0,0,0,1];qm(o,0,a,0,b,0);qm(p,0,o,0,c,0);return p}; // yaw, then pitch, then roll
+const qbt=(ax,ay,az,bx,by,bz)=>{const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,w=1+ax*bx+ay*by+az*bz;if(w<1e-5)return[1,0,0,0];const l=1/hypot(x,y,z,w);return[x*l,y*l,z*l,w*l]}; // turns unit a onto unit b
+const slerpTo=(o,oi,b,bi,t)=>{let d=o[oi]*b[bi]+o[oi+1]*b[bi+1]+o[oi+2]*b[bi+2]+o[oi+3]*b[bi+3],s=d<0?-t:t;for(let k=0;k<4;k++)o[oi+k]=o[oi+k]*(1-t)+b[bi+k]*s;qn(o,oi)};
+
+export class Library{
+  constructor(d){this.fps=d.fps;this.n=d.n;this.nf=d.nf;this.clips=d.clips;this.par=d.bones.map(b=>b[1]);this.off=new Float32Array(d.bones.flatMap(b=>b.slice(2)));
+    const q=dec.i16(d.q);this.q=new Float32Array(q.length);for(let i=0;i<q.length;i++)this.q[i]=q[i]/32767;
+    this.hy=Float32Array.from(dec.i16(d.hy),v=>v/8192);this.ct=dec.u8(d.ct);this.f=Float32Array.from(dec.i16(d.f),v=>v/4096);this.v=Float32Array.from(dec.i16(d.v),v=>v/1024);
+    this.clip=new Int16Array(d.n);this.end=new Int32Array(d.n);this.tag=[];d.clips.forEach(([n,t,s,l],i)=>{for(let k=s;k<s+l;k++){this.clip[k]=i;this.end[k]=s+l-1}});
+    // frames he may jump to: every other one, not the last few of a clip, never the throw or the men on the ground
+    const c=[];d.clips.forEach(([n,t,s,l],i)=>{if(t==='throw'||t==='down')return;for(let k=s;k<s+l-4;k+=2)if(!(this.ct[k]&4))c.push(k)});this.cand=Int32Array.from(c);
+    this.drib=Uint8Array.from(d.clips,x=>x[1]==='drib'?1:0);this.def=Uint8Array.from(d.clips,x=>x[1]==='def'?1:0)}
+  find(tag){return this.clips.filter(c=>c[1]===tag)}
+  // q: 26 numbers in the same order as the stored features. want: hip height he should be near. arms: dribbling arms are fine (he has the ball)
+  search(q,cur,want,arms,low){const{f,nf,cand,hy,clip,drib,def}=this;let best=1e9,bi=cur;
+    const cost=(i,lim)=>{const o=i*nf;let c=0,e;for(let k=12;k<nf;k++){e=f[o+k]-q[k];c+=e*e}if(c>lim)return c;for(let k=0;k<12;k++){e=f[o+k]-q[k];c+=e*e*.55}e=hy[i]-want;c+=e*e*(low?14:8);if(drib[clip[i]]&&!arms)c+=.12;if(low&&!def[clip[i]])c+=.05;return c};
+    if(cur>=0&&cur<this.end[cur]-3){best=cost(cur,1e9)*.82-.012}
+    for(let j=0;j<cand.length;j++){const i=cand[j],c=cost(i,best);if(c<best){best=c;bi=i}}return bi}
+}
+
+// ---- one man ----------------------------------------------------------------------------------------------------------------------
+const T4=new Float32Array(4),T3=new Float32Array(3),QF=new Float32Array(26);
+export class Man{
+  constructor(lib,o){this.L=lib;Object.assign(this,o);/* id, side, S (size), path(t)->[x,z], yaw(t), role */
+    this.lq=new Float32Array(NB*4);this.wq=new Float32Array(NB*4);this.wp=new Float32Array(NB*3);this.pq=new Float32Array(NB*4);this.oq=new Float32Array(NB*4);
+    this.off=new Float32Array(lib.off);this.reset()}
+  reset(){this.f=-1;this.next=0;this.oh=0;this.lock=[null,null];this.foff=[[0,0,0],[0,0,0]];this.first=true;this.hp=[null,null];this.ht=[-9,-9];this.mate=null;for(let i=0;i<NB;i++)this.oq.set([0,0,0,1],i*4)}
+  // where he is and how he moves, in his own size
+  kin(t){const p=this.path(t),a=this.path(t-.05),b=this.path(t+.05);return{x:p[0],z:p[1],vx:(b[0]-a[0])/.1/this.S,vz:(b[1]-a[1])/.1/this.S,yaw:this.yaw(t)}}
+  query(t,k){const L=this.L,q=QF,nf=L.nf,c=cos(k.yaw),s=sin(k.yaw),lx=(x,z)=>x*c-z*s,lz=(x,z)=>x*s+z*c;if(this.f>=0){const o=Math.round(this.f)*nf;for(let i=0;i<12;i++)q[i]=L.f[o+i]}else q.fill(0,0,12);
+    q[12]=lx(k.vx,k.vz)*.16;q[13]=lz(k.vx,k.vz)*.16;const w=[1,.75,.45];[.2,.4,.7].forEach((d,i)=>{const p=this.path(t+d),X=(p[0]-k.x)/this.S,Z=(p[1]-k.z)/this.S,y=this.yaw(t+d)-k.yaw;q[14+i*2]=lx(X,Z)*w[i];q[15+i*2]=lz(X,Z)*w[i];q[20+i*2]=sin(y)*.45;q[21+i*2]=cos(y)*.45});return q}
+  sample(f){const L=this.L,i=Math.floor(f),e=L.end[i],j=Math.min(i+1,e),u=f-i,a=i*NB*4,b=j*NB*4,o=this.lq;for(let k=0;k<NB*4;k+=4){for(let m=0;m<4;m++)o[k+m]=L.q[a+k+m]*(1-u)+L.q[b+k+m]*u;qn(o,k)}return L.hy[i]*(1-u)+L.hy[j]*u}
+  // switch to another moment of motion: remember the difference and let it fade, so nothing pops
+  jump(nf){const old=this.pq,h0=this.ph;const h=this.sample(nf);for(let k=0;k<NB*4;k+=4){qcm(T4,0,this.lq,k,old,k);if(T4[3]<0)for(let m=0;m<4;m++)T4[m]*=-1;this.oq.set(T4,k)}this.oh=h0-h;this.f=nf}
+  step(t,dt,G){const L=this.L,k=this.kin(t),sp=hypot(k.vx,k.vz);this.k=k;this.sp=sp;const c=this.cue=this.cues(t,G);
+    if(c.clip!=null){const f=c.clip;if(this.mode!=='clip'&&!this.first)this.jump(f);else this.f=f;this.mode='clip'}
+    else{const was=this.mode;this.mode='move';if(this.first||was==='clip'||t>=this.next||this.f>=L.end[Math.floor(this.f)]-1.5){this.next=t+.1+.05*((this.n*7%5)/5);const b=L.search(this.query(t,k),this.first?-1:Math.round(this.f),c.hip||.985,c.arms,c.low);
+        if(this.first)this.f=b;else if(Math.abs(b-this.f)>2.5)this.jump(b)}
+      const fi=Math.floor(this.f),vx=L.v[fi*3],vz=L.v[fi*3+1],cv=hypot(vx,vz),r=cv>1.1&&sp>.5?cl(sp/cv,.72,1.32):sp<.35&&cv<.6?.7:1;this.f=Math.min(this.f+dt*L.fps*r,L.end[fi]-.01)}
+    let h=this.sample(this.f);
+    // fade out what the last switch left behind
+    const d=exp(-dt*(this.mode==='clip'?9:13));for(let i=0;i<NB*4;i+=4){const o=this.oq;for(let m=0;m<3;m++)o[i+m]*=d;o[i+3]=sqrt(Math.max(0,1-o[i]*o[i]-o[i+1]*o[i+1]-o[i+2]*o[i+2]));qm(T4,0,this.lq,i,o,i);this.lq.set(T4,i)}this.oh*=d;h+=this.oh;
+    if(c.st>0)h=this.pose(c.pose,c.st,h);
+    this.pq.set(this.lq);this.ph=h;
+    this.fk(k,h,c,t,dt);this.first=false}
+  // a hand-built pose (stances): hips, spine and both feet given, legs solved
+  pose(P,w,h){const o=new Float32Array(NB*4);for(let i=0;i<NB;i++)o[i*4+3]=1;const hq=qe(P.lean*.62,0,0);o.set(hq,0);const sq=qe(P.lean*.16,0,0);[B.belly,B.ribs,B.chest].forEach(b=>o.set(sq,b*4));o.set(qe(-P.lean*.5,0,0),B.neck*4);o.set(qe(-P.lean*.42+(P.nod||0),0,0),B.head*4);
+    const hip=[0,P.hip,0],leg=(u,sd,f)=>{const a=new Float32Array(3);qv(a,0,hq,0,this.L.off[u*3],this.L.off[u*3+1],this.L.off[u*3+2]);a[1]+=P.hip;const r=solve(a,[f[0]*sd,.095,f[1]],[sd*.25,0,1],.48,.47),rest=qa(0,0,1,-sd*20*PI/180);
+      const up=limbQ(r.d1,r.pole,sd),lo=limbQ(r.d2,r.pole,sd),t=[0,0,0,1];qcm(o,u*4,hq,0,up,0);qcm(o,(u+1)*4,up,0,lo,0);const fq=qa(0,1,0,sd*.18);qcm(o,(u+2)*4,lo,0,fq,0)};
+    leg(B.lu,1,P.lf);leg(B.ru,-1,P.rf);const arm=(b,sd,a)=>{o.set(qe(0,0,0),b*4);const q1=qa(0,0,1,-sd*a[1]),q2=qa(1,0,0,-a[0]),q=[0,0,0,1];qm(q,0,q2,0,q1,0);o.set(q,b*4);o.set(qa(0,1,0,-sd*a[2]),(b+1)*4)};arm(B.la,1,P.la);arm(B.ra,-1,P.ra);
+    for(let i=0;i<NB*4;i+=4)slerpTo(this.lq,i,o,i,w);return h+(P.hip-h)*w}
+  fk(k,h,c,t,dt){const S=this.S,wq=this.wq,wp=this.wp,lq=this.lq,off=this.off,par=this.L.par;
+    // he leans into a turn: sideways pull over gravity
+    const a=this.kin2(t),cy=cos(k.yaw),sy=sin(k.yaw),ax=cl((a[0]*cy-a[1]*sy)/10.7,-.5,.5),az=cl((a[0]*sy+a[1]*cy)/10.7,-.35,.35),w=c.clip!=null||c.st>.5?0:1;
+    this.lx=(this.lx||0)+(ax*.62*w-(this.lx||0))*Math.min(1,dt*9);this.lz=(this.lz||0)+(az*.42*w-(this.lz||0))*Math.min(1,dt*9);
+    let R=qe(this.lz+(c.lean||0),k.yaw,-this.lx),y0=0;R=(()=>{const y=qa(0,1,0,k.yaw),t_=qe(this.lz+(c.lean||0),0,-this.lx),o=[0,0,0,1];qm(o,0,y,0,t_,0);return o})();
+    let hx=0,hyy=h,hz=0;qv(T3,0,R,0,0,h,0);hx=T3[0];hyy=T3[1];hz=T3[2];
+    if(c.fall){const F=c.fall,q=qa(F.ax,0,F.az,F.a),o=[0,0,0,1];qm(o,0,q,0,R,0);R=o;qv(T3,0,q,0,hx,hyy,hz);hx=T3[0]*.8;hz=T3[2]*.8;hyy=Math.max(.17,T3[1]*(1-.12*F.u)+F.up)}
+    qm(wq,0,R,0,lq,0);wp[0]=k.x+hx*S;wp[1]=hyy*S;wp[2]=k.z+hz*S;
+    if(c.chest)for(const b of[B.belly,B.ribs,B.chest]){const q=qe(c.chest[0]/3,c.chest[1]/3,0);qm(T4,0,lq,b*4,q,0);lq.set(T4,b*4)}
+    for(let j=1;j<NB;j++){const p=par[j];qm(wq,j*4,wq,p*4,lq,j*4);qv(T3,0,wq,p*4,off[j*3],off[j*3+1],off[j*3+2]);wp[j*3]=wp[p*3]+T3[0]*S;wp[j*3+1]=wp[p*3+1]+T3[1]*S;wp[j*3+2]=wp[p*3+2]+T3[2]*S}
+    if(!c.fall)this.feet(c,dt);else{for(let s=0;s<2;s++){const f=s?B.rf:B.lf,o=this.foff[s],d=exp(-dt*10);o[0]*=d;o[1]*=d;o[2]*=d;this.lock[s]=null;this.leg(f-2,s?-1:1,wp[f*3]+o[0],wp[f*3+1]+o[1],wp[f*3+2]+o[2])}let lo=1;for(let j=0;j<NB;j++)lo=Math.min(lo,wp[j*3+1]-.1*S);if(lo<0)for(let j=0;j<NB;j++)wp[j*3+1]-=lo}
+    if(c.look)this.look(c.look,c.lookW==null?1:c.lookW,dt);
+    if(c.hands)for(const H of c.hands){if(H.p&&H.ease){const i=H.s>0?0:1,q=this.hp[i];if(q&&t-this.ht[i]<.1){const u=1-exp(-dt*H.ease);for(let m=0;m<3;m++)q[m]+=(H.p[m]-q[m])*u;H.p=q}else this.hp[i]=H.p.slice();this.ht[i]=t}this.reach(H)}}
+  kin2(t){const e=.09,a=this.path(t-e),b=this.path(t),c=this.path(t+e);return[(a[0]-2*b[0]+c[0])/(e*e)/this.S,(a[1]-2*b[1]+c[1])/(e*e)/this.S]}
+  feet(c,dt){const wp=this.wp,wq=this.wq,S=this.S,ct=this.mode==='clip'||c.st<=0?this.L.ct[Math.min(this.L.n-1,Math.round(this.f))]:3;
+    for(let s=0;s<2;s++){const f=s?B.rf:B.lf,u=f-2,i=f*3,tx=wp[i],ty=Math.max(.075*S,wp[i+1]),tz=wp[i+2],on=ct&(1<<s),o=this.foff[s];let L=this.lock[s];
+      if(on&&!L)L=this.lock[s]=[tx+o[0],tz+o[2]];
+      if(L&&(!on||hypot(L[0]-tx,L[1]-tz)>.34*S)){this.lock[s]=L=null}
+      if(L){o[0]=L[0]-tx;o[2]=L[1]-tz}else{const d=exp(-dt*11);o[0]*=d;o[2]*=d}
+      o[1]=ty-wp[i+1];this.leg(u,s?-1:1,tx+o[0],ty,tz+o[2])}}
+  leg(u,sd,x,y,z){const wp=this.wp,wq=this.wq,S=this.S,a=[wp[u*3],wp[u*3+1],wp[u*3+2]],kn=[wp[u*3+3]-a[0],wp[u*3+4]-a[1],wp[u*3+5]-a[2]];
+    // the knee keeps pointing where the recording had it
+    const r=solve(a,[x,y,z],kn,.48*S,.47*S),q=(b,d)=>{const o=this.L.off,ci=(b+1)*3,l=hypot(o[ci],o[ci+1],o[ci+2]);qv(T3,0,wq,b*4,o[ci]/l,o[ci+1]/l,o[ci+2]/l);const t=qbt(T3[0],T3[1],T3[2],d[0],d[1],d[2]);qm(T4,0,t,0,wq,b*4);wq.set(T4,b*4)};
+    q(u,r.d1);q(u+1,r.d2);wp[u*3+3]=a[0]+r.d1[0]*.48*S;wp[u*3+4]=a[1]+r.d1[1]*.48*S;wp[u*3+5]=a[2]+r.d1[2]*.48*S;const f=u+2,ox=wp[f*3],oy=wp[f*3+1],oz=wp[f*3+2];wp[f*3]=wp[u*3+3]+r.d2[0]*.47*S;wp[f*3+1]=wp[u*3+4]+r.d2[1]*.47*S;wp[f*3+2]=wp[u*3+5]+r.d2[2]*.47*S;for(let m=0;m<3;m++)wp[f*3+3+m]+=wp[f*3+m]-[ox,oy,oz][m]}
+  look(p,w,dt){const wp=this.wp,wq=this.wq,yw=this.k.yaw,x=p[0]-wp[B.head*3],y=p[1]-wp[B.head*3+1]-.1,z=p[2]-wp[B.head*3+2];let a=atan2(x,z)-yw;a=atan2(sin(a),cos(a));const e=cl(-atan2(y,hypot(x,z)),-.5,.4);if(Math.abs(a)>2.3)w*=.35;a=cl(a,-1.25,1.25);
+    this.la=(this.la||0)+(a*w-(this.la||0))*Math.min(1,dt*8);this.lw=(this.lw||0)+(w-(this.lw||0))*Math.min(1,dt*8);
+    const yq=qa(0,1,0,yw+this.la),pq=qa(1,0,0,e),t=[0,0,0,1];qm(t,0,yq,0,pq,0);const h=B.head;for(let m=0;m<4;m++)T4[m]=wq[h*4+m];slerpTo(T4,0,t,0,this.lw*.8);wq.set(T4,h*4);const n=B.neck;slerpTo(wq,n*4,t,0,this.lw*.35);qv(T3,0,wq,n*4,this.off[h*3],this.off[h*3+1],this.off[h*3+2]);for(let m=0;m<3;m++)wp[h*3+m]=wp[n*3+m]+T3[m]*this.S}
+  // a hand goes to a point: H={s:side 1 left/-1 right, p:[x,y,z] world or c:[x,y,z] from the chest, w, pole, palm}
+  reach(H){if(H.w<=.01)return;const wp=this.wp,wq=this.wq,S=this.S,a=H.s>0?B.la:B.ra,e=a+1,h=a+2,A=[wp[a*3],wp[a*3+1],wp[a*3+2]];let P=H.p;if(!P){qv(T3,0,wq,B.chest*4,H.c[0]*H.s,H.c[1],H.c[2]);P=[wp[B.chest*3]+T3[0]*S,wp[B.chest*3+1]+T3[1]*S,wp[B.chest*3+2]+T3[2]*S]}
+    const w=H.w,g=m=>wp[h*3+m]+(P[m]-wp[h*3+m])*w,pl=H.pole||[.7,-.7,-.35];qv(T3,0,wq,B.chest*4,pl[0]*H.s,pl[1],pl[2]);const kn=[wp[e*3]-A[0],wp[e*3+1]-A[1],wp[e*3+2]-A[2]],kl=hypot(...kn)||1;for(let m=0;m<3;m++)kn[m]=kn[m]/kl*(1-w)+T3[m]*w;
+    const r=solve(A,[g(0),g(1),g(2)],kn,.325*S,.285*S),turn=(b,d)=>{qv(T3,0,wq,b*4,H.s,0,0);const t=qbt(T3[0],T3[1],T3[2],d[0],d[1],d[2]);qm(T4,0,t,0,wq,b*4);wq.set(T4,b*4)};turn(a,r.d1);turn(e,r.d2);
+    for(let m=0;m<3;m++){wp[e*3+m]=A[m]+r.d1[m]*.325*S;wp[h*3+m]=wp[e*3+m]+r.d2[m]*.285*S}
+    const hq=new Float32Array(4);hq.set(wq.subarray(e*4,e*4+4));if(H.roll){qm(T4,0,hq,0,qa(1,0,0,H.roll*H.s),0);hq.set(T4)}if(H.curl){qm(T4,0,hq,0,qa(0,0,1,-H.curl*H.s),0);hq.set(T4)}slerpTo(wq,h*4,hq,0,w)}
+}
+// two-bone solve: root a, target b, bend toward the pole; returns both directions
+function solve(a,b,pole,l1,l2){let x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],d=hypot(x,y,z)||1e-6;const D=cl(d,Math.abs(l1-l2)+.01,(l1+l2)*.996);x/=d;y/=d;z/=d;let p=pole[0]*x+pole[1]*y+pole[2]*z,px=pole[0]-p*x,py=pole[1]-p*y,pz=pole[2]-p*z,l=hypot(px,py,pz);if(l<1e-4){px=0;py=0;pz=1;l=1}px/=l;py/=l;pz/=l;
+  const c=(l1*l1+D*D-l2*l2)/(2*l1*D),s=sqrt(Math.max(0,1-c*c)),d1=[x*c+px*s,y*c+py*s,z*c+pz*s],e=[x*D-d1[0]*l1,y*D-d1[1]*l1,z*D-d1[2]*l1],m=hypot(...e)||1;return{d1,d2:[e[0]/m,e[1]/m,e[2]/m],pole:[px,py,pz]}}
+// a leg bone's rotation from its direction and the way the knee points (the skeleton rests with legs 20 degrees out)
+function limbQ(d,pole,sd){const y=[-d[0],-d[1],-d[2]];let k=pole[0]*y[0]+pole[1]*y[1]+pole[2]*y[2],z=[pole[0]-k*y[0],pole[1]-k*y[1],pole[2]-k*y[2]],l=hypot(...z)||1;z=z.map(v=>v/l);const x=[y[1]*z[2]-y[2]*z[1],y[2]*z[0]-y[0]*z[2],y[0]*z[1]-y[1]*z[0]];
+  const m=[x[0],y[0],z[0],x[1],y[1],z[1],x[2],y[2],z[2]],tr=m[0]+m[4]+m[8];let q;if(tr>0){const s=.5/sqrt(tr+1);q=[(m[7]-m[5])*s,(m[2]-m[6])*s,(m[3]-m[1])*s,.25/s]}else if(m[0]>m[4]&&m[0]>m[8]){const s=2*sqrt(1+m[0]-m[4]-m[8]);q=[.25*s,(m[1]+m[3])/s,(m[2]+m[6])/s,(m[7]-m[5])/s]}else if(m[4]>m[8]){const s=2*sqrt(1+m[4]-m[0]-m[8]);q=[(m[1]+m[3])/s,.25*s,(m[5]+m[7])/s,(m[2]-m[6])/s]}else{const s=2*sqrt(1+m[8]-m[0]-m[4]);q=[(m[2]+m[6])/s,(m[5]+m[7])/s,.25*s,(m[3]-m[1])/s]}
+  const o=[0,0,0,1];qm(o,0,q,0,qa(0,0,1,-sd*20*PI/180),0);return o}
+export{solve};

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Gridiron 3D test</title>
+<meta name="claude:search" content="A private speed and look test for a football game: one night-game pass play with 22 players in 3D on a lit stadium field, a frame rate counter, replay, slow motion, camera and quality buttons, and a speed test that copies its results.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>
+@font-face{font-family:"Barlow Condensed";src:url(barlow-condensed-latin-700-normal.woff2) format("woff2");font-weight:600 700;font-style:normal}
+@font-face{font-family:"Barlow Condensed";src:url(barlow-condensed-latin-700-italic.woff2) format("woff2");font-weight:600 700;font-style:italic}
+@font-face{font-family:"Barlow Condensed";src:url(barlow-condensed-latin-800-normal.woff2) format("woff2");font-weight:800;font-style:normal}
+@font-face{font-family:"Barlow Condensed";src:url(barlow-condensed-latin-800-italic.woff2) format("woff2");font-weight:800;font-style:italic}
+:root{color-scheme:dark;--panel:#0a101ee0;--line:#ffffff1f;--ink:#eef3fb;--dim:#a9b6ca;--hi:#4b92db}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#04070f;color:var(--ink);font:600 16px/1.3 "Barlow Condensed",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 52%,#01030a8c 100%)}
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;background:#04070f;text-align:center;padding:24px}#load b{font:italic 800 40px/1 "Barlow Condensed",sans-serif}#load p{margin:0;color:var(--dim);font-size:18px}
+#top{position:fixed;top:10px;left:10px;right:10px;display:none;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.on #top{display:flex}.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 12px}
+#fps{font:800 34px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}#fps.ok{color:#5cf28a}#fps.mid{color:#ffd23f}#fps.bad{color:#ff7a6b}#rate small{color:var(--dim);font-size:15px;margin-left:4px}#slow{display:block;color:var(--dim);font-size:15px}#now{font-size:18px}
+#bar{position:fixed;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));display:none;gap:6px;flex-direction:column;max-width:560px;margin:auto}.on #bar{display:flex}
+.row{display:flex;gap:6px}.row>div{flex:1;display:flex;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+button{flex:1;min-height:44px;border:0;background:none;color:var(--ink);font:700 17px/1 "Barlow Condensed",sans-serif;cursor:pointer;padding:0 6px}button+button{border-left:1px solid var(--line)}button[aria-pressed=true]{background:var(--hi);color:#04101f}button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+#res{position:fixed;left:10px;right:10px;top:96px;background:#0a101ef5;border:1px solid var(--line);border-radius:12px;padding:12px;max-width:560px;margin:auto}#res[hidden]{display:none}#res pre{margin:0 0 10px;white-space:pre-wrap;font:15px/1.5 ui-monospace,monospace}#res div{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+</style></head><body>
+<canvas id="c"></canvas><div id="vig"></div>
+<div id="load"><b>GRIDIRON 3D TEST</b><p id="msg">Starting…</p></div>
+<div id="top"><div class="box" id="rate"><span id="fps">–</span><small>fps</small><span id="slow"></span></div><div class="box" id="now">At the line</div></div>
+<div id="res" hidden><pre></pre><div><button id="copy" hidden>Copy results</button><button id="shut">Close</button></div></div>
+<div id="bar">
+<div class="row"><div><button data-k="cam" data-v="game">Game</button><button data-k="cam" data-v="close">Close-up</button><button data-k="cam" data-v="side">Sideline</button></div></div>
+<div class="row"><div><button data-k="q" data-v="high">High</button><button data-k="q" data-v="medium">Medium</button><button data-k="q" data-v="low">Low</button></div></div>
+<div class="row"><div><button data-k="rate" data-v="1">1x</button><button data-k="rate" data-v="0.5">½</button><button data-k="rate" data-v="0.25">¼</button></div><div><button id="again">Replay</button><button id="hold">Pause</button><button id="test">Speed test</button></div></div>
+</div>
+<script>window.REL=49;window.LEAD=.95</script>
+<script type="module" src="app.js"></script>
+</body></html>
