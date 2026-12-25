@@ -23,6 +23,8 @@ export const curve=(K,t)=>{const n=K.length;if(t<=K[0][0])return K[0].slice(1);i
 const D2=PI/180,THROW={
   // hips turn, shoulders turn (degrees right of the target), lean toward the target, lean away from the arm, hip height, body moves forward
   body:[[-.75,-58,-60,2,0,.97,0],[-.55,-72,-80,-3,0,.96,-.03],[-.38,-80,-96,-8,0,.94,-.06],[-.24,-62,-98,-7,3,.91,.03],[-.14,-30,-80,0,9,.90,.12],[-.06,-8,-38,8,14,.92,.18],[0,4,2,15,16,.93,.22],[.07,12,28,23,13,.93,.26],[.17,16,46,31,8,.92,.30],[.34,12,40,27,3,.94,.33],[.58,4,16,13,0,.98,.33],[.95,0,0,7,0,1,.33]],
+  // hinged a little over his toes while he loads (degrees: hips, chest), gone as the hips open: bolt upright over bent knees reads as a swayed back
+  hinge:[[-.75,7,12],[-.55,9,14],[-.38,10,16],[-.24,9,15],[-.14,6,10],[-.06,2,4],[0,0,0],[.95,0,0]],
   // throwing arm: where the upper arm points, then the forearm (his left, up, ahead of his chest), and the wrist
   arm:[[-.75,-.35,-.86,.36,.84,.16,.60,.1],[-.55,-.55,-.76,.30,.62,.55,.62,.1],[-.42,-.85,-.38,-.12,.10,.92,.36,-.2],[-.30,-.95,.02,-.32,-.22,.96,-.06,-.4],[-.20,-.96,.12,-.24,-.18,.72,-.62,-.6],[-.12,-.93,.20,.12,-.10,.34,-.93,-.7],[-.06,-.82,.30,.44,-.05,.42,-.90,-.6],[-.025,-.74,.36,.55,.0,.88,-.40,-.35],[0,-.66,.40,.63,.04,.95,.28,0],[.035,-.56,.36,.74,.14,.62,.77,.5],[.09,-.38,.08,.92,.34,-.10,.93,.8],[.18,-.06,-.42,.90,.66,-.60,.46,.7],[.32,.16,-.72,.67,.86,-.48,.16,.4],[.58,-.10,-.92,.36,.62,-.30,.70,.2],[.95,-.28,-.95,.10,.05,-.72,.68,.1]],
   // the other arm: holds the ball, points at the target, then pulls in tight to turn him
@@ -57,7 +59,7 @@ export class Man{
   constructor(lib,o){this.L=lib;Object.assign(this,o);/* id, side, S (size), path(t)->[x,z], yaw(t), role */
     this.lq=new Float32Array(NB*4);this.wq=new Float32Array(NB*4);this.wp=new Float32Array(NB*3);this.pq=new Float32Array(NB*4);this.oq=new Float32Array(NB*4);
     this.off=new Float32Array(lib.off);this.reset()}
-  reset(){this.f=-1;this.next=0;this.oh=0;this.lock=[null,null];this.foff=[[0,0,0],[0,0,0]];this.first=true;this.sa=this.sx=null;this.sxw=0;this.hp=[null,null];this.ht=[-9,-9];this.mate=null;this.pfw=null;this.ffOn=0;this.mode='';this.ft=null;this.swap=false;for(let i=0;i<NB;i++)this.oq.set([0,0,0,1],i*4)}
+  reset(){this.f=-1;this.next=0;this.oh=0;this.lock=[null,null];this.foff=[[0,0,0],[0,0,0]];this.first=true;this.tkOn=false;this.spw=0;this.sa=this.sx=null;this.sxw=0;this.hp=[null,null];this.ht=[-9,-9];this.mate=null;this.pfw=null;this.ffOn=0;this.mode='';this.ft=null;this.swap=false;for(let i=0;i<NB;i++)this.oq.set([0,0,0,1],i*4)}
   // where he is and how he moves, in his own size
   kin(t){const p=this.path(t),a=this.path(t-.05),b=this.path(t+.05);return{x:p[0],z:p[1],vx:(b[0]-a[0])/.1/this.S,vz:(b[1]-a[1])/.1/this.S,yaw:this.yaw(t)}}
   query(t,k){const L=this.L,q=QF,nf=L.nf,c=cos(k.yaw),s=sin(k.yaw),lx=(x,z)=>x*c-z*s,lz=(x,z)=>x*s+z*c;if(this.ffOn){this.ffOn=0;for(let i=0;i<12;i++)q[i]=this.ff[i]}else if(this.f>=0){const o=Math.round(this.f)*nf;for(let i=0;i<12;i++)q[i]=L.f[o+i]}else q.fill(0,0,12);
@@ -100,7 +102,7 @@ export class Man{
     return{...P,lean:P.lean+sin(t*(1.3+fi*2.3)+ph)*(.012+.03*fi),hip:P.hip+br+(fi?sin(t*5.3+ph*2)*.012:0),lf:lo(0),rf:lo(1)}}
   // ---- the pass: T={e: seconds from release, A: the way to the target, hand: 1 right, -1 left} ----
   shape(o){const h=this.pose(o,1,o.hip);if(!o.th)return h;const{e,A,hand:H}=o.th,Bd=curve(THROW.body,e),Q=this.lq,k=this.k,d=[sin(A),cos(A)],tilt=a=>qa(d[1],0,-d[0],a),roll=a=>qa(-d[0],0,-d[1],a),Y=a=>qa(0,1,0,a);
-    const P=mq(tilt(Bd[2]*.4*D2),Y(A+H*Bd[0]*D2)),C=mq(mq(tilt(Bd[2]*D2),roll(H*Bd[3]*D2)),Y(A+H*Bd[1]*D2)),W1=sl(P,C,.34),W2=sl(P,C,.68),Hd=mq(tilt(Bd[2]*.25*D2),Y(A)),N=sl(C,Hd,.5);
+    const hg_=curve(THROW.hinge,e),fa=A+H*Bd[0]*D2,toe=a=>qa(cos(fa),0,-sin(fa),a*D2),P=mq(toe(hg_[0]),mq(tilt(Bd[2]*.4*D2),Y(A+H*Bd[0]*D2))),C=mq(mq(mq(toe(hg_[1]),tilt(Bd[2]*D2)),roll(H*Bd[3]*D2)),Y(A+H*Bd[1]*D2)),W1=sl(P,C,.34),W2=sl(P,C,.68),Hd=mq(tilt(Bd[2]*.25*D2),Y(A)),N=sl(C,Hd,.5);
     const put=(b,q)=>Q.set(q,b*4);const ph=[Q[0],Q[1],Q[2],Q[3]],hipQ=cq(Y(k.yaw),P);put(0,hipQ);put(B.belly,cq(P,W1));put(B.ribs,cq(W1,W2));put(B.chest,cq(W2,C));put(B.neck,cq(C,N));put(B.head,cq(N,Hd));
     const arm=(b,sd,v,w)=>{const m=x=>[x[0]*H,x[1],x[2]],u=m(v.slice(0,3)),f=m(v.slice(3,6)),hg=[1,0,0],qu=armQ(u,hg,sd),qf=armQ(f,hg,sd);put(b,qu);put(b+1,cq(qu,qf));put(b+2,qa(0,0,1,-sd*(w||0)))},a=curve(THROW.arm,e),f=curve(THROW.off,e);
     arm(H>0?B.ra:B.la,H>0?-1:1,a,a[6]);arm(H>0?B.la:B.ra,H>0?1:-1,f,.2);return h}
@@ -110,7 +112,8 @@ export class Man{
     F.u=K.u=1;F.x=p.gx+(t1[0]-p.gx)*s;F.z=p.gz+(t1[1]-p.gz)*s;F.y=sin(u*PI)*.10*S;K.x=p.bx+(t2[0]-p.bx)*v;K.z=p.bz+(t2[1]-p.bz)*v;K.y=sin(w*PI)*.07*S+cl((e+.18)/.2,0,1)*(1-w)*.07*S;
     const fy=[0,0],fp=[0,0];fy[fr]=A-H*(.9-.7*s);fy[bk]=A-H*(1.35-1.0*cl((e+.2)/.5,0,1));fp[bk]=.75*cl((e+.18)/.2,0,1)*(1-v);fp[fr]=-.25*sin(u*PI);return{fy,fp}}
   // keep the look of the last moment and let it fade into the new pose
-  carry(o){const h=this.shape(o);for(let i=0;i<NB*4;i+=4){qcm(T4,0,this.lq,i,this.pq,i);if(T4[3]<0)for(let m=0;m<4;m++)T4[m]*=-1;this.oq.set(T4,i)}this.oh=this.ph-h}
+  carry(o){if(this.tkOn)for(const b of[0,B.lu,B.ru,B.belly,B.ribs,B.chest,B.neck,B.head])for(let m=0;m<4;m++)this.pq[b*4+m]=this.tk[b*4+m]; // from the back he really showed, not the clip's
+    const h=this.shape(o);for(let i=0;i<NB*4;i+=4){qcm(T4,0,this.lq,i,this.pq,i);if(T4[3]<0)for(let m=0;m<4;m++)T4[m]*=-1;this.oq.set(T4,i)}this.oh=this.ph-h}
   hold(k,o,c,t,dt){let h=this.shape(o);const d=exp(-dt*9);for(let i=0;i<NB*4;i+=4){const q=this.oq;for(let m=0;m<3;m++)q[i+m]*=d;q[i+3]=sqrt(Math.max(0,1-q[i]*q[i]-q[i+1]*q[i+1]-q[i+2]*q[i+2]));qm(T4,0,this.lq,i,q,i);this.lq.set(T4,i)}this.oh*=d;h+=this.oh;this.pq.set(this.lq);this.ph=h;c.back=o.back||0;this.fk(k,h,c,t,dt);this.first=false}
   // a hand-built pose (stances): hips, spine and both feet given, legs solved
   pose(P,w,h){const o=new Float32Array(NB*4);for(let i=0;i<NB;i++)o[i*4+3]=1;const hq=qe(P.lean*.62,0,0);o.set(hq,0);const sq=qe(P.lean*.16,0,0);[B.belly,B.ribs,B.chest].forEach(b=>o.set(sq,b*4));o.set(qe(-P.lean*.5,0,0),B.neck*4);o.set(qe(-P.lean*.42+(P.nod||0),0,0),B.head*4);
@@ -136,6 +139,10 @@ export class Man{
       // the head stays level with the ground whatever the back does
       const H0=chain(pw,[B.neck,B.head]),dH=cl(ease(2,tip(H0)-(.10-this.lz)),-.9,.9);for(const b of[B.neck,B.head]){const w=mq(pw,L(b)),n=cq(pw,mq(rx(-dH/2),w));lq.set(n,b*4);pw=mq(pw,n)}
     }else this.st3=null;
+    // a straight back, held at a set tilt: C.spine=[hips, chest]. The belly and ribs share the bend evenly, so it can't sway in or arch
+    const sw=c.spine&&(this.mode==='move'||this.mode==='run')?1:0;this.spw=this.first?sw:(this.spw||0)+(sw-(this.spw||0))*(1-exp(-dt*(sw?14:10)));if(c.spine)this.spt=c.spine;
+    if(this.spw>.01&&!c.fall&&this.mode!=='line'){const tip=q=>atan2(2*(q[1]*q[2]+q[3]*q[0]),1-2*(q[0]*q[0]+q[2]*q[2])),rx=a=>qa(1,0,0,a),L=b=>[lq[b*4],lq[b*4+1],lq[b*4+2],lq[b*4+3]],P0=L(0),C0=mq(mq(mq(P0,L(B.belly)),L(B.ribs)),L(B.chest)),N0=mq(C0,L(B.neck)),H0=mq(N0,L(B.head)),v=this.spw,P1=mq(rx((this.spt[0]-tip(P0))*v),P0),C1=mq(rx((this.spt[1]-tip(C0))*v),C0),e1=sl(P1,C1,.34),e2=sl(P1,C1,.68),b1=sl(mq(P1,L(B.belly)),e1,v),b2=sl(mq(mq(P1,L(B.belly)),L(B.ribs)),e2,v);
+      for(const u of[B.lu,B.ru])lq.set(cq(P1,mq(P0,L(u))),u*4);lq.set(P1,0);lq.set(cq(P1,b1),B.belly*4);lq.set(cq(b1,b2),B.ribs*4);lq.set(cq(b2,C1),B.chest*4);lq.set(cq(C1,N0),B.neck*4);lq.set(cq(N0,H0),B.head*4);if(v>.5)(this.tk||(this.tk=new Float32Array(NB*4))).set(lq);this.tkOn=v>.5}else this.tkOn=false;
     qm(wq,0,R,0,lq,0);wp[0]=k.x+hx*S;wp[1]=hyy*S;wp[2]=k.z+hz*S;
     if(c.grab)c.chest=this.stretch(c.grab,c.chest,dt);else if(this.sx&&this.sxw>.01){this.sxw*=exp(-dt*9);c.chest=[0,1,2].map(i=>((c.chest||[0,0,0])[i]||0)+this.sx[i]*this.sxw)}
     if(c.chest)for(const b of[B.belly,B.ribs,B.chest]){const q=qe(c.chest[0]/3,c.chest[1]/3,(c.chest[2]||0)/3);qm(T4,0,lq,b*4,q,0);lq.set(T4,b*4)}

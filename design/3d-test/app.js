@@ -114,8 +114,8 @@ async function boot(){
     if(r==='qb'&&GUN&&t<SN+.6){const w=1-ss(SN+.4,SN+.6,t);for(const h of[1,-1])c.hands.push({s:h,c:[.085,-.10,.42],w,pole:[.8,-.7,-.2]});c.look=[G.ball.x,G.ball.y,G.ball.z];c.lookW=.6}
     if(r==='qb'&&!GUN&&t<SN+.34){const y=this.k.yaw,g=1-ss(SN+.16,SN+.34,t);for(const h of[1,-1])c.hands.push({s:h,p:[this.k.x+Math.sin(y)*.46*s+Math.cos(y)*h*.05*s,.70*s,this.k.z+Math.cos(y)*.46*s-Math.sin(y)*h*.05*s],w:g,pole:[.8,-.5,-.6]})}
     if(r==='qb'&&t>SN+.30){const e=t-THR;if(e>=T0&&e<T1_)c.line={...QH,hip:curve([[-.75,.97],[-.55,.96],[-.38,.94],[-.24,.91],[-.14,.90],[-.06,.92],[0,.93],[.17,.92],[.34,.94],[.58,.98],[.95,1]],e)[0],th:{e,A:AIM,hand:HAND}};
-      else if(e>=T1_)c.line=STAND;else if(top(this,t,this.mode==='line'?.12:.2)<(this.mode==='line'?.6:.45))c.line={...QH,chop:1};else{c.hip=1.0;c.tall=1}
-      this.up_=e<T0?(this.up_||0)+((c.line?0:.52)-(this.up_||0))*.16:(this.up_||0)*.8;if(this.up_>.01)c.chest=[-this.up_,0];// tall in the pocket, eyes up: the slide steps come from a crouch
+      else if(e>=T1_)c.line={...STAND,hip:.995,lean:Math.max(STAND.lean||0,.16)};else if(top(this,t,this.mode==='line'?.12:.2)<(this.mode==='line'?.6:.45))c.line={...QH,chop:1};else{c.hip=1.0;c.tall=1}
+      c.spine=[.12,.19];// tall in the pocket: a straight back tipped a little forward, the same as his set stance (the slide steps come from a crouch)
       if(e<T0+.1){const w=ss(SN+(GUN?.40:.16),SN+(GUN?.62:.40),t)*(1-ss(T0-.02,T0+.1,e));for(const h of[1,-1])c.hands.push({s:h,c:[.075,-.05,.31],w,pole:[.8,-.8,-.2]})}
       c.look=e<0?[X(b0[0]+(26-b0[0])*(1-ss(-1.1,-.75,e))*.8),2,Z(84-(84-b0[1])*ss(-1.1,-.75,e))]:[G.ball.x,G.ball.y,G.ball.z];c.lookW=.8}
     if(id===CAR&&CP){// caught in stride. One man, one rule: his hands meet the ball at the sim's spot, one each side of the way it is coming, palms to it
