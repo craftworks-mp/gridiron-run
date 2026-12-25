@@ -99,7 +99,7 @@ async function boot(){
     if(id===CAR){const w=ss(ARR-.46,ARR-.14,t)*(1-ss(ARR+.16,ARR+.42,t));if(t>ARR-1.0&&t<ARR+.2){c.look=[G.ball.x,G.ball.y,G.ball.z];c.lookW=1}
       if(w>0)for(const h of[1,-1]){c.hands.push({s:h,c:[.09+CX*h,CY-.01,.40],w,pole:[.8,-.8,.1]})}
       if(t>ARR-.8&&t<ARR+.3){c.hip=.99;c.tall=1}
-      const k=ss(ARR+.12,ARR+.42,t);if(k>0){c.arms=1;c.hands.push({s:cside,c:[.185,-.165,.30],w:k,pole:[.75,-.55,-1.1],roll:1.4,curl:-.95});for(const m of mvs){const by=men[(play.rx[0]||{}).id],u0=ss(m.t0-.05,m.t0+.13,t)*(1-ss(m.t1-.05,m.t1+.12,t));if(u0>0&&by){const p=v3(by,B.chest),me=v3(this,B.chest),fw=((p[0]-me[0])*Math.sin(this.k.yaw)+(p[2]-me[2])*Math.cos(this.k.yaw))/s,u=u0*ss(-.12,.2,fw);c.hands.push({s:-cside,p:[p[0],p[1]+.1,p[2]],w:u,pole:[.8,-.3,-.2],curl:-1})}}}}
+      const k=ss(ARR+.12,ARR+.42,t);if(k>0){c.arms=1;c.hands.push({s:cside,c:[.20,-.175,.265],w:k,pole:[.75,-.55,-1.1],roll:1.4,curl:-.95});for(const m of mvs){const by=men[(play.rx[0]||{}).id],u0=ss(m.t0-.05,m.t0+.13,t)*(1-ss(m.t1-.05,m.t1+.12,t));if(u0>0&&by){const p=v3(by,B.chest),me=v3(this,B.chest),fw=((p[0]-me[0])*Math.sin(this.k.yaw)+(p[2]-me[2])*Math.cos(this.k.yaw))/s,u=u0*ss(-.12,.2,fw);c.hands.push({s:-cside,p:[p[0],p[1]+.1,p[2]],w:u,pole:[.8,-.3,-.2],curl:-1})}}}}
     else if(t>ARR&&!this.off_&&r!=='dl'){const q=men[CAR];c.look=v3(q,B.chest);c.lookW=.8;const d=hyp(q.wp[0]-this.k.x,q.wp[2]-this.k.z),w=(1-ss(1.3,2.2,d))*(id===play.by?ss(END-.4,END-.1,t):play.falls[id]!=null?ss(play.falls[id]-.35,play.falls[id]-.05,t):.0);if(w>0){const p=v3(q,B.belly);for(const h of[1,-1])c.hands.push({s:h,p:[p[0]+Math.cos(this.k.yaw)*h*.2*s,p[1]+.05,p[2]-Math.sin(this.k.yaw)*h*.2*s],w,pole:[.9,-.3,0]})}}
     // men on the ground: a missed tackle, or the tackle that ends it
     const ft=id===CAR?END-.12:id===play.by?END-.08:play.falls[id];if(ft!=null&&t>ft){const e=t-ft,u=cl(e/.52,0,1),a=1.46*u*u*(1.35-.35*u);if(!this.fd){const v=id===play.by?men[CAR].k:this.k,l=hyp(v.vx,v.vz);this.fd=l>.6?[v.vx/l,v.vz/l]:[Math.sin(this.k.yaw),Math.cos(this.k.yaw)]}const[dx,dz]=this.fd,bn=u>=1?Math.max(0,Math.sin(Math.min(1,(e-.52)/.24)*PI))*.05:0;
@@ -114,7 +114,7 @@ async function boot(){
     else if(t<SN+.18){const u=(t-SN)/.18,h=mid(),y0=.13*S0;b.set(X(26.65)+(h[0]-X(26.65))*u,y0+(h[1]-y0)*u,Z(play.los)+(h[2]-Z(play.los))*u);sp(0,.15,1,t*30)}
     else if(t<THR){const h=mid(),e=t-THR,w=ss(-.56,-.40,e),[g,ax]=Q.grip(HAND);b.set(...[0,1,2].map(i=>h[i]*(1-w)+g[i]*w));const y=Q.k.yaw,f=ss(-.09,-.01,e),dx=Math.sin(AIM),dz=Math.cos(AIM),sg=ax[0]*dx+ax[2]*dz+ax[1]*.3<0?-1:1,m=(i,a,c,d)=>(a*(1-w)+ax[i]*c*w)*(1-f)+d*f;sp(m(0,Math.cos(y),sg,dx),m(1,.2,sg,.22),m(2,-Math.sin(y),sg,dz));rel=[b.x,b.y,b.z]}
     else if(t<ARR){const ft=ARR-THR,u=(t-THR)/ft,r=rel||[Q.wp[B.rh*3],2.8,Q.wp[B.rh*3+2]],c=C.at(CX,CY,.43),h=10.7*ft*ft/8*1.25,dy=c[1]-r[1]+4*h*(1-2*u);b.set(r[0]+(c[0]-r[0])*u,r[1]+(c[1]-r[1])*u+4*h*u*(1-u),r[2]+(c[2]-r[2])*u);sp(c[0]-r[0],dy,c[2]-r[2],t*52)}
-    else{const w=ss(ARR+.08,ARR+.42,t),m=C.at(CX,CY,.43),a=C.at(.215*cside,-.115,.165),n=C.at(.185*cside,-.085,.365);b.set(...[0,1,2].map(i=>m[i]*(1-w)+a[i]*w));sp(...[0,1,2].map(i=>(n[i]-a[i])*w+(i===1?.03:.1)*(1-w)))}
+    else{const w=ss(ARR+.08,ARR+.42,t),m=C.at(CX,CY,.43),a=C.at(.225*cside,-.135,.125),n=C.at(.195*cside,-.09,.32);b.set(...[0,1,2].map(i=>m[i]*(1-w)+a[i]*w));sp(...[0,1,2].map(i=>(n[i]-a[i])*w+(i===1?.03:.1)*(1-w)))}
     G.ball.copy(b)}
 
   // ---- soft shadows from the other light banks: four faint streaks and a dark spot under each man ------------------------------------------
