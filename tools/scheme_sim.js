@@ -5,9 +5,9 @@
 const { Engine, rng } = require('../engine.js'); const D = require('../data.json'); const E = Engine(D);
 if (process.env.SCH) Object.assign(E.SCH, JSON.parse(process.env.SCH));
 const N = +process.argv[2] || 1200, diff = process.argv[3] || 'pro', str = +process.argv[4] || 1;
-const PREF = { QB: ['QB'], RB: ['RB', 'FLEX'], WR: ['WR1', 'WR2', 'FLEX'], TE: ['TE', 'FLEX'], OL: ['OL'] };
+const PREF = { QB: ['QB'], RB: ['RB', 'FLEX2'], WR: ['WR1', 'WR2', 'FLEX'], TE: ['TE', 'FLEX', 'FLEX2'], OL: ['OL'] };
 const avg = a => a.reduce((x, y) => x + y, 0) / Math.max(1, a.length);
-function draft(R) { const ro = {}; let g = 0; while (Object.keys(ro).length < 7 && g++ < 60) { const sp = E.spin(R); const pool = E.draftPool(R, sp.fk, sp.era); const fits = pool.filter(c => (PREF[c.pos] || []).some(s => !ro[s])); if (!fits.length) continue; const c = fits[Math.floor(R() * fits.length)]; ro[PREF[c.pos].find(s => !ro[s])] = c; } return ro; }
+function draft(R) { const ro = {}; let g = 0; while (Object.keys(ro).length < 8 && g++ < 60) { const sp = E.spin(R); const pool = E.draftPool(R, sp.fk, sp.era); const fits = pool.filter(c => (PREF[c.pos] || []).some(s => !ro[s])); if (!fits.length) continue; const c = fits[Math.floor(R() * fits.length)]; ro[PREF[c.pos].find(s => !ro[s])] = c; } return ro; }
 const games = []; const R0 = rng(77);
 for (let n = 0; n < N; n++) { const ro = draft(R0), sch = E.schedule(R0, diff); games.push({ ro, op: sch[n % sch.length], seed: 5000 + n * 7919 }); }
 const OPTS = [['none', null], ['box', { k: 'box', str }], ...['WR1', 'WR2', 'TE', 'FLEX'].map(s => ['dbl ' + s, { k: 'double', slot: s, str }])];

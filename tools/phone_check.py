@@ -80,7 +80,7 @@ try:
         pg.wait_for_selector('#home.on', timeout=60000); time.sleep(.3)
         mode = 'quick' if A.quick else 'full'
         ev(pg, "const L=SAVE.legacy;L.points=3000;Object.assign(L.perks,{camp:2,quick:1,fscout:1,respin:1});L.cos.own.push('field:retro','uni:rush');L.cos.field='retro';L.cos.uni='rush';applyCos();SAVE.speed=3;save();newRun('pro','" + mode + "',{heat:['tough','shorthand']});const r=SAVE.run;SAVE.hk.riv[r.sched[2].fk]={m:5,w:0,l:3,ever:1};SAVE.hk.xcard=1;save()")
-        # draft: spin, pick the first fit until all 7 slots are full
+        # draft: spin, pick the first fit until every slot is full
         first = True
         for _ in range(40):
             if ex(pg, "!openSlots().length"): break
