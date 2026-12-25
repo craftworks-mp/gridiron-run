@@ -108,7 +108,7 @@
     bye: { lab: f => `Win ${Math.ceil(13 * f)} games and earn the bye`, prog: s => [s.res.filter(x => x.won).length, Math.ceil(13 * s.f)] },
     poWin: { lab: () => 'Win a playoff game', prog: s => [n0(s.poWins), 1] },
     pass: { lab: f => `Have a ${nC(Math.round(4800 * f / 100) * 100)}-yard passer`, prog: s => [n0(s.top.pyd), Math.round(4800 * s.f / 100) * 100] },
-    rush: { lab: f => `Have a ${nC(Math.round(1600 * f / 100) * 100)}-yard rusher`, prog: s => [n0(s.top.ryd), Math.round(1600 * s.f / 100) * 100] },
+    rush: { lab: f => `Have a ${nC(Math.round(1200 * f / 100) * 100)}-yard rusher`, prog: s => [n0(s.top.ryd), Math.round(1200 * s.f / 100) * 100] },
     rec: { lab: f => `Have a ${nC(Math.round(1500 * f / 100) * 100)}-yard receiver`, prog: s => [n0(s.top.reyd), Math.round(1500 * s.f / 100) * 100] },
     tds: { lab: f => `Score ${Math.round(46 * f)} offensive touchdowns`, prog: s => [n0(s.tds), Math.round(46 * s.f)] },
     marq: { lab: () => 'Win every marquee game', prog: s => [n0(s.mqW), Math.max(1, n0(s.mqN))], strict: true },
