@@ -76,7 +76,7 @@ async function boot(){
   const mvs=(play.mv||[]).filter(m=>m.k==='stiff');
   Man.prototype.cues=function(t){const c={st:0,hands:[]},r=this.role,s=this.S,id=this.id;
     const line=r==='ol'||r==='dl',pre=t<=SN+(line?.03:r==='qb'?.30:.06+hsh(this.n,9)*.08);
-    if(line){const run=t>THR+.45&&(this.sp>1.7||this.mode==='move'&&this.sp>1.0);// after the throw the rush turns and chases
+    if(line){const run=t>THR+.45&&(this.sp>1.7||(this.mode==='move'||this.mode==='run')&&this.sp>1.0);// after the throw the rush turns and chases
       if(!run){c.line=mixP(mixP(POSE[r],SET[id],ss(SN+.03,SN+.40,t)),STAND,ss(THR+.7+hsh(this.n,3)*.7,THR+1.9+hsh(this.n,3)*.7,t));const g=1-ss(SN+.02,SN+.16,t);if(g>0){const fx=Math.sin(this.k.yaw),fz=Math.cos(this.k.yaw),q=[this.k.x+fx*.60*s+fz*-.10*s,.19*s,this.k.z+fz*.60*s-fx*-.10*s];c.hands.push({s:-1,p:q,w:g,pole:[.3,-.2,-.6]})}
         if(t>SN){let o=null,bd=9;for(const m of list){if(m.role!==(r==='ol'?'dl':'ol'))continue;const d=hyp(m.k.x-this.k.x,m.k.z-this.k.z);if(m===this.mate?d-.6<bd:d<bd){bd=d;o=m}}this.mate=o;
           const P=SET[id],w=o?(1-ss(1.55,2.3,bd))*ss(SN+.14,SN+.36,t)*(1-ss(THR+.9,THR+1.5,t)):0,up=ss(SN+.12,SN+.36,t),dx=this.k.x-o.k.x,dz=this.k.z-o.k.z,l=hyp(dx,dz)||1,px=-dz/l,pz=dx/l,pc=v3(o,B.chest);
@@ -99,7 +99,7 @@ async function boot(){
     if(id===CAR){const w=ss(ARR-.46,ARR-.14,t)*(1-ss(ARR+.16,ARR+.42,t));if(t>ARR-1.0&&t<ARR+.2){c.look=[G.ball.x,G.ball.y,G.ball.z];c.lookW=1}
       if(w>0)for(const h of[1,-1]){c.hands.push({s:h,c:[.09+CX*h,CY-.01,.40],w,pole:[.8,-.8,.1]})}
       if(t>ARR-.8&&t<ARR+.3){c.hip=.99;c.tall=1}
-      const k=ss(ARR+.12,ARR+.42,t);if(k>0){c.arms=1;c.hands.push({s:cside,c:[.20,-.175,.265],w:k,pole:[.75,-.55,-1.1],roll:1.4,curl:-.95});for(const m of mvs){const by=men[(play.rx[0]||{}).id],u0=ss(m.t0-.05,m.t0+.13,t)*(1-ss(m.t1-.05,m.t1+.12,t));if(u0>0&&by){const p=v3(by,B.chest),me=v3(this,B.chest),fw=((p[0]-me[0])*Math.sin(this.k.yaw)+(p[2]-me[2])*Math.cos(this.k.yaw))/s,u=u0*ss(-.12,.2,fw);c.hands.push({s:-cside,p:[p[0],p[1]+.1,p[2]],w:u,pole:[.8,-.3,-.2],curl:-1})}}}}
+      const k=ss(ARR+.12,ARR+.42,t);if(k>0){c.arms=1;c.hands.push({s:cside,c:[.235,-.185,.215],w:k,pole:[.75,-.5,-1.1],fing:[-.35,.62,.70],palm:[-.25,.45,-.86]});for(const m of mvs){const by=men[(play.rx[0]||{}).id],u0=ss(m.t0-.05,m.t0+.13,t)*(1-ss(m.t1-.05,m.t1+.12,t));if(u0>0&&by){const p=v3(by,B.chest),me=v3(this,B.chest),fw=((p[0]-me[0])*Math.sin(this.k.yaw)+(p[2]-me[2])*Math.cos(this.k.yaw))/s,u=u0*ss(-.12,.2,fw);c.hands.push({s:-cside,p:[p[0],p[1]+.1,p[2]],w:u,pole:[.8,-.3,-.2],curl:-1})}}}}
     else if(t>ARR&&!this.off_&&r!=='dl'){const q=men[CAR];c.look=v3(q,B.chest);c.lookW=.8;const d=hyp(q.wp[0]-this.k.x,q.wp[2]-this.k.z),w=(1-ss(1.3,2.2,d))*(id===play.by?ss(END-.4,END-.1,t):play.falls[id]!=null?ss(play.falls[id]-.35,play.falls[id]-.05,t):.0);if(w>0){const p=v3(q,B.belly);for(const h of[1,-1])c.hands.push({s:h,p:[p[0]+Math.cos(this.k.yaw)*h*.2*s,p[1]+.05,p[2]-Math.sin(this.k.yaw)*h*.2*s],w,pole:[.9,-.3,0]})}}
     // men on the ground: a missed tackle, or the tackle that ends it
     const ft=id===CAR?END-.12:id===play.by?END-.08:play.falls[id];if(ft!=null&&t>ft){const e=t-ft,u=cl(e/.52,0,1),a=1.46*u*u*(1.35-.35*u);if(!this.fd){const v=id===play.by?men[CAR].k:this.k,l=hyp(v.vx,v.vz);this.fd=l>.6?[v.vx/l,v.vz/l]:[Math.sin(this.k.yaw),Math.cos(this.k.yaw)]}const[dx,dz]=this.fd,bn=u>=1?Math.max(0,Math.sin(Math.min(1,(e-.52)/.24)*PI))*.05:0;

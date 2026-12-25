@@ -36,10 +36,13 @@ export class Library{
   constructor(d){this.fps=d.fps;this.n=d.n;this.nf=d.nf;this.clips=d.clips;this.par=d.bones.map(b=>b[1]);this.off=new Float32Array(d.bones.flatMap(b=>b.slice(2)));
     const q=dec.i16(d.q);this.q=new Float32Array(q.length);for(let i=0;i<q.length;i++)this.q[i]=q[i]/32767;
     this.hy=Float32Array.from(dec.i16(d.hy),v=>v/8192);this.ct=dec.u8(d.ct);this.f=Float32Array.from(dec.i16(d.f),v=>v/4096);this.v=Float32Array.from(dec.i16(d.v),v=>v/1024);
-    this.clip=new Int16Array(d.n);this.end=new Int32Array(d.n);this.tag=[];d.clips.forEach(([n,t,s,l],i)=>{for(let k=s;k<s+l;k++){this.clip[k]=i;this.end[k]=s+l-1}});
+    this.cyc=d.cyc.map(c=>({...c,q:Float32Array.from(dec.i16(c.q),v=>v/32767)}));this.clip=new Int16Array(d.n);this.end=new Int32Array(d.n);this.tag=[];d.clips.forEach(([n,t,s,l],i)=>{for(let k=s;k<s+l;k++){this.clip[k]=i;this.end[k]=s+l-1}});
     // frames he may jump to: every other one, not the last few of a clip, never the throw or the men on the ground
     const c=[];d.clips.forEach(([n,t,s,l],i)=>{if(t==='throw'||t==='down')return;for(let k=s;k<s+l-4;k+=2)if(!(this.ct[k]&12))c.push(k)});this.cand=Int32Array.from(c);
     this.drib=Uint8Array.from(d.clips,x=>x[1]==='drib'?1:0);this.def=Uint8Array.from(d.clips,x=>x[1]==='def'?1:0)}
+  // one stride at any point (0 = left foot lands) and any speed: the jog and the sprint are in step with each other, so they mix cleanly
+  stride(o,ph,w){const n=this.cyc[0].n,x=((ph%1)+1)%1*n,i=Math.floor(x)%n,j=(i+1)%n,u=x-Math.floor(x),[a,b]=this.cyc,A=i*NB*4,C=j*NB*4;for(let k=0;k<NB*4;k+=4){let d=0,e=0,g=0;for(let m=0;m<4;m++){d+=a.q[A+k+m]*a.q[C+k+m];e+=a.q[A+k+m]*b.q[A+k+m];g+=b.q[A+k+m]*b.q[C+k+m]}d=d<0?-1:1;e=e<0?-1:1;g=g<0?-1:1;for(let m=0;m<4;m++)o[k+m]=(a.q[A+k+m]*(1-u)+a.q[C+k+m]*u*d)*(1-w)+(b.q[A+k+m]*(1-u)+b.q[C+k+m]*u*g)*w*e;qn(o,k)}
+    return[(a.hy[i]*(1-u)+a.hy[j]*u)*(1-w)+(b.hy[i]*(1-u)+b.hy[j]*u)*w,w>.5?b.ct[i]:a.ct[i],(a.v*a.T*(1-w)+b.v*b.T*w)/2]}
   find(tag){return this.clips.filter(c=>c[1]===tag)}
   // q: 26 numbers in the same order as the stored features. want: hip height he should be near. arms: dribbling arms are fine (he has the ball)
   search(q,cur,want,arms,low,tall){const{f,nf,cand,hy,clip,drib,def}=this;let best=1e9,bi=cur;const vx=q[12],vz=q[13],slow=1.2+3*exp(-(vx*vx+vz*vz)*40);// a slow man must get a slow recording: no running in place
@@ -54,10 +57,10 @@ export class Man{
   constructor(lib,o){this.L=lib;Object.assign(this,o);/* id, side, S (size), path(t)->[x,z], yaw(t), role */
     this.lq=new Float32Array(NB*4);this.wq=new Float32Array(NB*4);this.wp=new Float32Array(NB*3);this.pq=new Float32Array(NB*4);this.oq=new Float32Array(NB*4);
     this.off=new Float32Array(lib.off);this.reset()}
-  reset(){this.f=-1;this.next=0;this.oh=0;this.lock=[null,null];this.foff=[[0,0,0],[0,0,0]];this.first=true;this.hp=[null,null];this.ht=[-9,-9];this.mate=null;this.mode='';this.ft=null;this.swap=false;for(let i=0;i<NB;i++)this.oq.set([0,0,0,1],i*4)}
+  reset(){this.f=-1;this.next=0;this.oh=0;this.lock=[null,null];this.foff=[[0,0,0],[0,0,0]];this.first=true;this.hp=[null,null];this.ht=[-9,-9];this.mate=null;this.pfw=null;this.ffOn=0;this.mode='';this.ft=null;this.swap=false;for(let i=0;i<NB;i++)this.oq.set([0,0,0,1],i*4)}
   // where he is and how he moves, in his own size
   kin(t){const p=this.path(t),a=this.path(t-.05),b=this.path(t+.05);return{x:p[0],z:p[1],vx:(b[0]-a[0])/.1/this.S,vz:(b[1]-a[1])/.1/this.S,yaw:this.yaw(t)}}
-  query(t,k){const L=this.L,q=QF,nf=L.nf,c=cos(k.yaw),s=sin(k.yaw),lx=(x,z)=>x*c-z*s,lz=(x,z)=>x*s+z*c;if(this.f>=0){const o=Math.round(this.f)*nf;for(let i=0;i<12;i++)q[i]=L.f[o+i]}else q.fill(0,0,12);
+  query(t,k){const L=this.L,q=QF,nf=L.nf,c=cos(k.yaw),s=sin(k.yaw),lx=(x,z)=>x*c-z*s,lz=(x,z)=>x*s+z*c;if(this.ffOn){this.ffOn=0;for(let i=0;i<12;i++)q[i]=this.ff[i]}else if(this.f>=0){const o=Math.round(this.f)*nf;for(let i=0;i<12;i++)q[i]=L.f[o+i]}else q.fill(0,0,12);
     q[12]=lx(k.vx,k.vz)*.16;q[13]=lz(k.vx,k.vz)*.16;const w=[1,.75,.45];[.2,.4,.7].forEach((d,i)=>{const p=this.path(t+d),X=(p[0]-k.x)/this.S,Z=(p[1]-k.z)/this.S,y=this.yaw(t+d)-k.yaw;q[14+i*2]=lx(X,Z)*w[i];q[15+i*2]=lz(X,Z)*w[i];q[20+i*2]=sin(y)*.45;q[21+i*2]=cos(y)*.45});return q}
   sample(f){const L=this.L,i=Math.floor(f),e=L.end[i],j=Math.min(i+1,e),u=f-i,a=i*NB*4,b=j*NB*4,o=this.lq;for(let k=0;k<NB*4;k+=4){for(let m=0;m<4;m++)o[k+m]=L.q[a+k+m]*(1-u)+L.q[b+k+m]*u;qn(o,k)}return L.hy[i]*(1-u)+L.hy[j]*u}
   // switch to another moment of motion: remember the difference and let it fade, so nothing pops
@@ -65,9 +68,17 @@ export class Man{
   step(t,dt,G){const L=this.L,k=this.kin(t),sp=hypot(k.vx,k.vz);this.k=k;this.sp=sp;const c=this.cue=this.cues(t,G);
     if(c.line){let o;if(c.line.th){if(!this.ft)this.set(c.line,t,0,k);c.foot=this.passFeet(c.line.th,k);o={...c.line}}else{this.pf=null;o=this.set(c.line,t,dt,k)}const sub=!!c.line.th;if((this.mode!=='line'||sub!==this.sub)&&!this.first)this.carry(o);this.sub=sub;this.mode='line';this.hold(k,o,c,t,dt);return}
     if(this.mode==='line')this.swap=true;
+    // running at speed, the way he faces: his own stride instead of recordings. Step rate and step length both grow with his speed
+    const wsp=sp*this.S,fdir=sp>.3?(k.vx*sin(k.yaw)+k.vz*cos(k.yaw))/sp:0,inRun=this.mode==='run';
+    if(c.clip==null&&!c.fall&&!c.tall&&!c.st&&wsp>(inRun?3.0:3.7)&&fdir>(inRun?.72:.86)){this.rs=inRun?this.rs+(wsp-this.rs)*Math.min(1,dt*6):wsp;const w=(x=>x*x*(3-2*x))(cl((this.rs-3.6)/4,0,1)),rate=2.6+.24*this.rs;
+      if(!inRun){let bd=1e9;const o=new Float32Array(NB*4);for(let i=0;i<48;i++){L.stride(o,i/48,w);let e=0;for(const b of[1,2,5,6])for(let m=0,s=0;m<4;m++){s+=o[b*4+m]*this.pq[b*4+m];if(m===3)e+=1-s*s}if(e<bd){bd=e;this.ph_=i/48}}}else this.ph_+=dt*rate/2;
+      const[h1,ct,len]=L.stride(this.lq,this.ph_,w);let h=h1;this.cf=ct;this.sr=cl(sp/rate/len,.55,1.3);if(!inRun&&!this.first){for(let i=0;i<NB*4;i+=4){qcm(T4,0,this.lq,i,this.pq,i);if(T4[3]<0)for(let m=0;m<4;m++)T4[m]*=-1;this.oq.set(T4,i)}this.oh=this.ph-h}
+      if(!inRun&&!this.first&&!this.swap)this.keepFeet();this.mode='run';const d=exp(-dt*10);for(let i=0;i<NB*4;i+=4){const o=this.oq;for(let m=0;m<3;m++)o[i+m]*=d;o[i+3]=sqrt(Math.max(0,1-o[i]*o[i]-o[i+1]*o[i+1]-o[i+2]*o[i+2]));qm(T4,0,this.lq,i,o,i);this.lq.set(T4,i)}this.oh*=d;h+=this.oh;this.pq.set(this.lq);this.ph=h;
+      this.fk(k,h,c,t,dt);this.first=false;const f=this.ff||(this.ff=new Float32Array(12)),cy=cos(k.yaw),sy=sin(k.yaw);[B.lf,B.rf].forEach((b,i)=>{const p=b*3,g=this.wp,x=((g[p]+g[p+3])/2-g[0])/this.S,y=(g[p+1]+g[p+4])/2/this.S,z=((g[p+2]+g[p+5])/2-g[2])/this.S,lx=x*cy-z*sy,lz=x*sy+z*cy,o=i*6;f[o+3]=(lx-f[o])/dt*.1;f[o+4]=(y-f[o+1])/dt*.1;f[o+5]=(lz-f[o+2])/dt*.1;f[o]=lx;f[o+1]=y;f[o+2]=lz});return}
+    if(inRun){this.ffOn=1;this.f=-1;this.keepFeet()}
     if(c.clip!=null){const f=c.clip;if(this.mode!=='clip'&&!this.first)this.jump(f);else this.f=f;this.mode='clip'}
-    else{const was=this.mode;this.mode='move';const must=this.first||was==='clip'||was==='line'||this.f<0||this.f>=L.end[Math.floor(this.f)]-1.5;if(must||t>=this.next&&Man.left>0){Man.left--;this.next=t+.1+.05*((this.n*7%5)/5);const b=L.search(this.query(t,k),this.first||was==='line'?-1:Math.round(this.f),c.hip||.985,c.arms,c.low,c.tall);
-        if(this.first)this.f=b;else if(was==='line'||Math.abs(b-this.f)>2.5)this.jump(b)}
+    else{const was=this.mode;this.mode='move';const must=this.first||was==='clip'||was==='line'||was==='run'||this.f<0||this.f>=L.end[Math.floor(this.f)]-1.5;if(must||t>=this.next&&Man.left>0){Man.left--;this.next=t+.1+.05*((this.n*7%5)/5);const b=L.search(this.query(t,k),this.first||was==='line'||was==='run'?-1:Math.round(this.f),c.hip||.985,c.arms,c.low,c.tall);
+        if(this.first)this.f=b;else if(was==='line'||was==='run'||Math.abs(b-this.f)>2.5)this.jump(b)}
       const fi=Math.floor(this.f),vx=L.v[fi*3],vz=L.v[fi*3+1],cv=hypot(vx,vz),r=cv>1.1&&sp>.5?cl(sp/cv,.72,1.32):sp<.35&&cv<.6?.7:1;this.f=Math.min(this.f+dt*L.fps*r,L.end[fi]-.01)}
     let h=this.sample(this.f);
     // fade out what the last switch left behind
@@ -75,6 +86,8 @@ export class Man{
     if(c.st>0)h=this.pose(c.pose,c.st,h);
     this.pq.set(this.lq);this.ph=h;
     this.fk(k,h,c,t,dt);this.first=false}
+  // his feet carry on from where they are when he changes gait
+  keepFeet(){const w=this.wp;this.pfw=[w[B.lf*3],w[B.lf*3+2],w[B.rf*3],w[B.rf*3+2]]}
   // ---- standing his ground: stances, pass sets, waiting. The pose is built from numbers and he moves his feet himself: a foot steps when his body
   // has left it behind, and a man in a fight keeps chopping, each on his own rhythm --------------------------------------------------------
   rnd(){this.sd=((this.sd||(this.n+3)*7919)*16807)%2147483647;return this.sd/2147483647}
@@ -115,7 +128,7 @@ export class Man{
     if(c.back){hx-=sin(k.yaw)*c.back;hz-=cos(k.yaw)*c.back}
     // how upright he runs. Hips, chest and head each have their own tilt to hold: at speed the whole trunk tips forward as one piece, the chest a
     // touch more than the hips (never less: that is an arched back), eyes level. The stride still moves it; only the average is steered
-    if(this.mode==='move'&&!c.fall){const tip=q=>atan2(2*(q[1]*q[2]+q[3]*q[0]),1-2*(q[0]*q[0]+q[2]*q[2])),rx=a=>qa(1,0,0,a),L=b=>[lq[b*4],lq[b*4+1],lq[b*4+2],lq[b*4+3]],slow=1-cl((this.sp-1.8)/1.6,0,1);
+    if((this.mode==='move'||this.mode==='run')&&!c.fall){const tip=q=>atan2(2*(q[1]*q[2]+q[3]*q[0]),1-2*(q[0]*q[0]+q[2]*q[2])),rx=a=>qa(1,0,0,a),L=b=>[lq[b*4],lq[b*4+1],lq[b*4+2],lq[b*4+3]],slow=1-cl((this.sp-1.8)/1.6,0,1);
       const drive=cl(az,0,.35)*.7,W=.20+.014*this.sp+drive-this.lz,lowW=Math.max(W,(c.crouch||.2)-this.lz),hipT=(W*.8)*(1-slow)+lowW*.7*slow,chT=(W*1.12)*(1-slow)+lowW*1.2*slow,hdT=(c.look?0:.09)-this.lz*.0;
       const chain=(q0,bs)=>{let q=q0;for(const b of bs)q=mq(q,L(b));return q},g=1-exp(-dt*5),P0=L(0),st=this.st3||(this.st3=[null,null,null]),ease=(n,v)=>st[n]=st[n]==null?v:st[n]+(v-st[n])*g;
       const dP=cl(ease(0,tip(P0)-hipT),-.5,.8),P1=mq(rx(-dP),P0);for(const u of[B.lu,B.ru])lq.set(cq(P1,mq(P0,L(u))),u*4);lq.set(P1,0);
@@ -130,9 +143,9 @@ export class Man{
     if(c.look)this.look(c.look,c.lookW==null?1:c.lookW,dt);
     if(c.hands)for(const H of c.hands){if(H.p&&H.ease){const i=H.s>0?0:1,q=this.hp[i];if(q&&t-this.ht[i]<.1){const u=1-exp(-dt*H.ease);for(let m=0;m<3;m++)q[m]+=(H.p[m]-q[m])*u;H.p=q}else this.hp[i]=H.p.slice();this.ht[i]=t}this.reach(H)}}
   kin2(t){const e=.09,a=this.path(t-e),b=this.path(t),c=this.path(t+e);return[(a[0]-2*b[0]+c[0])/(e*e)/this.S,(a[1]-2*b[1]+c[1])/(e*e)/this.S]}
-  feet(c,dt){const wp=this.wp,wq=this.wq,S=this.S,ct=this.mode==='clip'||c.st<=0?this.L.ct[Math.min(this.L.n-1,Math.round(this.f))]:3;
+  feet(c,dt){const wp=this.wp,wq=this.wq,S=this.S,run=this.mode==='run',ct=run?this.cf:this.mode==='clip'||c.st<=0?this.L.ct[Math.min(this.L.n-1,Math.round(this.f))]:3;
     if(this.swap&&this.ft){this.swap=false;this.ft.forEach((q,s)=>{const i=(s?B.rf:B.lf)*3;this.foff[s]=[q.x-wp[i],0,q.z-wp[i+2]];this.lock[s]=null});this.ft=null}
-    for(let s=0;s<2;s++){const f=s?B.rf:B.lf,u=f-2,i=f*3,tx=wp[i],ty=Math.max(.075*S,wp[i+1]),tz=wp[i+2],on=ct&(1<<s),o=this.foff[s];let L=this.lock[s];
+    for(let s=0;s<2;s++){const f=s?B.rf:B.lf,u=f-2,i=f*3,fo=run?((wp[i]-wp[0])*sin(this.k.yaw)+(wp[i+2]-wp[2])*cos(this.k.yaw))*(this.sr-1):0,tx=wp[i]+sin(this.k.yaw)*fo,ty=Math.max(.075*S,wp[i+1]),tz=wp[i+2]+cos(this.k.yaw)*fo,on=ct&(1<<s),o=this.foff[s];let L=this.lock[s];if(this.pfw){o[0]=this.pfw[s*2]-tx;o[2]=this.pfw[s*2+1]-tz;this.lock[s]=L=null;if(s)this.pfw=null}
       if(on&&!L)L=this.lock[s]=[tx+o[0],tz+o[2]];
       if(L&&(!on||hypot(L[0]-tx,L[1]-tz)>.34*S)){this.lock[s]=L=null}
       if(L){o[0]=L[0]-tx;o[2]=L[1]-tz}else{const d=exp(-dt*11);o[0]*=d;o[2]*=d}
@@ -152,7 +165,8 @@ export class Man{
     const w=H.w,g=m=>wp[h*3+m]+(P[m]-wp[h*3+m])*w,pl=H.pole||[.7,-.7,-.35];qv(T3,0,wq,B.chest*4,pl[0]*H.s,pl[1],pl[2]);const kn=[wp[e*3]-A[0],wp[e*3+1]-A[1],wp[e*3+2]-A[2]],kl=hypot(...kn)||1;for(let m=0;m<3;m++)kn[m]=kn[m]/kl*(1-w)+T3[m]*w;
     const r=solve(A,[g(0),g(1),g(2)],kn,.325*S,.285*S),turn=(b,d)=>{qv(T3,0,wq,b*4,H.s,0,0);const t=qbt(T3[0],T3[1],T3[2],d[0],d[1],d[2]);qm(T4,0,t,0,wq,b*4);wq.set(T4,b*4)};turn(a,r.d1);turn(e,r.d2);
     for(let m=0;m<3;m++){wp[e*3+m]=A[m]+r.d1[m]*.325*S;wp[h*3+m]=wp[e*3+m]+r.d2[m]*.285*S}
-    const hq=new Float32Array(4);hq.set(wq.subarray(e*4,e*4+4));if(H.roll){qm(T4,0,hq,0,qa(1,0,0,H.roll*H.s),0);hq.set(T4)}if(H.curl){qm(T4,0,hq,0,qa(0,0,1,-H.curl*H.s),0);hq.set(T4)}slerpTo(wq,h*4,hq,0,w)}
+    const hq=new Float32Array(4);hq.set(wq.subarray(e*4,e*4+4));if(H.roll){qm(T4,0,hq,0,qa(1,0,0,H.roll*H.s),0);hq.set(T4)}if(H.curl){qm(T4,0,hq,0,qa(0,0,1,-H.curl*H.s),0);hq.set(T4)}if(H.fing){const x=nz(H.fing).map((v,i)=>(i?v:v*H.s)*H.s);let p=[H.palm[0]*H.s,H.palm[1],H.palm[2]];const d=p[0]*x[0]+p[1]*x[1]+p[2]*x[2];p=nz(p.map((v,i)=>v-d*x[i]));const y=p.map(v=>-v);qm(hq,0,wq,B.chest*4,m2q(x,y,cr(x,y)),0)}
+    slerpTo(wq,h*4,hq,0,w)}
 }
 // two-bone solve: root a, target b, bend toward the pole; returns both directions
 function solve(a,b,pole,l1,l2){let x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],d=hypot(x,y,z)||1e-6;const D=cl(d,Math.abs(l1-l2)+.01,(l1+l2)*.996);x/=d;y/=d;z/=d;let p=pole[0]*x+pole[1]*y+pole[2]*z,px=pole[0]-p*x,py=pole[1]-p*y,pz=pole[2]-p*z,l=hypot(px,py,pz);if(l<1e-4){px=0;py=0;pz=1;l=1}px/=l;py/=l;pz/=l;

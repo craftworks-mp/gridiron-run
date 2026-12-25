@@ -120,8 +120,59 @@ for tag, L in CLIPS.items():
             Wm = [mir(W[SW[j]]) for j in range(len(BONES))]; add(c + 'm', tag, Wm, root * [-1, 1, 1])
 Q, HY, CT, FT, VL = np.concatenate(Q), np.concatenate(HY), np.concatenate(CT), np.concatenate(FT), np.concatenate(VL)
 b64 = lambda a: base64.b64encode(a.tobytes()).decode()
+
+
+# ---- one clean stride (left step + right step) for running at speed, cut from a recording at its full 120 frames a second. The two halves are
+# averaged with their mirror image, so it loops without a seam or a limp. Phase 0 is the left foot landing.
+NP = 48
+
+
+def cycle(c, lo, hi, v0, v1, leg, armg):
+    global FPS
+    keep, FPS = FPS, 120; W, root = load(c); FPS = keep; n = len(root); P = fk(W, root); vel = np.gradient(gf(root[:, [0, 2]], 12, axis=0), axis=0) * 120; sp = np.linalg.norm(vel, axis=1)
+    A6 = np.stack([(W[b[2]].inv() * W[j]).as_rotvec() for j, b in enumerate(BONES) if b[2] >= 0 and b[0] not in ('LHand', 'RHand', 'Neck', 'Head')], 1); A6 = A6.reshape(n, -1); best = (9e9, 0, 0)
+    for per in range(int(lo * 120), int(hi * 120)):
+        for i in range(6, n - per - 6, 2):
+            if not v0 <= sp[i:i + per].mean() <= v1: continue
+            e = np.linalg.norm(A6[i] - A6[i + per]) + .5 * np.linalg.norm(A6[i - 5:i + 6:5] - A6[i + per - 5:i + per + 6:5]) + .15 * abs(sp[i] - sp[i + per])
+            if e < best[0]: best = (e, i, per)
+    e, i0, per = best; d = root[i0 + per, [0, 2]] - root[i0, [0, 2]]; R0 = Rr.from_rotvec([0, np.arctan2(d[0], d[1]), 0]); t = i0 + np.arange(NP + 1) / NP * per; ti = np.floor(t).astype(int).clip(0, n - 2); u = (t - ti)[:, None]
+    low = np.minimum.reduce([P[3][:, 1] - .09, P[7][:, 1] - .09, P[4][:, 1] - .035, P[8][:, 1] - .035]); g0 = np.percentile(low[i0:i0 + per], 6)
+    q = []
+    for j in range(len(BONES)):
+        a = (R0.inv() * W[j]).as_quat(); 
+        for k in range(1, n):
+            if (a[k] * a[k - 1]).sum() < 0: a[k] *= -1
+        x = a[ti] * (1 - u) + a[ti + 1] * u; end = x[-1] if (x[-1] * x[0]).sum() > 0 else -x[-1]; f = np.linspace(-.5, .5, NP + 1)[:, None]; x = x + (x[0] - end) * f; q.append(x[:NP] / np.linalg.norm(x[:NP], axis=1, keepdims=True))
+    hy = (root[ti, 1] * (1 - u[:, 0]) + root[ti + 1, 1] * u[:, 0] - g0)[:NP]; Wc = [Rr.from_quat(x) for x in q]; half = np.roll(np.arange(NP), -NP // 2); S = []
+    for j in range(len(BONES)):
+        a = Wc[j].as_quat(); b = mir(Wc[SW[j]]).as_quat()[half]; b = np.where((a * b).sum(1, keepdims=True) < 0, -b, b); m = a + b; S.append(Rr.from_quat(m / np.linalg.norm(m, axis=1, keepdims=True)))
+    hy = (hy + hy[half]) / 2
+    # averaging softens the reach of the swinging leg and the arms: give it back (the planted leg is left alone)
+    F = fk(S, np.c_[hy * 0, hy, hy * 0]); L = [S[j] if b[2] < 0 else S[b[2]].inv() * S[j] for j, b in enumerate(BONES)]
+    def grow(j, g):
+        q = L[j].as_quat(); q = np.where((q * q[:1]).sum(1, keepdims=True) < 0, -q, q); m = q.mean(0); M = Rr.from_quat(m / np.linalg.norm(m)); L[j] = M * Rr.from_rotvec((M.inv() * L[j]).as_rotvec() * np.reshape(g, (-1, 1)))
+    for u_, a, tb in ((1, 3, 4), (5, 7, 8)):
+        h = np.minimum(F[a][:, 1] - .09, F[tb][:, 1] - .035); sw = gf(np.clip((h - h.min() - .05) / .14, 0, 1), 1.6, mode='wrap'); grow(u_, 1 + leg * sw); grow(u_ + 1, 1 + leg * .55 * sw)
+    for u_ in (14, 17): grow(u_, np.full(NP, armg)); grow(u_ + 1, np.full(NP, 1.15))
+    S = []
+    for j, b in enumerate(BONES): S.append(L[j] if b[2] < 0 else S[b[2]] * L[j])
+    F = fk(S, np.c_[hy * 0, hy, hy * 0]); tm = per / 120; v = np.linalg.norm(d) / tm
+    # planted: the foot is low and travels back under him about as fast as he moves forward
+    ct = []
+    for a, b in ((3, 4), (7, 8)):
+        f = (F[a] + F[b]) / 2; vz = (np.roll(f[:, 2], -1) - np.roll(f[:, 2], 1)) / (2 * tm / NP); h = np.minimum(F[a][:, 1] - .09, F[b][:, 1] - .035); ct.append((h < h.min() + .06) & (vz < -.45 * v))
+    s0 = [k for k in range(NP) if ct[0][k] and not ct[0][k - 1]]; s0 = s0[0] if s0 else 0; r = lambda x: np.roll(x, -s0, axis=0)
+    print('cycle', c, 'fit %.2f' % e, 'speed %.1f' % v, 'steps/s %.1f' % (2 / tm), 'step %.2f yd' % (v * tm / 2), 'planted %.0f%%' % (100 * ct[0].mean()))
+    lq = np.stack([(S[j] if b[2] < 0 else S[b[2]].inv() * S[j]).as_quat() for j, b in enumerate(BONES)], 1)
+    for k in range(1, NP): lq[k] = np.where((lq[k] * lq[k - 1]).sum(1, keepdims=True) < 0, -lq[k], lq[k])
+    return e, {'q': b64(np.round(r(lq) * 32767).astype('<i2')), 'hy': r(hy).round(4).tolist(), 'ct': [int(x) for x in r(ct[0] + 2 * ct[1])], 'v': round(float(v), 3), 'T': round(tm, 4), 'n': NP, 'src': c}
+
+
+pick = lambda L, *a: min((cycle(c, *a) for c in L.split()), key=lambda x: x[0])[1]
+SPRINT = pick('143_42 143_01 141_03 141_01 141_02 143_02', .34, .52, 4.6, 9, .55, 1.75); JOG = pick('127_03 127_06 35_17 35_20 35_22 09_04 16_35 16_55', .58, .80, 3, 5, .25, 1.3)
 json.dump([{'fps': FPS, 'bones': [[b[0], b[2]] + [round(float(v), 4) for v in OFF[j]] for j, b in enumerate(BONES)], 'clips': clips, 'n': len(HY), 'nf': FT.shape[1],
  'q': b64(np.round(Q * 32767).astype('<i2')), 'hy': b64((HY * 8192).round().astype('<i2')), 'ct': b64(CT.astype('u1')),
- 'f': b64((FT * 4096).round().clip(-32767, 32767).astype('<i2')), 'v': b64((VL * 1024).round().clip(-32767, 32767).astype('<i2'))}], open(A.out, 'w'), separators=(',', ':'))
+ 'f': b64((FT * 4096).round().clip(-32767, 32767).astype('<i2')), 'cyc': [JOG, SPRINT], 'v': b64((VL * 1024).round().clip(-32767, 32767).astype('<i2'))}], open(A.out, 'w'), separators=(',', ':'))
 print(len(clips), 'clips', len(HY), 'frames', FT.shape[1], 'features', os.path.getsize(A.out) // 1024, 'KB')
 v = np.hypot(VL[:, 0], VL[:, 1]); print('speed hist yd/s', np.histogram(v, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9])[0], 'back', np.histogram(-VL[:, 1], [1, 2, 3, 4, 5])[0], 'side', np.histogram(abs(VL[:, 0]), [1, 2, 3, 4])[0], 'contact', (CT % 4 > 0).mean())
