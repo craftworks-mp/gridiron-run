@@ -24,6 +24,8 @@ async function boot(){
   const pathOf=id=>{const a=play.p[id],n=a.length/2;return t=>{const u=cl(Math.max(t,SN)*30,0,n-1.001),i=Math.floor(u),f=u-i;return[X(a[i*2]+(a[i*2+2]-a[i*2])*f),Z(a[i*2+1]+(a[i*2+3]-a[i*2+1])*f)]}};
   const paths={};for(const m of play.men)paths[m.id]=pathOf(m.id);
   // the sim leaves the back standing on the spot the QB drops to: here he steps up beside him to protect (test page only, the sim is not changed)
+  // the sim starts the passer level with his own center: here he lines up right behind him, under center (test page only)
+  {const q0=paths.QB,z1=Z(60.0);paths.QB=t=>{const q=q0(t);return[q[0],q[1]<z1?z1:q[1]]}}
   {const p0=paths.RB,A=[X(28.75),Z(58.15)];paths.RB=t=>{const q=p0(t),w=ss(SN+.15,SN+1.15,t);return[q[0]+(A[0]-q[0])*w,q[1]+(A[1]-q[1])*w]}}
   // the field is squeezed sideways, so men who pass close would run through each other: ease any pair apart to body width (under half a yard each)
   {const ids=play.men.map(m=>m.id),n=play.p.QB.length/2,ox={},ln=id=>/^(OL|DL)/.test(id);ids.forEach(id=>ox[id]=new Float32Array(n*2));
@@ -32,12 +34,16 @@ async function boot(){
   const ballAt=t=>{const u=cl(t*30,0,play.ball.length/3-1.001),i=Math.floor(u),f=u-i,b=play.ball;return[0,1,2].map(k=>b[i*3+k]+(b[i*3+3+k]-b[i*3+k])*f)};
   const ballXZ=t=>{const b=ballAt(Math.max(t,SN));return[X(b[0]),Z(b[1])]};
   const role=id=>id.slice(0,2)==='OL'?'ol':id.slice(0,2)==='DL'?'dl':id==='QB'?'qb':id==='RB'?'rb':/^LB/.test(id)?'lb':/^(CB|S)/.test(id)?'db':'wr';
+  // how he catches it: his speed away from the passer decides. Slow or coming back: he turns to the ball. (Running deep is the over-the-shoulder catch, step 2.)
+  const turnIn=(()=>{const c=paths[CAR](ARR),q=paths.QB(THR),y=Math.atan2(q[0]-c[0],q[1]-c[1]),away=t=>{const a=paths[CAR](t-.1),b=paths[CAR](t+.1);return-((b[0]-a[0])*Math.sin(y)+(b[1]-a[1])*Math.cos(y))/.2};if(away(ARR-.1)>4.8)return null;let a=ARR-.4;while(a>THR-.35&&away(a-.05)<4.2)a-=.05;
+    let bd=99,sd=1;for(const m of play.men)if(m.s==='d'){const w=paths[m.id](ARR+.2),d=hyp(w[0]-c[0],w[1]-c[1]);if(d<bd){bd=d;sd=((w[0]-c[0])*Math.cos(y)-(w[1]-c[1])*Math.sin(y))>0?-1:1}}return{a,y,s:sd}})();
   // which way each man faces, worked out for the whole play, then smoothed so shoulders swing instead of snapping
   const face=id=>{const p=paths[id],r=role(id),n=Math.ceil((N+TAIL+1)*30),a=new Float32Array(n),off=!/^(DL|LB|CB|S\d)/.test(id);let last=off?PI:0;
     for(let i=0;i<n;i++){const t=i/30,q=p(t),q0=p(t-.07),q1=p(t+.07),vx=(q1[0]-q0[0])/.14,vz=(q1[1]-q0[1])/.14,v=hyp(vx,vz),mv=Math.atan2(vx,vz),b=ballXZ(Math.min(t,N)),tb=Math.atan2(b[0]-q[0],b[1]-q[1]);let y=last;const dif=(m,n)=>Math.abs(Math.atan2(Math.sin(m-n),Math.cos(m-n)));
       if(t<SN+.05)y=off?PI:0;else if(r==='qb')y=t<ARR+.4?PI:PI;else if(r==='ol'||r==='dl'){let o=null,bd=9;for(const m of play.men){if(role(m.id)!==(r==='ol'?'dl':'ol'))continue;const w=paths[m.id](t),d=hyp(w[0]-q[0],w[1]-q[1]);if(d<bd){bd=d;o=w}}y=r==='ol'?(o&&bd<3.4?Math.atan2(o[0]-q[0],o[1]-q[1]):PI):(o&&bd<1.9?Math.atan2(o[0]-q[0],o[1]-q[1])*.5:tb);if(r==='ol'&&t<THR+.6)y=PI+cl(Math.atan2(Math.sin(y-PI),Math.cos(y-PI)),-.55,.55);if(r==='dl'&&t<THR+.6)y=cl(Math.atan2(Math.sin(y),Math.cos(y)),-.6,.6);if(t>THR+.6&&v>2)y=mv;else if(t>THR+.9)y=tb}
       else if(r==='rb'||id==='TE')y=t<THR+.5?PI-(id==='TE'?-.25:0):tb;
-      else if(id===CAR){y=v>1?mv:last}
+      else if(id===CAR){// a man who isn't running away from the throw turns and squares up to it; after the catch he spins upfield, away from the nearest defender
+        y=v>1?mv:last;if(turnIn&&t>turnIn.a&&t<=ARR+.12)y=turnIn.y;else if(turnIn&&t>ARR+.12&&t<ARR+.62){const g=ss(ARR+.10,ARR+.62,t);let A=mv-turnIn.y;A=Math.atan2(Math.sin(A),Math.cos(A));if(Math.sign(A)!==turnIn.s&&Math.abs(A)>1.2)A+=turnIn.s*2*PI;y=turnIn.y+A*g}}
       else if(off)y=v>1.5?mv:t>THR?tb:v<.8?last:mv;
       else{const away=dif(mv,tb);y=v<1?tb:t<THR&&away>1.1&&v<4.6?tb+(away<2.2?Math.sign(Math.sin(mv-tb))*.5:0):v<2.6&&away>.9?tb:mv}
       last=y;a[i]=y}
@@ -51,7 +57,7 @@ async function boot(){
   play.men.forEach((m,i)=>{const r=role(m.id),M=new Man(lib,{id:m.id,n:i,role:r,off_:m.s==='o',S:S0*m.bh,path:paths[m.id],yaw:face(m.id)});M.off=lib.off;M.body=new Body(sc,M,kitOf(m),m.id==='TE'?'mid':BLD[r]);men[m.id]=M;list.push(M)});
 
   // ---- football on top of the running: stances, blocks, the throw, the catch, the tackle --------------------------------------------------
-  const P3={lean:1.28,hip:.70,lf:[.24,.10],rf:[.22,-.30],la:[.5,1.1,1.5],ra:[1.2,1.4,.1],nod:-.25},POSE={ol:P3,dl:{...P3,lean:1.4},wr:{lean:.42,hip:.95,lf:[.08,.33],rf:[.10,-.34],la:[.55,1.3,1.1],ra:[.35,1.3,1.2]},db:{lean:.55,hip:.89,lf:[.24,.10],rf:[.22,-.10],la:[.75,1.2,.8],ra:[.75,1.2,.8]},lb:{lean:.62,hip:.87,lf:[.28,.04],rf:[.28,-.06],la:[.8,1.2,.75],ra:[.8,1.2,.75]},qb:{lean:.12,hip:1.0,lf:[.17,.05],rf:[.17,-.12],la:[.95,1.35,.9],ra:[.95,1.35,.9]},rb:{lean:.72,hip:.92,lf:[.2,.05],rf:[.2,-.08],la:[.95,1.32,.25],ra:[.95,1.32,.25]}};
+  const P3={lean:1.28,hip:.70,lf:[.24,.10],rf:[.22,-.30],la:[.5,1.1,1.5],ra:[1.2,1.4,.1],nod:-.25},POSE={ol:P3,dl:{...P3,lean:1.4},wr:{lean:.42,hip:.95,lf:[.08,.33],rf:[.10,-.34],la:[.55,1.3,1.1],ra:[.35,1.3,1.2]},db:{lean:.55,hip:.89,lf:[.24,.10],rf:[.22,-.10],la:[.75,1.2,.8],ra:[.75,1.2,.8]},lb:{lean:.62,hip:.87,lf:[.28,.04],rf:[.28,-.06],la:[.8,1.2,.75],ra:[.8,1.2,.75]},qb:{lean:.42,hip:.93,back:.04,lf:[.19,.07],rf:[.19,-.12],la:[.95,1.35,.9],ra:[.95,1.35,.9]},rb:{lean:.72,hip:.92,lf:[.2,.05],rf:[.2,-.08],la:[.95,1.32,.25],ra:[.95,1.32,.25]}};
   // each lineman's own set: how far he leans, how low he sits, how wide he is, which foot is back, how he uses his hands
   const hsh=(n,k)=>{const v=Math.sin(n*127.1+k*311.7)*43758.5;return v-Math.floor(v)},SET={},STAND={lean:.13,hip:1.0,lf:[.15,.06],rf:[.16,-.07],la:[.22,1.36,.5],ra:[.28,1.34,.6]},READY={lean:.36,hip:.92,back:.05,lf:[.21,.10],rf:[.21,-.10],la:[.7,1.2,1.2],ra:[.7,1.2,1.2],chop:1};
   list.forEach((m,i)=>{const h=k=>hsh(i+1,k),L=h(1)<.5,ol=m.role==='ol',w=.23+h(2)*.06,g=.09+h(3)*.09;SET[m.id]={lean:(ol?.30:.46)+h(4)*.14,hip:(ol?.92:.90)-h(5)*.05,back:ol?.10:.06,lf:[w,L?g:-g],rf:[w,L?-g:g],la:[.8,1.15,1.1],ra:[.8,1.15,1.1],chop:1,style:ol?0:h(6)<.45?1:h(6)<.7?2:0,hi:(h(7)-.5)*.10,ph:h(8)*6}});
@@ -62,6 +68,7 @@ async function boot(){
   let ty=0;for(let i=tc[2];i<REL;i++)ty+=lib.v[i*3+2]/30;const tyaw=f=>{let y=0;for(let i=tc[2];i<Math.min(f,tc[2]+tc[3]-1);i++)y+=lib.v[i*3+2]/30;return y-ty};
   {const Q=men.QB,b=ballAt(ARR),q=paths.QB(THR),aim=Math.atan2(X(b[0])-q[0],Z(b[1])-q[1]),y0=Q.yaw;const A=aim<0?aim+2*PI:aim;Q.yaw=t=>{const u=THR-LEAD,w=ss(u-.35,u+.1,t);return y0(t)*(1-w)+(A+tyaw(REL+(Math.min(t,THR+1.1)-THR)*30))*w}}
   const G={ball:new T.Vector3(),bq:new T.Quaternion()},v3=(m,j)=>[m.wp[j*3],m.wp[j*3+1],m.wp[j*3+2]];
+  const CY=.12;// the catch: chest high, arms out
   const cside=1;// ball in his left arm (stiff-arm with the right)
   const mvs=(play.mv||[]).filter(m=>m.k==='stiff');
   Man.prototype.cues=function(t){const c={st:0,hands:[]},r=this.role,s=this.S,id=this.id;
@@ -80,12 +87,14 @@ async function boot(){
     else if(!(id===CAR&&t>ARR-.9)&&!(r==='qb'&&t<THR+1.05)&&t<END+.2&&top(this,t,this.mode==='line'?.12:.35)<(this.mode==='line'?.55:.32))c.line=mixP(READY,STAND,this.off_||t>ARR?1:.45);
     if(line);
     else if(r==='db'||r==='lb'){if(t<THR){c.hip=.92}c.look=[G.ball.x,G.ball.y,G.ball.z];c.lookW=t<SN?.8:.75}
+    if(r==='qb'&&t<SN+.34){const y=this.k.yaw,g=1-ss(SN+.16,SN+.34,t);for(const h of[1,-1])c.hands.push({s:h,p:[this.k.x+Math.sin(y)*.46*s+Math.cos(y)*h*.05*s,.70*s,this.k.z+Math.cos(y)*.46*s-Math.sin(y)*h*.05*s],w:g,pole:[.8,-.5,-.6]})}
     if(r==='qb'){if(t>SN+.12&&t<THR-.42){const w=ss(SN+.05,SN+.3,t)*(1-ss(THR-.62,THR-.42,t));for(const h of[1,-1])c.hands.push({s:h,c:[.075,-.06,.33],w,pole:[.8,-.8,-.2]});c.hip=.97}
       const f=REL+(t-THR)*30;if(t>THR-LEAD&&f<tc[2]+tc[3]-2&&t<THR+1.0){c.clip=Math.max(tc[2],f);
         // the recording is a soft toss, so the arm is shaped into a full overhand throw: cocked behind the ear, high release, across the body
         const e=t-THR,K=[[-.62,.12,.02,.26,0],[-.40,.27,.24,.02,.8],[-.20,.30,.36,-.17,1],[-.06,.24,.52,.10,1],[.02,.16,.50,.36,1],[.16,.0,.16,.46,.9],[.34,-.14,-.14,.32,.5],[.55,-.05,-.3,.2,0]];if(e>-.62&&e<.55){let i=0;while(e>K[i+1][0])i++;const u=ss(K[i][0],K[i+1][0],e),q=K[i].map((v,j)=>v+(K[i+1][j]-v)*u);c.hands.push({s:-1,c:[q[1],q[2],q[3]],w:q[4],pole:[.9,.05,-.35]});c.chest=[.10*ss(-.1,.2,e),(-.42*ss(-.6,-.2,e)+.85*ss(-.2,.12,e))*(1-ss(.3,.55,e))]}}c.look=t<THR?[X(20+8*Math.sin(t*1.7)),1.5,Z(84)]:[G.ball.x,G.ball.y,G.ball.z];c.lookW=.75}
-    if(id===CAR){const w=ss(ARR-.42,ARR-.06,t)*(1-ss(ARR+.16,ARR+.42,t));if(t>ARR-1.0&&t<ARR+.2){c.look=[G.ball.x,G.ball.y,G.ball.z];c.lookW=1}
-      if(w>0)for(const h of[1,-1]){c.hands.push({s:h,c:[.085,.05,.37],w,pole:[.8,-.8,.1]})}
+    if(id===CAR){const w=ss(ARR-.46,ARR-.14,t)*(1-ss(ARR+.16,ARR+.42,t));if(t>ARR-1.0&&t<ARR+.2){c.look=[G.ball.x,G.ball.y,G.ball.z];c.lookW=1}
+      if(w>0)for(const h of[1,-1]){c.hands.push({s:h,c:[.09,CY-.01,.40],w,pole:[.8,-.8,.1]})}
+      if(t>ARR-.8&&t<ARR+.3){c.hip=.99;c.tall=1}
       const k=ss(ARR+.12,ARR+.42,t);if(k>0){c.arms=1;c.hands.push({s:cside,c:[.185,-.165,.30],w:k,pole:[.75,-.55,-1.1],roll:1.4,curl:-.95});for(const m of mvs){const by=men[(play.rx[0]||{}).id],u0=ss(m.t0-.05,m.t0+.13,t)*(1-ss(m.t1-.05,m.t1+.12,t));if(u0>0&&by){const p=v3(by,B.chest),me=v3(this,B.chest),fw=((p[0]-me[0])*Math.sin(this.k.yaw)+(p[2]-me[2])*Math.cos(this.k.yaw))/s,u=u0*ss(-.12,.2,fw);c.hands.push({s:-cside,p:[p[0],p[1]+.1,p[2]],w:u,pole:[.8,-.3,-.2],curl:-1})}}}}
     else if(t>ARR&&!this.off_&&r!=='dl'){const q=men[CAR];c.look=v3(q,B.chest);c.lookW=.8;const d=hyp(q.wp[0]-this.k.x,q.wp[2]-this.k.z),w=(1-ss(1.3,2.2,d))*(id===play.by?ss(END-.4,END-.1,t):play.falls[id]!=null?ss(play.falls[id]-.35,play.falls[id]-.05,t):.0);if(w>0){const p=v3(q,B.belly);for(const h of[1,-1])c.hands.push({s:h,p:[p[0]+Math.cos(this.k.yaw)*h*.2*s,p[1]+.05,p[2]-Math.sin(this.k.yaw)*h*.2*s],w,pole:[.9,-.3,0]})}}
     // men on the ground: a missed tackle, or the tackle that ends it
@@ -98,10 +107,10 @@ async function boot(){
   G.catchAt=(()=>{const q=paths[CAR](ARR),y=men[CAR].yaw(ARR);return[q[0]+Math.sin(y)*.34*S0,1.42*S0,q[1]+Math.cos(y)*.34*S0]})();
   function ballStep(t){const Q=men.QB,C=men[CAR],b=ball.position,sp=(x,y,z,r=0)=>{tv.set(x,y,z).normalize();ball.quaternion.setFromUnitVectors(Y,tv);if(r)ball.rotateY(r)};const mid=()=>[0,1,2].map(m=>(Q.wp[B.lh*3+m]+Q.wp[B.rh*3+m])/2);
     if(t<=SN){b.set(X(26.65),.13*S0,Z(play.los)+.05);sp(0,0,1);rel=null}
-    else if(t<SN+.34){const u=(t-SN)/.34,h=mid(),y0=.13*S0;b.set(X(26.65)+(h[0]-X(26.65))*u,y0+(h[1]-y0)*u+Math.sin(u*PI)*.12,Z(play.los)+(h[2]-Z(play.los))*u);sp(0,.15,1,t*30)}
+    else if(t<SN+.18){const u=(t-SN)/.18,h=mid(),y0=.13*S0;b.set(X(26.65)+(h[0]-X(26.65))*u,y0+(h[1]-y0)*u,Z(play.los)+(h[2]-Z(play.los))*u);sp(0,.15,1,t*30)}
     else if(t<THR){const h=mid(),k=B.rh*3,e=B.re*3,w=ss(THR-.62,THR-.4,t),fx=Q.wp[k]-Q.wp[e],fy=Q.wp[k+1]-Q.wp[e+1],fz=Q.wp[k+2]-Q.wp[e+2],l=hyp(fx,fy,fz)||1,o=.13*Q.S;b.set(h[0]*(1-w)+(Q.wp[k]+fx/l*o)*w,h[1]*(1-w)+(Q.wp[k+1]+fy/l*o)*w,h[2]*(1-w)+(Q.wp[k+2]+fz/l*o)*w);const y=Q.k.yaw;sp(Math.cos(y)*(1-w)+Math.sin(y)*w,.25,-Math.sin(y)*(1-w)+Math.cos(y)*w);rel=[b.x,b.y,b.z]}
-    else if(t<ARR){const ft=ARR-THR,u=(t-THR)/ft,r=rel||[Q.wp[B.rh*3],2.8,Q.wp[B.rh*3+2]],c=C.at(0,.05,.40),h=10.7*ft*ft/8*1.25,dy=c[1]-r[1]+4*h*(1-2*u);b.set(r[0]+(c[0]-r[0])*u,r[1]+(c[1]-r[1])*u+4*h*u*(1-u),r[2]+(c[2]-r[2])*u);sp(c[0]-r[0],dy,c[2]-r[2],t*52)}
-    else{const w=ss(ARR+.08,ARR+.42,t),m=C.at(0,.05,.40),a=C.at(.215*cside,-.115,.165),n=C.at(.185*cside,-.085,.365);b.set(...[0,1,2].map(i=>m[i]*(1-w)+a[i]*w));sp(...[0,1,2].map(i=>(n[i]-a[i])*w+(i===1?.03:.1)*(1-w)))}
+    else if(t<ARR){const ft=ARR-THR,u=(t-THR)/ft,r=rel||[Q.wp[B.rh*3],2.8,Q.wp[B.rh*3+2]],c=C.at(0,CY,.43),h=10.7*ft*ft/8*1.25,dy=c[1]-r[1]+4*h*(1-2*u);b.set(r[0]+(c[0]-r[0])*u,r[1]+(c[1]-r[1])*u+4*h*u*(1-u),r[2]+(c[2]-r[2])*u);sp(c[0]-r[0],dy,c[2]-r[2],t*52)}
+    else{const w=ss(ARR+.08,ARR+.42,t),m=C.at(0,CY,.43),a=C.at(.215*cside,-.115,.165),n=C.at(.185*cside,-.085,.365);b.set(...[0,1,2].map(i=>m[i]*(1-w)+a[i]*w));sp(...[0,1,2].map(i=>(n[i]-a[i])*w+(i===1?.03:.1)*(1-w)))}
     G.ball.copy(b)}
 
   // ---- soft shadows from the other light banks: four faint streaks and a dark spot under each man ------------------------------------------

@@ -25,8 +25,8 @@ export class Library{
     this.drib=Uint8Array.from(d.clips,x=>x[1]==='drib'?1:0);this.def=Uint8Array.from(d.clips,x=>x[1]==='def'?1:0)}
   find(tag){return this.clips.filter(c=>c[1]===tag)}
   // q: 26 numbers in the same order as the stored features. want: hip height he should be near. arms: dribbling arms are fine (he has the ball)
-  search(q,cur,want,arms,low){const{f,nf,cand,hy,clip,drib,def}=this;let best=1e9,bi=cur;const vx=q[12],vz=q[13],slow=1.2+3*exp(-(vx*vx+vz*vz)*40);// a slow man must get a slow recording: no running in place
-    const cost=(i,lim)=>{const o=i*nf;let c=0,e;for(let k=12;k<nf;k++){e=f[o+k]-q[k];c+=e*e}e=f[o+12]-vx;c+=e*e*slow;e=f[o+13]-vz;c+=e*e*slow;if(c>lim)return c;for(let k=0;k<12;k++){e=f[o+k]-q[k];c+=e*e*.55}e=hy[i]-want;c+=e*e*(low?14:8);if(drib[clip[i]]&&!arms)c+=.12;if(low&&!def[clip[i]])c+=.05;return c};
+  search(q,cur,want,arms,low,tall){const{f,nf,cand,hy,clip,drib,def}=this;let best=1e9,bi=cur;const vx=q[12],vz=q[13],slow=1.2+3*exp(-(vx*vx+vz*vz)*40);// a slow man must get a slow recording: no running in place
+    const cost=(i,lim)=>{const o=i*nf;let c=0,e;for(let k=12;k<nf;k++){e=f[o+k]-q[k];c+=e*e}e=f[o+12]-vx;c+=e*e*slow;e=f[o+13]-vz;c+=e*e*slow;if(c>lim)return c;for(let k=0;k<12;k++){e=f[o+k]-q[k];c+=e*e*.55}e=hy[i]-want;c+=e*e*(low?14:tall?60:8);if(drib[clip[i]]&&!arms)c+=.12;if(low&&!def[clip[i]])c+=.05;return c};
     if(cur>=0&&cur<this.end[cur]-3){best=cost(cur,1e9)*.82-.012}
     for(let j=0;j<cand.length;j++){const i=cand[j],c=cost(i,best);if(c<best){best=c;bi=i}}return bi}
 }
@@ -49,7 +49,7 @@ export class Man{
     if(c.line){const o=this.set(c.line,t,dt,k);if(this.mode!=='line'&&!this.first)this.carry(o);this.mode='line';this.hold(k,o,c,t,dt);return}
     if(this.mode==='line')this.swap=true;
     if(c.clip!=null){const f=c.clip;if(this.mode!=='clip'&&!this.first)this.jump(f);else this.f=f;this.mode='clip'}
-    else{const was=this.mode;this.mode='move';const must=this.first||was==='clip'||was==='line'||this.f<0||this.f>=L.end[Math.floor(this.f)]-1.5;if(must||t>=this.next&&Man.left>0){Man.left--;this.next=t+.1+.05*((this.n*7%5)/5);const b=L.search(this.query(t,k),this.first||was==='line'?-1:Math.round(this.f),c.hip||.985,c.arms,c.low);
+    else{const was=this.mode;this.mode='move';const must=this.first||was==='clip'||was==='line'||this.f<0||this.f>=L.end[Math.floor(this.f)]-1.5;if(must||t>=this.next&&Man.left>0){Man.left--;this.next=t+.1+.05*((this.n*7%5)/5);const b=L.search(this.query(t,k),this.first||was==='line'?-1:Math.round(this.f),c.hip||.985,c.arms,c.low,c.tall);
         if(this.first)this.f=b;else if(was==='line'||Math.abs(b-this.f)>2.5)this.jump(b)}
       const fi=Math.floor(this.f),vx=L.v[fi*3],vz=L.v[fi*3+1],cv=hypot(vx,vz),r=cv>1.1&&sp>.5?cl(sp/cv,.72,1.32):sp<.35&&cv<.6?.7:1;this.f=Math.min(this.f+dt*L.fps*r,L.end[fi]-.01)}
     let h=this.sample(this.f);
