@@ -106,7 +106,7 @@ def add(name, tag, W, root):
         for i in range(1, n):
             if (q[i] * q[i - 1]).sum() < 0: q[i] *= -1
         lq.append(q)
-    s = sum(len(h) for h in HY); clips.append([name, tag, s, n]); Q.append(np.stack(lq, 1)); HY.append(root[:, 1]); CT.append(ct[0] + 2 * ct[1] + 4 * (P[13][:, 1] - P[0][:, 1] < .47)); FT.append(F); VL.append(np.c_[vl, np.gradient(yaw) * FPS])
+    s = sum(len(h) for h in HY); clips.append([name, tag, s, n]); Q.append(np.stack(lq, 1)); HY.append(root[:, 1]); CT.append(ct[0] + 2 * ct[1] + 4 * (P[13][:, 1] - P[0][:, 1] < .47) + 8 * (np.maximum(P[16][:, 1], P[19][:, 1]) > P[12][:, 1] - .02)); FT.append(F); VL.append(np.c_[vl, np.gradient(yaw) * FPS])
 
 
 for tag, L in CLIPS.items():

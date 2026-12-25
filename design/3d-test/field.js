@@ -1,7 +1,7 @@
 // The Prime Time field and stadium in 3D: grass, paint, end zone, benches, bowl, crowd, light banks. Positions are yards; the field is
-// drawn at KX of its real width, the way the game's own portrait view squeezes it.
+// drawn at KX of its real width, the way the game's own portrait view squeezes it, a little less in the middle so the lines have room.
 import * as T from './three.module.min.js';
-export const KX=.54,LOS0=62,X=fx=>(fx-26.65)*KX,Z=ay=>LOS0-ay;
+export const KX=.54,LOS0=62,X=fx=>{const d=fx-26.65;return d*(.72-(.72-KX)*Math.abs(d)/26.65)},Z=ay=>LOS0-ay;
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
 const tex=(c,rep,srgb=true)=>{const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t};

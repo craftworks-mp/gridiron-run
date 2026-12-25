@@ -10,7 +10,7 @@ function numberTex(num,name){const c=document.createElement('canvas');c.width=51
   x.font='800 206px "Barlow Condensed",Impact,sans-serif';for(const[cx]of[[128],[384]]){x.strokeStyle='#0f0';x.lineWidth=20;x.strokeText(num,cx,cx>200?152:134);x.fillStyle='#f00';x.fillText(num,cx,cx>200?152:134)}
   x.font='700 44px "Barlow Condensed",Impact,sans-serif';x.fillStyle='#f00';x.fillText(name,384,27,230);const t=new T.CanvasTexture(c);t.anisotropy=4;t.generateMipmaps=true;return t}
 const ZONES=`
- vec3 b=vB;float ax=abs(b.x),sd=sign(b.x),part=floor(vEx.x/50.+.5);vec3 alb=uJer;float rgh=.78,met=0.,fold=1.;
+void zone(vec3 b,float part,vec3 gx,vec3 gy,out vec3 alb,out float rgh,out float met,out float fold){float ax=abs(b.x);alb=uJer;rgh=.78;met=0.;fold=1.;
  if(part<.5){
   if(b.y>51.&&ax>10.2){ // arm
    float cuff=14.6;alb=ax<cuff?(ax>cuff-1.15?uTrim:uJer):uSkin;if(ax>=cuff){rgh=.5;fold=.12;
@@ -18,7 +18,7 @@ const ZONES=`
      if(ax>28.9){alb=uGlv;rgh=.55;fold=.2;}else if(ax>27.2&&uBand>.5){alb=uUnd;rgh=.8;}}
   }else if(b.y>41.6){ // jersey, or neck
    if(b.y>61.9&&ax<4.4){alb=uSkin*.8;rgh=.55;fold=0.;}else if(b.y>61.1&&ax<4.9)alb=uTrim;
-   if(ax<6.&&b.y<61.&&b.y>44.){bool bk=b.z<0.;float h=bk?14.6:11.6,y0=bk?46.6:46.8;vec2 u=vec2((bk?-b.x:b.x)/12.+.5,(b.y-y0)/h);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){vec3 n=texture2D(uNum,vec2(u.x*.5+(bk?.5:0.),u.y)).rgb;alb=mix(alb,uOut,smoothstep(.35,.65,n.g+n.r));alb=mix(alb,uNumC,smoothstep(.35,.65,n.r));}}
+   if(ax<6.&&b.y<61.&&b.y>44.){bool bk=b.z<0.;float h=bk?14.6:11.6,y0=bk?46.6:46.8;vec2 u=vec2((bk?-b.x:b.x)/12.+.5,(b.y-y0)/h);if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){vec3 n=textureGrad(uNum,vec2(u.x*.5+(bk?.5:0.),u.y),vec2(gx.x/24.,gx.y/h),vec2(gy.x/24.,gy.y/h)).rgb;alb=mix(alb,uOut,smoothstep(.35,.65,n.g+n.r));alb=mix(alb,uNumC,smoothstep(.35,.65,n.r));}}
    if(b.y<46.&&ax>6.)alb=uJer;
   }else if(b.y>40.4&&ax<8.5){alb=b.y>40.6?vec3(.04):uPant;rgh=.5;if(b.z>0.&&ax<.9)alb=vec3(.55);
   }else{ // leg: how far down it he is, and which side of it
@@ -31,23 +31,29 @@ const ZONES=`
  }else if(part<2.5){alb=uMask;rgh=.35;met=.25;fold=0.;}
  else if(part<3.5){alb=uVisC;rgh=.06;met=.55;fold=0.;}
  else{alb=uSkin*.85;rgh=.55;fold=0.;if(b.y<68.6&&uBeard>.5)alb=mix(alb,vec3(.05,.035,.03),.75);if(length(vec2(ax-1.45,b.y-70.5))<.42&&b.z>3.)alb=vec3(.04);if(b.y>71.6)alb=vec3(.06);}
- float occ=vEx.y/255.;occ=occ*occ*.35+occ*.65;
+}
 `;
 // cloth folds as a small tiling texture of slopes: long soft creases that pull down and across
 let NZ=null;function foldTex(){if(NZ)return NZ;const n=256,h=new Float32Array(n*n),R=(()=>{let s=77;return()=>{s=(s*16807)%2147483647;return s/2147483647}})();for(let k=0;k<150;k++){const cx=R()*n,cy=R()*n,a=(R()<.55?1.2:.35)+(R()-.5)*.9,l=26+R()*60,w=5+R()*9,g=(R()<.5?-1:1)*(.4+R()*.6),c=Math.cos(a),s=Math.sin(a),r=Math.ceil(l*1.7);
     for(let j=-r;j<=r;j++)for(let i=-r;i<=r;i++){const u=(i*c+j*s)/l,v=(-i*s+j*c+Math.sin(i*c*.05)*4)/w,e=u*u*2+v*v;if(e<6)h[((cy+j|0)%n+n)%n*n+((cx+i|0)%n+n)%n]+=g*Math.exp(-e)}}
   const d=new Uint8Array(n*n*4);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const o=(j*n+i)*4;d[o]=128+Math.max(-127,Math.min(127,(h[j*n+(i+1)%n]-h[j*n+(i+n-1)%n])*330));d[o+1]=128+Math.max(-127,Math.min(127,(h[(j+1)%n*n+i]-h[(j+n-1)%n*n+i])*330));d[o+2]=128;d[o+3]=255}
   NZ=new T.DataTexture(d,n,n);NZ.wrapS=NZ.wrapT=T.RepeatWrapping;NZ.magFilter=T.LinearFilter;NZ.minFilter=T.LinearMipmapLinearFilter;NZ.generateMipmaps=true;NZ.needsUpdate=true;return NZ}
-const NOISE=`
-float h13(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
-float vn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 const COL=['uJer','uTrim','uPant','uSock','uStripe','uStr2','uHel','uHStr','uHStr2','uMask','uSkin','uGlv','uShoe','uUnd','uNumC','uOut','uVisC'],FL=['uSlv','uBand','uBeard','uVisOn','uFold'];
 export function kitMaterial(k,detail){const c=h=>h<0?new T.Vector3(-1,0,0):new T.Color(h),u={uNz:{value:foldTex()},uNum:{value:cache[k.num+k.name]||(cache[k.num+k.name]=numberTex(String(k.num),k.name))}};COL.forEach(n=>u[n]={value:k[n]==null?c('#111111'):k[n]===-1?c(-1):c(k[n])});FL.forEach(n=>u[n]={value:k[n]||0});u.uFold.value=detail?1:0;
   const m=new T.MeshStandardMaterial({color:'#ffffff',roughness:.7,envMapIntensity:1});m.userData.u=u;m.defines={DETAIL:detail?1:0};m.customProgramCacheKey=()=>'kit'+(detail?1:0);
   m.onBeforeCompile=s=>{Object.assign(s.uniforms,u);
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 bp;attribute vec2 ex;varying vec3 vB;varying vec2 vEx;uniform float uVisOn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvB=bp;vEx=ex;if(ex.x>130.&&ex.x<180.&&uVisOn<.5)transformed=vec3(0.,1.95,0.);');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vB;varying vec2 vEx;uniform sampler2D uNum;uniform sampler2D uNz;uniform vec3 '+COL.join(',')+';uniform float '+FL.join(',')+';\n'+NOISE)
-      .replace('#include <color_fragment>',ZONES+'\n#if DETAIL\nalb*=.94+.12*vn(b*3.);\n#endif\ndiffuseColor.rgb=alb;')
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vB;varying vec2 vEx;uniform sampler2D uNum;uniform sampler2D uNz;uniform vec3 '+COL.join(',')+';uniform float '+FL.join(',')+';\n'+ZONES)
+      .replace('#include <color_fragment>',`
+ // four looks inside every pixel, so stripes, numbers and trim have smooth edges
+ vec3 b=vB,gx=dFdx(vB),gy=dFdy(vB),alb=vec3(0.),za;float part=floor(vEx.x/50.+.5),rgh=0.,met,fold,zr;
+ #if DETAIL
+ zone(b+gx*.125+gy*.375,part,gx,gy,za,zr,met,fold);alb+=za;rgh+=zr;zone(b-gx*.375+gy*.125,part,gx,gy,za,zr,met,fold);alb+=za;rgh+=zr;zone(b-gx*.125-gy*.375,part,gx,gy,za,zr,met,fold);alb+=za;rgh+=zr;zone(b+gx*.375-gy*.125,part,gx,gy,za,zr,met,fold);alb=(alb+za)*.25;rgh=(rgh+zr)*.25;
+ #else
+ zone(b+gx*.25+gy*.25,part,gx,gy,za,zr,met,fold);alb+=za;rgh+=zr;zone(b-gx*.25-gy*.25,part,gx,gy,za,zr,met,fold);alb=(alb+za)*.5;rgh=(rgh+zr)*.5;
+ #endif
+ float occ=vEx.y/255.;occ=occ*occ*.35+occ*.65;
+`+'diffuseColor.rgb=alb;')
       .replace('#include <roughnessmap_fragment>','float roughnessFactor=rgh;').replace('#include <metalnessmap_fragment>','float metalnessFactor=met;')
       .replace('#include <normal_fragment_maps>',`
 #if DETAIL
