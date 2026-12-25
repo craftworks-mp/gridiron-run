@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Stadium look stills (12/24): the same night-game snap drawn four ways, from the game's own camera, players and scorebug.
 
-  python3 tools/stadium_stills.py [--out DIR] [--looks now,prime,lights,december] [--scale 2]
+  python3 tools/stadium_stills.py [--out DIR] [--looks now,prime,lights,snow,rain] [--scale 2]
 
 Boots the staged game, drafts a run from a fixed seed, builds one real pass play at the opponent's 24 with the play sim, freezes it
 mid-route, then draws that frozen frame with each look in design/stadium-look/look.js. Nothing in the live game loads look.js.
@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ap = argparse.ArgumentParser()
 ap.add_argument('--out', default='/tmp/stadium')
-ap.add_argument('--looks', default='now,prime,lights,december')
+ap.add_argument('--looks', default='now,prime,lights,snow,rain')
 ap.add_argument('--scale', type=float, default=2)
 ap.add_argument('--play', default='')
 ap.add_argument('--seed', type=int, default=11)
