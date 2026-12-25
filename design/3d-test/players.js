@@ -48,7 +48,9 @@ export function kitMaterial(k,detail){const c=h=>h<0?new T.Vector3(-1,0,0):new T
  // four looks inside every pixel, so stripes, numbers and trim have smooth edges
  vec3 b=vB,gx=dFdx(vB),gy=dFdy(vB),alb=vec3(0.),za;float part=floor(vEx.x/50.+.5),rgh=0.,met,fold,zr;
  #if DETAIL
- zone(b+gx*.125+gy*.375,part,gx,gy,za,zr,met,fold);alb+=za;rgh+=zr;zone(b-gx*.375+gy*.125,part,gx,gy,za,zr,met,fold);alb+=za;rgh+=zr;zone(b-gx*.125-gy*.375,part,gx,gy,za,zr,met,fold);alb+=za;rgh+=zr;zone(b+gx*.375-gy*.125,part,gx,gy,za,zr,met,fold);alb=(alb+za)*.25;rgh=(rgh+zr)*.25;
+ // two looks first; only a pixel that sits on an edge pays for the other two
+ vec3 a2;zone(b+gx*.125+gy*.375,part,gx,gy,za,zr,met,fold);alb=za;rgh=zr;zone(b-gx*.125-gy*.375,part,gx,gy,a2,zr,met,fold);vec3 df=abs(za-a2);alb+=a2;rgh+=zr;
+ if(df.x+df.y+df.z>.004){zone(b-gx*.375+gy*.125,part,gx,gy,za,zr,met,fold);alb+=za;rgh+=zr;zone(b+gx*.375-gy*.125,part,gx,gy,za,zr,met,fold);alb=(alb+za)*.25;rgh=(rgh+zr)*.25;}else{alb*=.5;rgh*=.5;}
  #else
  zone(b+gx*.25+gy*.25,part,gx,gy,za,zr,met,fold);alb+=za;rgh+=zr;zone(b-gx*.25-gy*.25,part,gx,gy,za,zr,met,fold);alb=(alb+za)*.5;rgh=(rgh+zr)*.5;
  #endif

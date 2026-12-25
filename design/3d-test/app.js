@@ -1,7 +1,7 @@
 // The phone test: one real play, 22 men in 3D, a frame rate counter. Nothing here is loaded by the game.
 import * as T from './three.module.min.js';
 import{Library,Man,B,curve}from'./moves.js';
-import{loadBodies,Body,ballMesh,frozen,kitMaterial}from'./players.js';
+import{GEO,loadBodies,Body,ballMesh,frozen,kitMaterial}from'./players.js';
 import{buildField,envScene,blobTex,X,Z,KX}from'./field.js';
 const $=s=>document.querySelector(s),cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{const t=cl((v-a)/(b-a),0,1);return t*t*(3-2*t)},hyp=Math.hypot,PI=Math.PI;
 const S0=1.4,HOLD=1.4,TAIL=1.3;
@@ -12,7 +12,7 @@ async function boot(){
   say('Loading the play…');const play=await get('play.json');say('Loading the players…');loadBodies((await get('player.json'))[0]);say('Loading the movement…');const lib=new Library((await get('moves.json'))[0]);
   try{await Promise.all(['800 100px','italic 800 100px','700 40px','italic 700 40px'].map(f=>document.fonts.load(f+' "Barlow Condensed"','HOUSTON 0123456789')))}catch(e){}
   say('Building the stadium…');await new Promise(r=>setTimeout(r,30));
-  const cvs=$('#c'),R=new T.WebGLRenderer({canvas:cvs,antialias:true,powerPreference:'high-performance'});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.92;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+  const cvs=$('#c'),R=new T.WebGLRenderer({canvas:cvs,antialias:true,powerPreference:'high-performance'});R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=.92;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
   const sc=new T.Scene();sc.background=new T.Color('#04070f');sc.fog=new T.Fog('#0b1428',70,260);const pm=new T.PMREMGenerator(R);sc.environment=pm.fromScene(envScene(),.02).texture;sc.environmentIntensity=.62;
   const cam=new T.PerspectiveCamera(40,1,.3,600);
   sc.add(new T.HemisphereLight('#cfdcff','#2c3d22',.6));const key=new T.DirectionalLight('#fff8ec',2.7);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-24,right:24,top:26,bottom:-26,near:1,far:120});key.shadow.bias=-.0006;key.shadow.normalBias=.03;key.shadow.radius=2.5;key.shadow.intensity=.62;sc.add(key,key.target);
@@ -89,7 +89,7 @@ async function boot(){
     else if(r==='rb'||id==='TE'){const w=ss(SN+.05,SN+.6,t),q=ss(ARR-.2,ARR+.8,t);c.line=mixP(mixP(POSE[r],READY,w),STAND,q);for(const h of[1,-1])c.hands.push({s:h,c:[.17,-.06+Math.sin(t*3+h)*.02,.32],w:w*(1-q)*.9,pole:[.8,-.7,-.2],curl:-.5});let o=men.DL0,bd=99;for(const m of list)if(m.role==='dl'){const d=hyp(m.k.x-this.k.x,m.k.z-this.k.z);if(d<bd){bd=d;o=m}}c.look=t<THR?v3(o,B.head):[G.ball.x,G.ball.y,G.ball.z];c.lookW=.7}
     else if(!(id===CAR&&t>ARR-.9)&&r!=='qb'&&t<END+.2&&top(this,t,this.mode==='line'?.12:.35)<(this.mode==='line'?.55:.32))c.line=mixP(READY,STAND,this.off_||t>ARR?1:.45);
     if(line);
-    else if(r==='db'||r==='lb'){if(t<THR){c.hip=.92}c.look=[G.ball.x,G.ball.y,G.ball.z];c.lookW=t<SN?.8:.75}
+    else if(r==='db'||r==='lb'){if(t<THR){c.hip=.92;c.crouch=.42}c.look=[G.ball.x,G.ball.y,G.ball.z];c.lookW=t<SN?.8:.75}
     if(r==='qb'&&t<SN+.34){const y=this.k.yaw,g=1-ss(SN+.16,SN+.34,t);for(const h of[1,-1])c.hands.push({s:h,p:[this.k.x+Math.sin(y)*.46*s+Math.cos(y)*h*.05*s,.70*s,this.k.z+Math.cos(y)*.46*s-Math.sin(y)*h*.05*s],w:g,pole:[.8,-.5,-.6]})}
     if(r==='qb'&&t>SN+.30){const e=t-THR;if(e>=T0&&e<T1_)c.line={...QH,hip:curve([[-.75,.97],[-.55,.96],[-.38,.94],[-.24,.91],[-.14,.90],[-.06,.92],[0,.93],[.17,.92],[.34,.94],[.58,.98],[.95,1]],e)[0],th:{e,A:AIM,hand:HAND}};
       else if(e>=T1_)c.line=STAND;else if(top(this,t,this.mode==='line'?.12:.2)<(this.mode==='line'?.6:.45))c.line={...QH,chop:1};else{c.hip=1.0;c.tall=1}
@@ -137,24 +137,32 @@ async function boot(){
     if(C.init||st.cam!=='game')C.p.set(...p),C.l.set(...l);else{C.p.set(...p);C.l.set(...l)}C.init=false;cam.position.copy(C.p);cam.lookAt(C.l);if(cam.fov!==f){cam.fov=f;cam.updateProjectionMatrix()}
     const F=st.cam==='game'?V1.set(focus.x*.5,0,focus.z-8):V1.set(focus.x,0,focus.z);key.target.position.copy(F);key.position.set(F.x-24,46,F.z+20);rim.target.position.copy(F);rim.position.set(F.x+20,26,F.z-42)}
 
+  // ---- what gets drawn: shadows use the simplest bodies, only men near the camera get the full one, and nobody off screen is drawn ----
+  const GA={};
+  // the shadow pass comes right after the renderer has listed what to draw, so the bodies can be swapped for simple ones just for it
+  const swap=new T.Mesh(new T.PlaneGeometry(.01,.01),new T.MeshBasicMaterial());swap.position.y=-2;swap.castShadow=true;swap.frustumCulled=false;swap.onBeforeShadow=()=>{for(const m of list){const e=m.body.mesh;GA[m.id]=e.geometry;e.geometry=GEO[m.body.build+'c']}};sc.children.unshift(swap);swap.parent=sc;sc.onAfterRender=()=>{for(const m of list)if(GA[m.id]){m.body.mesh.geometry=GA[m.id];GA[m.id]=null}};
+  for(const m of list){const e=m.body.mesh;e.frustumCulled=true;e.boundingSphere=new T.Sphere(new T.Vector3(),2.7)}
+  function detail(){cam.updateMatrixWorld();const q=QL[st.q],k=Math.tan(cam.fov*Math.PI/360);for(const m of list){const e=m.body.mesh,c=e.boundingSphere.center;c.set(m.wp[0],1.3,m.wp[2]);const d=cam.position.distanceTo(c)*k;e.geometry=GEO[m.body.build+(q.lod==='c'?'c':d<4.6?'a':d<13?'b':'c')]}}
   // ---- quality, size, loop -----------------------------------------------------------------------------------------------------------
   const QL={high:{dpr:2.5,sh:2048,lod:'b',det:1},medium:{dpr:2.0,sh:1024,lod:'b',det:1},low:{dpr:1.4,sh:0,lod:'c',det:0}};
-  function quality(){const q=QL[st.q],near=st.cam!=='game';R.setPixelRatio(Math.min(devicePixelRatio||1,q.dpr));key.castShadow=!!q.sh;if(q.sh&&key.shadow.mapSize.x!==q.sh){key.shadow.mapSize.set(q.sh,q.sh);if(key.shadow.map){key.shadow.map.dispose();key.shadow.map=null}}
+  function quality(){const q=QL[st.q],near=st.cam!=='game';sharp=st.q==='high'?1:.92;sN=sSum=0;R.setPixelRatio(Math.min(devicePixelRatio||1,q.dpr)*sharp);key.castShadow=!!q.sh;if(q.sh&&key.shadow.mapSize.x!==q.sh){key.shadow.mapSize.set(q.sh,q.sh);if(key.shadow.map){key.shadow.map.dispose();key.shadow.map=null}}
     const w=near?15:24;Object.assign(key.shadow.camera,{left:-w,right:w,top:near?15:27,bottom:near?-15:-27});key.shadow.camera.updateProjectionMatrix();for(const m of list){m.body.lod(near&&st.q!=='low'?'a':q.lod,q.det);m.body.mesh.castShadow=!!q.sh}size()}
   function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
   addEventListener('resize',size);
+  // sharpness follows the phone: if frames run long it draws a little softer, if there is room it sharpens again
+  let sharp=1,sN=0,sSum=0,sHold=0;function adapt(ms){if(ms>200)return;sSum+=ms;if(++sN<40)return;const a=sSum/sN;sN=0;sSum=0;if(sHold>0){sHold--;return}const q=QL[st.q],cap=Math.min(devicePixelRatio||1,q.dpr),old=sharp;if(a>19.5)sharp=Math.max(1.2/cap,sharp*(a>26?.82:.91));else if(a<14.2&&sharp<1)sharp=Math.min(1,sharp*1.07);if(Math.abs(sharp-old)>.01){R.setPixelRatio(cap*sharp);size();sHold=a<14.2?4:1}}
   const LEN=HOLD+(N-SN)+TAIL,fr={a:[],slow:0,js:0};let lt=0,acc=0,T1=0,hid=0;
   const restart=()=>{st.T=0;T1=0;rel=null;for(const m of list){m.reset();m.fd=null;m.la=m.lw=m.lx=m.lz=m.up_=0;m.k=m.kin(SN)}C.init=true;stepTo(0)};
   function simStep(t,dt){Man.left=4;for(const m of list)m.k=m.kin(t);for(const m of list)m.step(t,dt,G);ballStep(t)}
   function stepTo(T_){const t=SN-HOLD+T_;let d=T_-T1;if(T_===0||d<=0){simStep(Math.max(t,SN-HOLD),.001);T1=T_;return}const n=Math.max(1,Math.ceil(d/.034));for(let i=1;i<=n;i++)simStep(SN-HOLD+T1+d*i/n,d/n);T1=T_}
   const hud=(t)=>{const p=$('#now');p.textContent=t<SN?'At the line':t<THR?'In the pocket':t<ARR?'Ball in the air':t<END?'After the catch':'Tackle'};
-  function frame(now,fixed){const dt=fixed!=null?fixed:Math.min(.1,(now-lt)/1000||0);const raw=now-lt;lt=now;if(fixed==null&&raw>0&&raw<1000){fr.a.push(raw);if(fr.a.length>240)fr.a.shift()}
+  function frame(now,fixed){const dt=fixed!=null?fixed:Math.min(.1,(now-lt)/1000||0);const raw=now-lt;lt=now;if(fixed==null&&raw>0&&raw<1000){fr.a.push(raw);if(fr.a.length>240)fr.a.shift();adapt(raw)}
     const j0=performance.now();if(st.play){st.T+=dt*st.rate;if(st.T>=LEN+.5){if(test&&test.on){test.next();return}restart()}else stepTo(Math.min(st.T,LEN))}
-    const t=SN-HOLD+Math.min(st.T,LEN);for(const m of list)m.body.sync();blobStep(!QL[st.q].sh);camera(t,dt);const j1=performance.now();R.render(sc,cam);fr.js=fr.js*.92+(j1-j0)*.08;
+    const t=SN-HOLD+Math.min(st.T,LEN);for(const m of list)m.body.sync();blobStep(!QL[st.q].sh);camera(t,dt);detail();const j1=performance.now();R.render(sc,cam);fr.js=fr.js*.92+(j1-j0)*.08;
     if(test&&test.on)test.add(raw,j1-j0,t);acc+=dt;if(acc>.25&&fixed==null){acc=0;const a=fr.a.slice(-60),m=a.reduce((x,y)=>x+y,0)/(a.length||1);$('#fps').textContent=Math.round(1000/m)||'–';const sl=Math.max(...fr.a.slice(-150));$('#slow').textContent='slowest '+Math.round(sl)+' ms';$('#fps').className=1000/m>=50?'ok':1000/m>=30?'mid':'bad';hud(t)}}
   // ---- speed test: the whole play at each quality ------------------------------------------------------------------------------------
   const test={on:0,add(r,j,t){if(r>0&&r<1000&&st.T>.4){this.r.push(r);this.j.push(j)}},start(){this.out=[];this.o={q:st.q,c:st.cam,r:st.rate};this.on=1;this.i=0;this.go()},go(){st.q=['high','medium','low'][this.i];st.cam='game';st.rate=1;quality();this.r=[];this.j=[];marks();restart();$('#res').hidden=false;$('#res pre').textContent='Testing '+st.q+'… ('+(this.i+1)+' of 3, about 11 seconds each)'},
-    next(){const a=this.r.slice().sort((x,y)=>x-y),m=a.reduce((x,y)=>x+y,0)/a.length,p=a[Math.floor(a.length*.99)];this.out.push(`${st.q.padEnd(6)} ${String(Math.round(1000/m)).padStart(3)} fps · slowest 1% ${Math.round(p)} ms · worst ${Math.round(a[a.length-1])} ms · my code ${(this.j.reduce((x,y)=>x+y,0)/this.j.length).toFixed(1)} ms`);if(++this.i<3)return this.go();
+    next(){const a=this.r.slice().sort((x,y)=>x-y),m=a.reduce((x,y)=>x+y,0)/a.length,p=a[Math.floor(a.length*.99)];this.out.push(`${st.q.padEnd(6)} ${String(Math.round(1000/m)).padStart(3)} fps · slowest 1% ${Math.round(p)} ms · worst ${Math.round(a[a.length-1])} ms · drawn at ${R.getPixelRatio().toFixed(1)}x · my code ${(this.j.reduce((x,y)=>x+y,0)/this.j.length).toFixed(1)} ms`);if(++this.i<3)return this.go();
       this.on=0;st.q=this.o.q;st.cam=this.o.c;st.rate=this.o.r;quality();marks();restart();const g=R.getContext(),x=g.getExtension('WEBGL_debug_renderer_info');$('#res pre').textContent=this.out.join('\n')+`\n${innerWidth}x${innerHeight} at ${devicePixelRatio.toFixed(2)}x · ${x?g.getParameter(x.UNMASKED_RENDERER_WEBGL):'?'}`;$('#copy').hidden=false}};
   function marks(){document.querySelectorAll('[data-k]').forEach(b=>b.setAttribute('aria-pressed',String(st[b.dataset.k])===b.dataset.v))}
   document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{if(test.on)return;const k=b.dataset.k;st[k]=k==='rate'?+b.dataset.v:b.dataset.v;if(k==='cam'){C.init=true;st.yaw=st.pit=0}if(k!=='rate')quality();fr.a=[];marks()});

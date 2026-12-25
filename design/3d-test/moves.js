@@ -113,6 +113,12 @@ export class Man{
     let hx=0,hyy=h,hz=0;qv(T3,0,R,0,0,h,0);hx=T3[0];hyy=T3[1];hz=T3[2];
     if(c.fall){const F=c.fall,q=qa(F.ax,0,F.az,F.a),o=[0,0,0,1];qm(o,0,q,0,R,0);R=o;qv(T3,0,q,0,hx,hyy,hz);hx=T3[0]*.8;hz=T3[2]*.8;hyy=Math.max(.17,T3[1]*(1-.12*F.u)+F.up)}
     if(c.back){hx-=sin(k.yaw)*c.back;hz-=cos(k.yaw)*c.back}
+    // how upright he runs: a man at speed carries his back about 10-14 degrees forward, more only while he drives off the mark; the recordings
+    // lean far more once they're on this body, so the spine takes the extra back out and the head comes up level with it
+    if(this.mode==='move'&&!c.fall){let z=0,y=0;const q=[lq[0],lq[1],lq[2],lq[3]],v=[0,0,0];for(const b of[B.ribs,B.chest]){qv(v,0,q,0,off[(b-1)*3]*(b===B.ribs?1:0),0,0);const pb=b-1;qm(T4,0,q,0,lq,pb*4);q[0]=T4[0];q[1]=T4[1];q[2]=T4[2];q[3]=T4[3];qv(v,0,q,0,off[b*3],off[b*3+1],off[b*3+2]);z+=v[2];y+=v[1]}
+      const lean=atan2(z,y)+this.lz,drive=cl(az,0,.35)*.75,want=(this.sp<2.2?cl(c.crouch||.16,0,.5):.14+.012*this.sp)+drive,ex=cl(lean-want,0,.9);this.str=(this.str==null?ex:this.str+(ex-this.str)*Math.min(1,dt*10));
+      if(this.str>.01){const u=this.str,pq=qa(1,0,0,-u*.22);qm(T4,0,pq,0,lq,0);lq.set(T4,0);for(const j of[B.lu,B.ru]){const inv=qa(1,0,0,u*.22),h=[lq[0],lq[1],lq[2],lq[3]],a=[0,0,0,1],b=[0,0,0,1];qm(a,0,h,0,lq,j*4);qm(b,0,inv,0,a,0);qcm(T4,0,h,0,b,0);lq.set(T4,j*4)}
+        for(const[b,s]of[[B.belly,.34],[B.ribs,.34],[B.chest,.30]]){qm(T4,0,lq,b*4,qa(1,0,0,-u*s),0);lq.set(T4,b*4)}}}else this.str=null;
     qm(wq,0,R,0,lq,0);wp[0]=k.x+hx*S;wp[1]=hyy*S;wp[2]=k.z+hz*S;
     if(c.chest)for(const b of[B.belly,B.ribs,B.chest]){const q=qe(c.chest[0]/3,c.chest[1]/3,0);qm(T4,0,lq,b*4,q,0);lq.set(T4,b*4)}
     for(let j=1;j<NB;j++){const p=par[j];qm(wq,j*4,wq,p*4,lq,j*4);qv(T3,0,wq,p*4,off[j*3],off[j*3+1],off[j*3+2]);wp[j*3]=wp[p*3]+T3[0]*S;wp[j*3+1]=wp[p*3+1]+T3[1]*S;wp[j*3+2]=wp[p*3+2]+T3[2]*S}

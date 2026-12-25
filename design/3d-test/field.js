@@ -4,7 +4,7 @@ import * as T from './three.module.min.js';
 export const KX=.54,LOS0=62,X=fx=>{const d=fx-26.65;return d*(.72-(.72-KX)*Math.abs(d)/26.65)},Z=ay=>LOS0-ay;
 const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
 const cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]};
-const tex=(c,rep,srgb=true)=>{const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;return t};
+const tex=(c,rep,srgb=true,an=4)=>{const t=new T.CanvasTexture(c);if(srgb)t.colorSpace=T.SRGBColorSpace;if(rep)t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=an;return t};
 const HW=20.5,FA0=26,FA1=122;
 function noiseCanvas(n,sd,lo,hi,blade){const[c,x]=cv(n,n),R=rng(sd),im=x.createImageData(n,n),d=im.data;for(let i=0;i<n*n;i++){const v=lo+(hi-lo)*R();d[i*4]=d[i*4+1]=d[i*4+2]=v;d[i*4+3]=255}x.putImageData(im,0,0);
   if(blade)for(let i=0;i<n*22;i++){const a=R()*n,b=R()*n,l=3+R()*7,v=R()<.5?20:235;x.strokeStyle=`rgba(${v},${v},${v},${.05+R()*.16})`;x.lineWidth=.8;x.beginPath();x.moveTo(a,b);x.lineTo(a+(R()-.5)*3,b-l);x.stroke()}return c}
@@ -33,8 +33,8 @@ function crowd(sd,pal,rows,w=2048,h=768){const[c,x]=cv(w,h),R=rng(sd),rh=h/rows;
   for(let i=0;i<8;i++){x.fillStyle='rgba(12,16,28,.94)';x.fillRect(i*w/8-7,0,14,h)}return tex(c,true)}
 function radial(stops){const[c,x]=cv(256,256),g=x.createRadialGradient(128,128,0,128,128,128);stops.forEach(([p,s])=>g.addColorStop(p,s));x.fillStyle=g;x.fillRect(0,0,256,256);return tex(c)}
 export const blobTex=()=>radial([[0,'rgba(0,0,0,1)'],[.35,'rgba(0,0,0,.72)'],[.7,'rgba(0,0,0,.22)'],[1,'rgba(0,0,0,0)']]);
-export function buildField(scene,o){const G=new T.Group();scene.add(G);const det=tex(noiseCanvas(512,3,96,160,1),true,false);
-  const ground=(A0,A1,W,H)=>{const m=new T.MeshStandardMaterial({map:tex(paint(o,A0,A1,W,H)),roughness:.96,envMapIntensity:.35});m.onBeforeCompile=s=>{s.uniforms.uDet={value:det};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xz;');
+export function buildField(scene,o){const G=new T.Group();scene.add(G);const det=tex(noiseCanvas(512,3,96,160,1),true,false,1);
+  const ground=(A0,A1,W,H)=>{const m=new T.MeshLambertMaterial({map:tex(paint(o,A0,A1,W,H)),envMap:null});m.color.setRGB(1.36,1.19,1.7);m.onBeforeCompile=s=>{s.uniforms.uDet={value:det};s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vW;').replace('#include <begin_vertex>','#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xz;');
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vW;uniform sampler2D uDet;').replace('#include <map_fragment>','#include <map_fragment>\nfloat g1=texture2D(uDet,vW*.21).r,g2=texture2D(uDet,vW*.047+.3).r;diffuseColor.rgb*=1.+(g1-.5)*1.15+(g2-.5)*.5;')};
   const g=new T.Mesh(new T.PlaneGeometry(HW*2,A1-A0),m);g.rotation.x=-Math.PI/2;g.position.set(0,0,Z((A0+A1)/2));g.receiveShadow=true;G.add(g)};ground(FA0,FA1,2048,4096);ground(-22,FA0,1024,1024);
   const P=path(),bm=(c,k=1)=>new T.MeshBasicMaterial({map:c,color:new T.Color(k,k,k)}),blues=['#17294d','#1d3a6e','#3a6ea8','#8aa9c9','#c9d2dc','#0f1c38','#6b7687','#a3a9b3','#2a3a55','#54627a'],mix=[...blues,'#8f2436','#c4b9a6','#3d4454'],reds=['#8d1a2c','#a52438','#5b1220','#d8d8d8','#b9b2ac','#c23a4c','#33384a','#701525'];
