@@ -356,8 +356,12 @@
     const defUnit = ts => ({ name: ts.city + ' Defense', pos: 'DEF', season: ts.season, fk: ts.fk, ovr: cmp(ts.dfn), rush: cmp(ts.rush), cov: cmp(ts.cov), rund: cmp(ts.rund), front: DL4(ts.fk, ts.season) });
 
     // ---------- draft ----------
-    const SLOTS = ['QB', 'RB', 'WR1', 'WR2', 'TE', 'FLEX', 'OL'];
-    const slotFits = (slot, pos) => slot === 'DEF' ? pos === 'DEF' : pos === 'DEF' ? false : slot === 'OL' ? pos === 'OL' : slot === 'FLEX' ? ['RB', 'WR', 'TE'].includes(pos) : slot.replace(/\d/, '') === pos;
+    // two flex spots (12/24): FLEX is a WR or TE and plays every snap; FLEX2 is an RB (the second back) or a TE (the extra tight end). 8 offense slots, 11 men:
+    // who is on the field for a snap is worked out in personnel() once the play is known. An older run has no FLEX2 and plays as it always did.
+    const SLOTS = ['QB', 'RB', 'WR1', 'WR2', 'TE', 'FLEX', 'FLEX2', 'OL'];
+    const SLOT_W = { FLEX2: 0.5 }; // a part-time player counts half toward the team OVR
+    const teamOvr = ro => { let a = 0, w = 0; SLOTS.forEach(s => { if (ro[s]) { const k = SLOT_W[s] || 1; a += ro[s].ovr * k; w += k; } }); return w ? Math.round(a / w) : 0; };
+    const slotFits = (slot, pos) => slot === 'DEF' ? pos === 'DEF' : pos === 'DEF' ? false : slot === 'OL' ? pos === 'OL' : slot === 'FLEX' ? pos === 'WR' || pos === 'TE' : slot === 'FLEX2' ? pos === 'RB' || pos === 'TE' : slot.replace(/\d/, '') === pos;
     // Team + Year spin: a season from Y0-Y1 (or inside a decade), then a franchise that played it
     function spinYear(R, lo, hi) { R(); for (let k = 0; k < 20; k++) { const y = String(lo + Math.floor(R() * (hi - lo + 1))), T = teamsInEra(y); if (T.length) { const fk = pick(R, T); return { era: y, fk, city: DATA.teams[fk].city }; } } return spinYear(R, Y0, Y1); }
     function spinEra(R, era) { const e = eraRng(era); if (e.from === e.to) { const fk = pick(R, teamsInEra(era)); return { era: String(era), fk, city: DATA.teams[fk].city }; } return spinYear(R, e.from, Math.min(e.to, Y1)); }
@@ -381,7 +385,8 @@
       const top = (pos, n) => pl.filter(p => p.pos === pos).sort((a, b) => b.ovr - a.ovr).slice(0, n);
       const fill = (p, pos) => p || { name: ts.city + ' ' + pos, pos, ovr: 60, acc: 64, arm: 64, iq: 64, mob: 60, burst: 64, power: 64, hands: 64, route: 64, speed: 64, yac: 64 };
       const wr = top('WR', 2);
-      const off = { QB: fill(top('QB', 1)[0], 'QB'), RB: fill(top('RB', 1)[0], 'RB'), WR1: fill(wr[0], 'WR'), WR2: fill(wr[1], 'WR'), TE: fill(top('TE', 1)[0], 'TE'), FLEX: fill(top('WR', 3)[2] || top('RB', 2)[1], 'WR'), OL: olUnit(ts) };
+      const off = { QB: fill(top('QB', 1)[0], 'QB'), RB: fill(top('RB', 1)[0], 'RB'), WR1: fill(wr[0], 'WR'), WR2: fill(wr[1], 'WR'), TE: fill(top('TE', 1)[0], 'TE'), FLEX: fill(top('WR', 3)[2] || top('TE', 2)[1], 'WR'), OL: olUnit(ts) };
+      { const b2 = top('RB', 2)[1] || (top('WR', 3)[2] ? top('TE', 2)[1] : null); if (b2) off.FLEX2 = b2; } // their real second back, or a second tight end
       const bump = x => clamp(x + b, 40, 99);
       return { ts, name: ts.season + ' ' + ts.city, short: ts.city, roster: off,
         def: { rush: bump(ts.rush), cov: bump(ts.cov), rund: bump(ts.rund), dfn: bump(ts.dfn) },
@@ -482,7 +487,7 @@
         ev.carrier = wr.name; ev.rev = true; if ((ev.yards || 0) <= -2 && !ev.fumble) ev.trickFail = 'sniffed out';
       } else if (k === 'hook') {
         ev = resolvePlay(R, off, def, st, 'short', {});
-        if (ev.result === 'complete') { if (R() < Math.max(0.015, 0.05 - edge / 2)) { ev.fumble = true; ev.trickFail = 'lateral loose'; } else { ev.ladder = off.RB.name; ev.yards += Math.round(4 + R() * 9 + (off.RB.burst - 60) * 0.12); if (ev.yards >= 20) ev.big = true; } }
+        if (ev.result === 'complete') { if (R() < Math.max(0.015, 0.05 - edge / 2)) { ev.fumble = true; ev.trickFail = 'lateral loose'; } else { const lb = off[manAt(ev, 'RB')]; ev.ladder = lb.name; ev.yards += Math.round(4 + R() * 9 + (lb.burst - 60) * 0.12); if (ev.yards >= 20) ev.big = true; } }
       } else if (k === 'philly') {
         ev = resolvePlay(R, off, { rush: def.rush - 6, cov: def.cov - 10, rund: def.rund }, st, 'short', {});
         ev.target = off.QB.name; ev.slot = 'TE'; ev.philly = true;
@@ -520,8 +525,39 @@
         rt: RT, dt: { man: clamp(dt0.man + sx[1], 0.05, 0.9), two: clamp(dt0.two + sx[2], 0.05, 0.9) }, chem: ctx.chem || null, conf: ctx.conf || null, shade: ctx.shade || null, cold: ctx.cold || null, sure: { RB: hasA(off.RB || {}, 'surehands') },
         mv: { set: p => mvSet(p), rate: (p, k) => mvRate(p, k), ab: (p, k) => { const a = MV_ABIL[k] ? MV_ABIL[k].find(x => hasA(p, x)) : null; return a ? aM(p) : 0; }, fire: (p, k) => { const a = MV_ABIL[k] ? MV_ABIL[k].find(x => hasA(p, x)) : null; if (a) fire(p, a); } },
         bump: blitz && !card ? 12 : 0, wall: hasA(ol, 'wall') ? 4 * aM(ol) : 0, intX: cf('intX') || 0, hawk: !!(ctx && ctx.hawk), rty: !!ctx.rty, dbl, tight, down: st.down, togo: st.togo, yl: st.yl, hr: st.down >= 4 || ((st.q === 2 || st.q >= 4) && st.clock != null && st.clock <= 120), call, trk: !!ctx.trk, edge: ctx.edge || 0 }; }
+    // Who is on the field (12/24, two-flex). Returns { spot: roster slot } for the spots somebody else is standing in, or null.
+    // The extra man joins his kind of formation: a back in the two-back sets, a tight end in the two-tight-end and I sets. The runner
+    // is the coach's call, back against back on this very snap: what each can do for this play with the legs he has right now, how much the coach
+    // likes to save them, and a feel that differs by coach and by snap. There is no touch count and no set share anywhere.
+    // rot (one per team and game): cur = who was in, care / like = this coach's habits, legs = both men's legs, conf = today's confidence.
+    const TWO_RB = { iform: 1, split: 1 }, TWO_TE = { ace: 1, jumbo: 1, iform: 1 };
+    const ROT = { care: 0.55, breath: 5, windOk: 2, save: 13, like: 2, snap: 1.8, stay: 1.8, rush: 7, trust: 4.5 };
+    function backVal(p, play, call, st, L) { // his ratings already carry what his legs cost him; L only adds what the coach would rather save
+      const b = p.burst || 64, w = p.power || 64, h = p.hands || 64, sh = st.togo <= 2 || st.yl >= 96, run = call.indexOf('run') === 0, rt = play.r && play.r.RB;
+      const v = run ? (sh ? w * 0.75 + b * 0.25 : call === 'run_out' ? b * 0.68 + w * 0.32 : b * 0.5 + w * 0.5) : rt === 'block' ? w * 0.6 + b * 0.2 + h * 0.2 : h * 0.5 + b * 0.4 + w * 0.1;
+      return v + (hasA(p, 'workhorse') && run && sh ? 5 : 0) + (hasA(p, 'homerun') && run && !sh ? 3 : 0) + (hasA(p, 'surehands') && !run ? 3 : 0); }
+    const newRot = R => ({ cur: 'RB', care: clamp(ROT.care + gauss(R) * 0.2, 0.1, 1.2), like: gauss(R) * ROT.like });
+    function personnel(R, off, play, call, st, rot) {
+      const x = off.FLEX2; if (!x) return null; const f = play.f, who = {};
+      if (x.pos !== 'RB') { if (TWO_TE[f] && !(off.FLEX && off.FLEX.pos === 'TE' && off.FLEX.ovr >= x.ovr)) who.FLEX = 'FLEX2'; return who.FLEX ? who : null; }
+      const late = st.q >= 4 && Math.abs(st.lead || 0) <= 8, cost = k => { if (!rot || !rot.legs) return 0; const l = rot.legs[k] || { w: 0, h: 0, d: 0 };
+        const u = l.h / legCap(off[k]); return rot.care * ((l.d || 0) + Math.max(0, l.w - ROT.windOk) * ROT.breath + ROT.save * u * u) * (late ? 0.4 : 1); }; // late in a close game he worries less about saving anybody
+      const a = backVal(off.RB, play, call, st) - cost('RB') + (rot && rot.conf ? (rot.conf.RB || 0) * 4 : 0) + (rot ? rot.like : 0),
+        b = backVal(x, play, call, st) - cost('FLEX2') + (rot && rot.conf ? (rot.conf.FLEX2 || 0) * 4 : 0);
+      let d = b - a - ROT.trust * Math.tanh(((off.RB.ovr || 60) - (x.ovr || 60)) / 15) /* what each man has proven (a backup's burst and power come from few carries, so they sit close to a starter's) */ + (rot ? gauss(R) * ROT.snap : 0); if (rot) d += (rot.cur === 'FLEX2' ? 1 : -1) * (rot.fresh ? 0 : rot.hurry ? ROT.rush : ROT.stay); // a change costs something, more in the hurry-up, nothing at the start of a drive
+      const in2 = d > 0; if (rot) rot.cur = in2 ? 'FLEX2' : 'RB'; if (in2) who.RB = 'FLEX2'; if (TWO_RB[f]) who.FLEX = in2 ? 'RB' : 'FLEX2';
+      return in2 || who.FLEX ? who : null;
+    }
+    // the same snap seen from the field: ratings, trust, confidence and the defense's attention all move with the man, never with the spot
+    function onField(off, who) { if (!who) return off; const o = Object.assign({}, off); for (const s in who) o[s] = off[who[s]]; return o; }
+    const FSP = ['WR1', 'WR2', 'TE', 'FLEX', 'RB'];
+    function ctxField(ctx, who) { const man = s => who[s] || s, spot = m => FSP.find(s => man(s) === m) || null, mv = t => { if (!t) return t; const o = {}; FSP.forEach(s => { if (t[man(s)] != null) o[s] = t[man(s)]; }); return o; };
+      const c = Object.assign({}, ctx, { chem: mv(ctx.chem), conf: mv(ctx.conf), cold: ctx.cold ? ctx.cold.map(spot).filter(Boolean) : ctx.cold, shade: ctx.shade ? spot(ctx.shade) : ctx.shade });
+      if (ctx.scheme && ctx.scheme.k === 'double') { const s = spot(ctx.scheme.slot); c.scheme = s ? Object.assign({}, ctx.scheme, { slot: s }) : null; } return c; }
+    const manAt = (ev, s) => ev.who && ev.who[s] || s; // roster slot of the man standing in a spot on that play
     function resolvePlay(R, off, def, st, call, ctx) {
-      ctx = ctx || {}; const ol = off.OL, qb = off.QB, ev = { call, down: st.down, togo: st.togo, yl: st.yl, why: [] };
+      ctx = ctx || {}; const play = pickPlay(R, call, st, ctx.side), who = personnel(R, off, play, call, st, ctx.rot); if (who) { off = onField(off, who); ctx = ctxField(ctx, who); }
+      const ol = off.OL, qb = off.QB, ev = { call, down: st.down, togo: st.togo, yl: st.yl, why: [] }; if (who) ev.who = who;
       const fired = []; const fire = (p, id) => { const sg = !!(ctx.sig && p.tier === 'legend' && !ctx.sig.has(p.name)); if (sg) ctx.sig.add(p.name); fired.push(sg ? { who: p.name, id, sig: 1 } : { who: p.name, id }); return aM(p) * (sg ? SIG_MUL : 1); }; ev.abil = fired; // a Legend's first ability of the game is his signature moment (live and sim plays; odds samples pass no ctx.sig)
       const tight = st.q >= 4 && Math.abs(st.lead || 0) <= 8;
       // defense: a Defense Card if one was played, else the base call (4-man rush, blitz ~25%)
@@ -540,7 +576,7 @@
         const shortSit = st.togo <= 2 || st.yl >= 95;
         // run sim (12/24): the snap is played out man by man in sim.js. Abilities, coaches and upgrades change the players; nothing here
         // rolls a lane, a stuff, a breakaway, a broken tackle or a fumble.
-        const play = pickPlay(R, call, st, ctx.side); ev.play = play.id; ev.form = play.f; if (play.ed) ev.rt = { r: play.r, p: play.p }; { const fp = famPen(ctx.side, play.id, ev); if (fp) { dRun += fp; dRush += fp * 0.5; dCov += fp; } }
+        ev.play = play.id; ev.form = play.f; if (play.ed) ev.rt = { r: play.r, p: play.p }; { const fp = famPen(ctx.side, play.id, ev); if (fp) { dRun += fp; dRush += fp * 0.5; dCov += fp; } }
         let rbU = ol.rb, bk = rb; const lift = (p, o) => { const c = Object.assign({}, p); for (const k in o) if (typeof c[k] === 'number') c[k] = clamp(c[k] + o[k], 30, 105); return c; };
         if (hasA(ol, 'grader')) rbU += 5 * fire(ol, 'grader'); if (shortSit && hasA(ol, 'goalline')) rbU += 9 * fire(ol, 'goalline');
         if (shortSit && hasA(rb, 'workhorse')) bk = lift(bk, { power: 12 * fire(rb, 'workhorse') }); if (tight && hasA(rb, 'clutch')) { const m = fire(rb, 'clutch'); bk = lift(bk, { power: 6 * m, burst: 5 * m }); }
@@ -571,7 +607,7 @@
       let pocket = clamp(LEAGUE.pocket + (ol.pb - dRush) * K.pocket + (ctx.hot ? 0.3 : 0) + (call === 'pa' ? 0.25 : 0) + (hasA(ol, 'wall') ? 0.25 * aM(ol) : 0) + gauss(R) * 0.45, 1.2, 5);
       ev.pocket = +pocket.toFixed(2);
       // realism pass: the called play, the five-on-four up front and who wins it
-      const play = pickPlay(R, call, st, ctx.side); ev.play = play.id; ev.form = play.f; if (play.ed) ev.rt = { r: play.r, p: play.p }; { const fp = famPen(ctx.side, play.id, ev); if (fp) { dRush += fp * 0.5; dCov += fp; dRun += fp; pocket = clamp(pocket - fp * 0.5 * K.pocket, 1.2, 5); ev.pocket = +pocket.toFixed(2); } }
+      ev.play = play.id; ev.form = play.f; if (play.ed) ev.rt = { r: play.r, p: play.p }; { const fp = famPen(ctx.side, play.id, ev); if (fp) { dRush += fp * 0.5; dCov += fp; dRun += fp; pocket = clamp(pocket - fp * 0.5 * K.pocket, 1.2, 5); ev.pocket = +pocket.toFixed(2); } }
       const LU = lineUp(ol, ctx.front, ol.pb, dRush, ol.rb, dRun);
       ev.line = LU.m.map(x => [LU.O[x.o].spot, LU.O[x.o].name, LU.D[x.d].name, LU.D[x.d].pos, Math.round(x.pb - LU.D[x.d].rush), x.c || 0]);
       // player sim phase 1 (12/12): every pass snap is played out player by player (sim.js); nothing here rolls the result
@@ -643,7 +679,7 @@
     const legCap = p => clamp(LEG.base + ((p.wt || 215) - 215) * LEG.wt + ((p.power || 64) - 66) * LEG.pow, 7, 24);
     function legRest(l, el, half) { const dt = Math.max(0, el - l.t); l.t = el; l.w *= Math.exp(-dt / 110); l.h *= Math.exp(-dt / 3000); if (half && !l.half) { l.half = 1; l.w = 0; l.h *= 0.75; } }
     const legDrop = (l, p) => clamp(Math.max(0, l.w - LEG.wind) * LEG.windK + Math.max(0, l.h - legCap(p)) * LEG.wearK, 0, LEG.max);
-    function legUse(l, ev, rb) { const ran = ev.type === 'run' && ev.carrier === rb.name && !ev.kneel, got = ev.type === 'pass' && ev.slot === 'RB' && ev.result === 'complete'; if (!ran && !got) { l.w += 0.08; return; }
+    function legUse(l, ev, spot) { const ran = spot === 'RB' && ev.type === 'run' && !ev.kneel && !ev.kept && !ev.rev, got = ev.type === 'pass' && ev.slot === spot && ev.result === 'complete' && !ev.philly; if (!ran && !got) { l.w += 0.08; return; }
       const x = (ran ? 1 : 0.8) + (ev.gang ? 0.3 : 0) + (ev.broken || 0) * 0.25 + Math.max(0, Math.min(40, ev.yards || 0)) * 0.02; l.w += x; l.h += x; l.n = (l.n || 0) + 1; }
     function* game(R, myRoster, opp, opts) {
       opts = Object.assign({}, opts || {}); const auto = !!opts.auto; const diff = opts.diff || 'pro'; const myDef = Object.assign({ rush: DIFF[diff].d, cov: DIFF[diff].d, rund: DIFF[diff].d }, opts.myDef || {});
@@ -666,14 +702,16 @@
       if (opts.speech) myRoster = bumpRo(myRoster, 1); // Tunnel speech (12/12 Chat D): +1 offense in the 1st half
       // QB-receiver chemistry (12/13): a run-long bond from reps + proven production (chemNext). A full bond is +5 route/hands/YAC
       // on that man (card OVR never changes) and the sim lets the QB read him earlier, throw on anticipation and trust tighter windows
-      const CH = opts.chem || {}; for (const s0 of ['WR1', 'WR2', 'TE', 'FLEX', 'RB']) { const b = CH[s0] || 0, p = myRoster[s0]; if (!p || b < 0.05) continue; const c = Object.assign({}, p), up = Math.round(b * CHEM_MAX); ['route', 'hands', 'yac'].forEach(x => { if (typeof c[x] === 'number') c[x] = clamp(c[x] + up, 30, 99); }); myRoster = Object.assign({}, myRoster, { [s0]: c }); }
+      const CH = opts.chem || {}; for (const s0 of ['WR1', 'WR2', 'TE', 'FLEX', 'RB', 'FLEX2']) { const b = CH[s0] || 0, p = myRoster[s0]; if (!p || b < 0.05) continue; const c = Object.assign({}, p), up = Math.round(b * CHEM_MAX); ['route', 'hands', 'yac'].forEach(x => { if (typeof c[x] === 'number') c[x] = clamp(c[x] + up, 30, 99); }); myRoster = Object.assign({}, myRoster, { [s0]: c }); }
       // per-game confidence (12/13): drops and fumbles rattle a man, big plays lift him; a rattled man drops down the reads and the
       // coach leans away from a rattled back. A strong bond steadies him. g.conf resets every game (chemistry carries over)
-      g.conf = {}; g.legs = { me: { w: 0, h: 0, t: 0 }, them: { w: 0, h: 0, t: 0 } }; g.recY = { me: {}, them: {} }; const SR = opts.seasonRec || {};
+      g.conf = {}; const LG0 = () => ({ RB: { w: 0, h: 0, t: 0 }, FLEX2: { w: 0, h: 0, t: 0 } }); g.legs = { me: LG0(), them: LG0() };
+      // each team's back rotation (personnel); a team without a second back keeps none
+      const mkRot = (k, ro) => ro.FLEX2 && ro.FLEX2.pos === 'RB' ? Object.assign(newRot(HR), { legs: g.legs[k], conf: k === 'me' ? g.conf : null }) : null; const ROTS = { me: mkRot('me', myRoster), them: mkRot('them', opp.roster) }; g.recY = { me: {}, them: {} }; const SR = opts.seasonRec || {};
       const confHit = (s0, d) => { if (!s0) return; const b = CH[s0] || 0; g.conf[s0] = clamp((g.conf[s0] || 0) + d * (d < 0 ? 1 - b * 0.4 : 1), -1, 1); };
       // the DC shades whoever is killing him: this game's yards, plus (vs you) what he's done all season
       const hotOf = side => { const gy = g.recY[side], tot = Object.values(gy).reduce((a, b) => a + b, 0); let best = null, bv = 0;
-        for (const s0 of ['WR1', 'WR2', 'TE', 'FLEX', 'RB']) { const y = gy[s0] || 0, sr = side === 'me' && SR[s0] && SR[s0].gp ? SR[s0].reyd / SR[s0].gp : 0, v = y + sr * 0.5;
+        for (const s0 of ['WR1', 'WR2', 'TE', 'FLEX', 'RB', 'FLEX2']) { const y = gy[s0] || 0, sr = side === 'me' && SR[s0] && SR[s0].gp ? SR[s0].reyd / SR[s0].gp : 0, v = y + sr * 0.5;
           if (v > bv && ((y >= 70 && y >= tot * 0.4) || (sr >= 70 && (!tot || y >= tot * 0.25)))) { bv = v; best = s0; } } return best; };
       if (XF.has('show') && opts.marquee) myRoster = bumpRo(myRoster, 2); // Showtime: +2 offense in prime-time/marquee games (12/12)
       const bumpK = (ro, ks, b) => { const o = {}; for (const k in ro) { const p = ro[k]; if (!p) { o[k] = p; continue; } const c = Object.assign({}, p); ks.forEach(x => { if (typeof c[x] === 'number') c[x] = clamp(c[x] + b, 30, 99); }); o[k] = c; } return o; };
@@ -709,8 +747,8 @@
             const h = opts.noHalf ? null : yield* coach('halftime', HALF.map(x => ({ id: x[0], label: x[1], sub: x[2] })), ai, { info: `Their offense: ${sp.them.p} pass, ${sp.them.r} rush yds · Yours: ${sp.me.p} pass, ${sp.me.r} rush yds` });
             g.impact.half = h; const ad = (p, ks, b) => { const c = Object.assign({}, p); ks.forEach(k => { if (typeof c[k] === 'number') c[k] = clamp(c[k] + b, 30, 99); }); return c; };
             const mr = Object.assign({}, myRoster); myDefH = Object.assign({}, myDefH);
-            if (h === 'air') { ['WR1', 'WR2', 'TE', 'FLEX'].forEach(k => mr[k] = ad(mr[k], ['route', 'speed'], 3)); mr.QB = ad(mr.QB, ['arm'], 2); opts.myPass = (opts.myPass || 0.58) + 0.08; opts.myDeep = (opts.myDeep || 0.12) + 0.04; }
-            if (h === 'pound') { mr.RB = ad(mr.RB, ['burst', 'power'], 3); mr.OL = ad(mr.OL, ['rb'], 3); opts.myPass = (opts.myPass || 0.58) - 0.1; }
+            if (h === 'air') { ['WR1', 'WR2', 'TE', 'FLEX'].concat(mr.FLEX2 && mr.FLEX2.pos === 'TE' ? 'FLEX2' : []).forEach(k => mr[k] = ad(mr[k], ['route', 'speed'], 3)); mr.QB = ad(mr.QB, ['arm'], 2); opts.myPass = (opts.myPass || 0.58) + 0.08; opts.myDeep = (opts.myDeep || 0.12) + 0.04; }
+            if (h === 'pound') { mr.RB = ad(mr.RB, ['burst', 'power'], 3); if (mr.FLEX2 && mr.FLEX2.pos === 'RB') mr.FLEX2 = ad(mr.FLEX2, ['burst', 'power'], 3); mr.OL = ad(mr.OL, ['rb'], 3); opts.myPass = (opts.myPass || 0.58) - 0.1; }
             if (h === 'protect') { mr.OL = ad(mr.OL, ['pb'], 4); mr.QB = ad(mr.QB, ['acc'], 2); }
             if (h === 'cover') { myDefH.cov += 4; myDefH.rund -= 2; }
             if (h === 'box') { myDefH.rund += 4; myDefH.rush += 2; myDefH.cov -= 2; }
@@ -841,13 +879,18 @@
             else { pc = yield { kind: 'dcard', st: Object.assign({}, st), hint, hand: hand.slice(), fit: hand.map(id => +cardFit(id, hint).toFixed(1)), g: snap(g) }; if (pc === 'auto') pc = aiPick(); }
             if (pc && hand.includes(pc)) { hand.splice(hand.indexOf(pc), 1); ctx.card = pc; g.impact.cards++; }
           }
-          const leg = g.legs[mine ? 'me' : 'them'], rb0 = off.RB; legRest(leg, (Math.min(g.q, 5) - 1) * 900 + (900 - g.clock), g.q >= 3); const legD = rb0 ? legDrop(leg, rb0) : 0;
-          if (legD > 0.5 && offS.RB) { const p = offS.RB; offS = Object.assign({}, offS, { RB: Object.assign({}, p, { burst: clamp(p.burst - legD, 30, 105), power: clamp(p.power - legD, 30, 105), hands: typeof p.hands === 'number' ? clamp(p.hands - legD * 0.35, 30, 105) : p.hands }) }); }
+          // legs (both teams, each back on his own): the men on the sideline get their wind back while the clock runs
+          const legs = g.legs[mine ? 'me' : 'them'], bks = ['RB', 'FLEX2'].filter(k => off[k] && (k === 'RB' || off[k].pos === 'RB')), el0 = (Math.min(g.q, 5) - 1) * 900 + (900 - g.clock);
+          for (const k of bks) { const l = legs[k]; legRest(l, el0, g.q >= 3); l.d = legDrop(l, off[k]); const p = offS[k]; if (l.d > 0.5 && p) offS = Object.assign({}, offS, { [k]: Object.assign({}, p, { burst: clamp(p.burst - l.d, 30, 105), power: clamp(p.power - l.d, 30, 105), hands: typeof p.hands === 'number' ? clamp(p.hands - l.d * 0.35, 30, 105) : p.hands }) }); }
+          const rot = ROTS[mine ? 'me' : 'them'], was = rot && rot.cur; if (rot) { rot.fresh = plays === 0; rot.hurry = !!hurry; ctx.rot = rot; }
           const ev = special ? clockPlay(off, st, call) : trickNext ? trickPlay(R, off, def, st, trickNext, opts.schemer, trickAdj, !!opts.trk) : resolvePlay(R, offS, defS, st, call, ctx); if (trickNext) { ev.trickWin = trickAdj > 0; ev.trickLast = trickLast; ev.trickCost = cost; } trickNext = null; trickAdj = 0; trickLast = false;
-          if (rb0 && !special) { if ((ev.type === 'run' && ev.carrier === rb0.name) || (ev.type === 'pass' && ev.slot === 'RB')) { ev.legs = Math.round(legD); const lv = legD >= 11 ? 2 : legD >= 5.5 ? 1 : 0; if (lv > (leg.lv || 0)) ev.tired = lv; leg.lv = Math.max(lv, legD < 2 ? 0 : leg.lv || 0); if (ev.legs >= 5) ev.why.push(`${rb0.name} is worn down (−${ev.legs} burst and power)`); } legUse(leg, ev, rb0); }
-          if (ev.type === 'pass' && ev.slot && ev.result === 'complete') { const sd = mine ? 'me' : 'them'; g.recY[sd][ev.slot] = (g.recY[sd][ev.slot] || 0) + (ev.yards || 0); }
-          if (mine && !special) { if (ev.type === 'pass' && ev.slot) { if (ev.how === 'drop') confHit(ev.slot, -0.35); else if (ev.how === 'breakup') confHit(ev.slot, -0.08); else if (ev.result === 'complete') confHit(ev.slot, (ev.yards || 0) >= 20 || ev.td ? 0.25 : 0.06); if (ev.fumble && ev.result === 'complete') confHit(ev.slot, -0.5); }
-            if (ev.type === 'run' && !ev.kept && ev.fumble) confHit('RB', -0.5); else if (ev.type === 'run' && !ev.kept && (ev.yards || 0) >= 15) confHit('RB', 0.2); }
+          delete ctx.rot; if (!special) for (const k of bks) { const spot = manAt(ev, 'RB') === k ? 'RB' : manAt(ev, 'FLEX') === k ? 'FLEX' : null; if (!spot) continue; const l = legs[k], d = l.d || 0;
+            if ((spot === 'RB' && ev.type === 'run' && !ev.kept && !ev.rev) || (ev.type === 'pass' && ev.slot === spot && !ev.philly)) { ev.legs = Math.round(d); const lv = d >= 11 ? 2 : d >= 5.5 ? 1 : 0; if (lv > (l.lv || 0)) { ev.tired = lv; ev.tiredS = spot; } l.lv = Math.max(lv, d < 2 ? 0 : l.lv || 0); if (ev.legs >= 5) ev.why.push(`${off[k].name} is worn down (−${ev.legs} burst and power)`); }
+            legUse(l, ev, spot); }
+          if (rot && !special && !ev.trick && rot.cur !== was) ev.subIn = { on: rot.cur, off: was, fresh: rot.fresh ? 1 : 0, rest: Math.round(legs[was].d || 0) >= 3 || legs[was].w > ROT.windOk ? 1 : 0 }; // who jogs on, who comes off
+          if (ev.type === 'pass' && ev.slot && ev.result === 'complete') { const sd = mine ? 'me' : 'them'; const m = manAt(ev, ev.slot); g.recY[sd][m] = (g.recY[sd][m] || 0) + (ev.yards || 0); }
+          if (mine && !special) { if (ev.type === 'pass' && ev.slot) { if (ev.how === 'drop') confHit(manAt(ev, ev.slot), -0.35); else if (ev.how === 'breakup') confHit(manAt(ev, ev.slot), -0.08); else if (ev.result === 'complete') confHit(manAt(ev, ev.slot), (ev.yards || 0) >= 20 || ev.td ? 0.25 : 0.06); if (ev.fumble && ev.result === 'complete') confHit(manAt(ev, ev.slot), -0.5); }
+            if (ev.type === 'run' && !ev.kept && ev.fumble) confHit(manAt(ev, 'RB'), -0.5); else if (ev.type === 'run' && !ev.kept && (ev.yards || 0) >= 15) confHit(manAt(ev, 'RB'), 0.2); }
           if (mine) { dr.runs = ev.type === 'run' && !ev.trick ? dr.runs + 1 : 0; dr.outs = ev.call === 'run_out' && !ev.trick ? dr.outs + 1 : 0; } ev.kind = 'play'; ev.mine = mine; if (ctx.shade && ev.type === 'pass') ev.shadeOn = ctx.shade; ev.team = mine ? 'You' : opp.short; ev.ctx = ctx; ev.hurry = hurry;
           ev.fourMin = fourMin; ev.cs = g.clock;
           if (forced) ev.goForIt = true;
@@ -919,7 +962,7 @@
     // scoutJob runs it a few snaps at a time (step(k) -> true when done, result() -> the numbers), so a screen can fill it in between frames
     function scoutOff(opp, def, scheme, n) { const j = scoutJob(opp, def, scheme, n); j.step(1e9); return j.result(); }
     function scoutJob(opp, def, scheme, n) {
-      n = n || 600; let i = 0; const R = rng(4243 + (opp.ts ? opp.ts.season * 31 + opp.ts.fk.length : 7)), off = opp.roster, slots = ['WR1', 'WR2', 'TE', 'FLEX', 'RB'];
+      n = n || 600; let i = 0; const R = rng(4243 + (opp.ts ? opp.ts.season * 31 + opp.ts.fk.length : 7)), off = opp.roster, slots = ['WR1', 'WR2', 'TE', 'FLEX', 'RB'].concat(off.FLEX2 ? 'FLEX2' : []);
       const t = { pass: 0, run: 0, tgt: {}, car: 0, yds: {}, big: 0, plays: 0, rzP: 0, rzN: 0, rzT: {}, sack: 0, scr: 0, int: 0, comp: 0, att: 0, ydsP: 0, ydsR: 0 }; slots.forEach(s => { t.tgt[s] = 0; t.yds[s] = 0; t.rzT[s] = 0; });
       const step = k => { for (let c = 0; c < k && i < n; c++, i++) {
         const down = 1 + Math.floor(R() * 3), togo = down === 1 ? 10 : 1 + Math.floor(R() * 10), yl = i % 4 === 0 ? 80 + Math.floor(R() * 15) : 20 + Math.floor(R() * 55);
@@ -927,7 +970,7 @@
         const ev = resolvePlay(R, off, def, st, call, { scheme }); t.plays++; if (rz) t.rzN++;
         if (ev.type === 'run') { t.run++; t.car++; t.ydsR += ev.yards; if (ev.yards >= 20) t.big++; continue; }
         t.pass++; if (rz) t.rzP++; if (ev.result === 'sack') { t.sack++; continue; } if (ev.result === 'scramble') { t.scr++; continue; }
-        const s = ev.slot && slots.includes(ev.slot) ? ev.slot : null; if (ev.how === 'throwaway') continue; t.att++;
+        const s = ev.slot && slots.includes(manAt(ev, ev.slot)) ? manAt(ev, ev.slot) : null; if (ev.how === 'throwaway') continue; t.att++;
         if (s) { t.tgt[s]++; if (rz) t.rzT[s]++; } if (ev.result === 'int') t.int++; if (ev.result === 'complete') { t.comp++; t.ydsP += ev.yards; if (s) t.yds[s] += ev.yards; if (ev.yards >= 20) t.big++; } } return i >= n; };
       const result = () => { const tt = slots.reduce((a, k) => a + t.tgt[k], 0) || 1, rzt = slots.reduce((a, k) => a + t.rzT[k], 0) || 1;
       return { passRate: t.pass / t.plays, share: Object.fromEntries(slots.map(k => [k, t.tgt[k] / tt])), rzShare: Object.fromEntries(slots.map(k => [k, t.rzT[k] / rzt])), rzPass: t.rzP / Math.max(1, t.rzN),
@@ -1124,7 +1167,7 @@
     const aM = p => p && p.tier === 'legend' ? 1.5 : 1;
     const SIG_MUL = 2.5;
 
-    return { DB6, DT, chemNext, CHEM_MAX, CLK, setPace: k => { PACEK = k; }, setFam: (k, cap, rep, free, step) => { FAM_K = k; FAM_CAP = cap; FAM_REP = rep; if (free != null) FAM_FREE = free; if (step != null) FAM_SET = { 12: step[0], 14: step[1] }; }, OL5, DL4, TN, PLAYS, PLAY, pickPlay, STARTER, CALLS, BOOK_SIZES, BOOK_MIX, bookCheck, autoBook, routeAlts, modPlay, ACH_PLAYS, playRar, rollPlay, RAR_W, RBAND, FAM_K, FAM_CAP, FAM_REP, lineUp, RT, SCH, scoutOff, scoutJob, MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, fgFlight, fgScatter, fgDrift, fgCarry, POST, LANE, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
+    return { SLOT_W, teamOvr, manAt, onField, personnel, newRot, ROT, legCap, DB6, DT, chemNext, CHEM_MAX, CLK, setPace: k => { PACEK = k; }, setFam: (k, cap, rep, free, step) => { FAM_K = k; FAM_CAP = cap; FAM_REP = rep; if (free != null) FAM_FREE = free; if (step != null) FAM_SET = { 12: step[0], 14: step[1] }; }, OL5, DL4, TN, PLAYS, PLAY, pickPlay, STARTER, CALLS, BOOK_SIZES, BOOK_MIX, bookCheck, autoBook, routeAlts, modPlay, ACH_PLAYS, playRar, rollPlay, RAR_W, RBAND, FAM_K, FAM_CAP, FAM_REP, lineUp, RT, SCH, scoutOff, scoutJob, MOVES, MV_ABIL, MV_OFF, mvSet, mvRate, contact, DCALLS, DCOST, dcallWin, dcallWinTxt, fgMeter, fgFlight, fgScatter, fgDrift, fgCarry, POST, LANE, fgRange, TRICKS, trickPlay, trickOdds, trickTier, trickWinTxt, TCOST, TCAP, DATA, P, ERAS, RAMP, RAMP_PO, readyPen, HALF, draftPool, ABIL, ABIL_BY, rollTier, cmp, SLOTS, DIFF, spin, spinYear, yearsOf, Y0, Y1, pool, slotFits, schedule, playoffOpp, opponent, teamSeason, game, playAuto, drill, offer, OFFER, WAR_CHEST, DLOOKS, DLOOK_IDS, DRILL_D, DRILL_T, drillDef, resolvePlay, autoCall, CARDS, CARD_IDS, CARD_VAR, spinEra, rng, eraOf, POOL_SIZE: Object.values(POOL_N).reduce((a, b) => a + b, 0) + 2, defUnit, allTS, ATTRS, cardKey, cardVariant, rollSpecial };
   }
   root.GridironEngine = Engine; root.gridRng = rng; root.GR_BUILD_ENGINE = 'h33';
   if (typeof module !== 'undefined') module.exports = { Engine, rng };

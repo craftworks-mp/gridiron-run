@@ -4,11 +4,11 @@
 // node tools/drill_sim.js [drills] [diff]
 const { Engine, rng } = require('../engine.js'); const D = require('../data.json'); const E = Engine(D);
 const N = +process.argv[2] || 600, diff = process.argv[3] || 'pro';
-const PREF = { QB: ['QB'], RB: ['RB', 'FLEX'], WR: ['WR1', 'WR2', 'FLEX'], TE: ['TE', 'FLEX'], OL: ['OL'] };
+const PREF = { QB: ['QB'], RB: ['RB', 'FLEX2'], WR: ['WR1', 'WR2', 'FLEX'], TE: ['TE', 'FLEX', 'FLEX2'], OL: ['OL'] };
 const career = {}; E.P.forEach(p => { const k = p.fk + '|' + p.pos + '|' + p.name; (career[k] = career[k] || []).push(p.ovr); });
 const avg = a => a.reduce((x, y) => x + y, 0) / a.length;
 const know = c => c.pos === 'OL' ? avg(Object.values(D.teams[c.fk].seasons).map(a => E.cmp(a[0]))) : avg(career[c.fk + '|' + c.pos + '|' + c.name]);
-function draft(R) { const ro = {}; let g = 0; while (Object.keys(ro).length < 7 && g++ < 60) { const sp = E.spin(R); const pool = E.draftPool(R, sp.fk, sp.era); const fits = pool.filter(c => (PREF[c.pos] || []).some(s => !ro[s])); if (!fits.length) continue; const c = fits.slice().sort((a, b) => know(b) - know(a))[0]; ro[PREF[c.pos].find(s => !ro[s])] = c; } return ro; }
+function draft(R) { const ro = {}; let g = 0; while (Object.keys(ro).length < 8 && g++ < 60) { const sp = E.spin(R); const pool = E.draftPool(R, sp.fk, sp.era); const fits = pool.filter(c => (PREF[c.pos] || []).some(s => !ro[s])); if (!fits.length) continue; const c = fits.slice().sort((a, b) => know(b) - know(a))[0]; ro[PREF[c.pos].find(s => !ro[s])] = c; } return ro; }
 // what beats each look (the reader); short yardage and the last 30 s change the call like a real player would
 const READ = { blitz: 'short', two: 'short', box: 'pa', soft: 'deep' };
 const CALLS = ['run_in', 'run_out', 'short', 'deep', 'pa'];

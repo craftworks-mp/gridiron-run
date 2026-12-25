@@ -188,7 +188,7 @@ p{margin:0}
 .tile:disabled{opacity:.6;cursor:default}
 /* draft */
 #draft{background:radial-gradient(120% 50% at 50% 0,var(--tc,#1a2a55) 0,#070b16 60%);padding-bottom:104px}
-.slots{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
+.slots{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}
 .slot{border-radius:10px;padding:5px 0;text-align:center}
 .slot .c{font-size:11px;color:var(--mu)}.slot .d{font-size:19px;color:#fff4}
 .slot.f{border-color:#5cf28a88}.slot.f .d{color:var(--gr)}
@@ -590,12 +590,12 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 <canvas id="fx" aria-hidden="true"></canvas>
 
 
-<script src="sim.js?v=h42"></script>
-<script src="engine.js?v=h42"></script>
-<script src="meta.js?v=h42"></script>
-<script src="hooks.js?v=h42"></script>
-<script src="econ.js?v=h42"></script>
-<script src="rig.js?v=h42"></script>
+<script src="sim.js?v=h43"></script>
+<script src="engine.js?v=h43"></script>
+<script src="meta.js?v=h43"></script>
+<script src="hooks.js?v=h43"></script>
+<script src="econ.js?v=h43"></script>
+<script src="rig.js?v=h43"></script>
 <script>
 {
 'use strict';
@@ -643,9 +643,11 @@ addEventListener('popstate',()=>{let stay=true;try{stay=SIMMING||backNav()}catch
 // Opponents +1 every rating per prestige level (cap +8); your drafted players +1.5 per level.
 function prestigeOpp(o,lvl){if(!lvl)return o;const b=Math.min(8,lvl),cl=JSON.parse(JSON.stringify(o));for(const k in cl.def)cl.def[k]=Math.min(99,cl.def[k]+b);cl.offRating+=b;for(const s in cl.roster)bumpP(cl.roster[s],b);return cl}
 function bumpP(p,b){for(const k of ['ovr','acc','arm','iq','mob','burst','power','hands','route','speed','yac','pb','rb'])if(typeof p[k]==='number')p[k]=Math.max(30,Math.min(99,Math.round(p[k]+b)));return p}
-function myRoster(){const r=SAVE.run,out={};for(const s of E.SLOTS){out[s]=Object.assign({},r.roster[s]);if(r.prestige)bumpP(out[s],1.5*r.prestige);if(r.camp&&r.camp[s])bumpP(out[s],r.camp[s])}return out}
-function oppOf(ref){const r=SAVE.run;return heatOpp(prestigeOpp(E.opponent(E.teamSeason(ref.fk,ref.s),r.diff),r.prestige),GH.oppBump(r.heat,!!(r.po&&r.po.opp===ref))+(GH.has(r.heat,'prime')&&((r.po&&r.po.opp===ref)||(r.marq&&r.marq[r.sched.indexOf(ref)]!=null))?2:0))}
-const tOvr=ro=>Math.round(E.SLOTS.reduce((a,s)=>a+(ro[s]?ro[s].ovr:0),0)/E.SLOTS.length);
+// two flex spots (12/24): FLEX = WR/TE, FLEX2 = RB/TE. A run drafted before that has no FLEX2, so every list goes through RS()
+const RS=ro=>E.SLOTS.filter(s=>ro&&ro[s]),slotL=(s,p)=>s==='FLEX'?(p&&p.pos==='RB'?'FLEX':'FLEX W/T'):s==='FLEX2'?'FLEX R/T':s,slotS=s=>s==='FLEX'?'W/T':s==='FLEX2'?'R/T':s;
+function myRoster(){const r=SAVE.run,out={};for(const s of RS(r.roster)){out[s]=Object.assign({},r.roster[s]);if(r.prestige)bumpP(out[s],1.5*r.prestige);if(r.camp&&r.camp[s])bumpP(out[s],r.camp[s])}return out}
+function oppOf(ref){const r=SAVE.run;const o0=E.opponent(E.teamSeason(ref.fk,ref.s),r.diff);if(r.roster&&!r.roster.FLEX2&&r.phase!=='draft')delete o0.roster.FLEX2;/* a season already under way plays out on the old lineup, both teams */return heatOpp(prestigeOpp(o0,r.prestige),GH.oppBump(r.heat,!!(r.po&&r.po.opp===ref))+(GH.has(r.heat,'prime')&&((r.po&&r.po.opp===ref)||(r.marq&&r.marq[r.sched.indexOf(ref)]!=null))?2:0))}
+const tOvr=ro=>E.teamOvr(ro);
 const legacyFor=(r,w,pw,champ)=>Math.round((w+5*pw+(champ?20:0))*E.DIFF[r.diff].pay);
 // ---------- records, stat lines, Hall of Fame (Build B) ----------
 const STK=['att','cmp','pyd','ptd','int','car','ryd','rtd','rec','reyd','retd'];
@@ -658,7 +660,7 @@ function recTry(key,v,who,ctx,out){const R=SAVE.rec||(SAVE.rec={}),o=R[key];if(v
 const pkey=p=>p.pos+'|'+p.name+'|'+p.season;
 // once per finished game: season totals, career totals, single-game records, player of the game
 function commitGame(r,my,fin,opp,label){
-  const pl=(V&&V.track&&V.track.pl)||{},bySlot={};E.SLOTS.forEach(s=>bySlot[my[s].name]=s);if(E.chemNext)chemAfter(r,my,pl);
+  const pl=(V&&V.track&&V.track.pl)||{},bySlot={};RS(my).forEach(s=>bySlot[my[s].name]=s);if(E.chemNext)chemAfter(r,my,pl);
   r.ps=r.ps||{};const CR=SAVE.career||(SAVE.career={games:0,wins:0,pts:0,pyd:0,ryd:0,reyd:0,td:0}),out=[],ctx=`vs ${opp} · ${label}`;
   CR.games++;if(fin.won)CR.wins++;CR.pts+=fin.me;
   let best=null,bs=-1e9;
@@ -667,7 +669,7 @@ function commitGame(r,my,fin,opp,label){
     CR.pyd+=g.pyd||0;CR.ryd+=g.ryd||0;CR.reyd+=g.reyd||0;CR.td+=tds(g);
     const who=p?`${yy(p.season)} ${p.name}`:n;recTry('gPass',g.pyd||0,who,ctx,out);recTry('gRush',g.ryd||0,who,ctx,out);recTry('gRec',g.reyd||0,who,ctx,out);recTry('gTD',tds(g),who,ctx,out);
     const sc=pScore(g);if(sc>bs){bs=sc;best={n,p,slot,g}}}
-  E.SLOTS.forEach(s=>{const p=my[s],k=pkey(p),t=r.ps[k]||(r.ps[k]={name:p.name,pos:p.pos,season:p.season,fk:p.fk,slot:s});t.gp=(t.gp||0)+1});if(best&&best.p){const t=r.ps[pkey(best.p)];if(t)t.potg=(t.potg||0)+1}
+  RS(my).forEach(s=>{const p=my[s],k=pkey(p),t=r.ps[k]||(r.ps[k]={name:p.name,pos:p.pos,season:p.season,fk:p.fk,slot:s});t.gp=(t.gp||0)+1});if(best&&best.p){const t=r.ps[pkey(best.p)];if(t)t.potg=(t.potg||0)+1}
   recTry('gPts',fin.me,'Your offense',ctx,out);if(fin.won)recTry('gMargin',fin.me-fin.them,`${fin.me}-${fin.them}`,ctx,out);
   return{best,recs:out}}
 // once per finished run: season records, plus the Hall of Fame for a title team
@@ -675,7 +677,7 @@ function commitRun(r){
   const d=new Date(),ds=(d.getMonth()+1)+'/'+d.getDate(),ctx=`${E.DIFF[r.diff].label} · ${ds}`,out=[];
   recTry('rWins',r.res.filter(x=>x.won).length,`${recStr(r)} run`,ctx,out);
   Object.values(r.ps||{}).forEach(t=>{const who=t.season?`${yy(t.season)} ${t.name}`:t.name;recTry('sPass',t.pyd||0,who,ctx,out);recTry('sRush',t.ryd||0,who,ctx,out);recTry('sRec',t.reyd||0,who,ctx,out);recTry('sTD',tds(t),who,ctx,out)});
-  if(r.champ){const HF=SAVE.hof||(SAVE.hof=[]);E.SLOTS.forEach(s=>{const p=r.roster[s],k=pkey(p),x=HF.find(h=>h.k===k);
+  if(r.champ){const HF=SAVE.hof||(SAVE.hof=[]);RS(r.roster).forEach(s=>{const p=r.roster[s],k=pkey(p),x=HF.find(h=>h.k===k);
     if(x){x.titles++;return}HF.push({k,p:Object.assign({},p),slot:s,titles:1,date:ds,diffL:E.DIFF[r.diff].label,rec:recStr(r),line:statLine((r.ps||{})[k])})})}
   return out}
 function leadersHTML(r){const L=Object.values(r.ps||{});if(!L.length)return'';const top=k=>L.filter(t=>t[k]>0).sort((a,b)=>b[k]-a[k])[0];
@@ -693,7 +695,7 @@ const primeOf=(po,o)=>po||o.offRating>=90||o.ts.w>=13;
 
 
 // ---------- loading ----------
-const BUILD='h42';
+const BUILD='h43';
 function buildMismatch(){return [window.GR_BUILD_ENGINE,window.GridMeta&&window.GridMeta.BUILD,window.GridHooks&&window.GridHooks.BUILD,window.GridEcon&&window.GridEcon.BUILD,window.RIG&&window.RIG.BUILD].some(b=>b!==BUILD)}
 async function freshReload(){let n=0;try{n=+sessionStorage.getItem('grFix')||0}catch(e){}if(n>=2)return false;try{sessionStorage.setItem('grFix',n+1)}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.reload();return true}
@@ -1303,12 +1305,12 @@ function prestigeModal(){const L=LGP(),can=L.tsp>=1&&L.points>=PRES_COST&&!(SAVE
 // ---------- Training Camp ----------
 function campModal(){const r=SAVE.run,cp=CAMP[Math.min(3,PK().camp||0)];if(!cp){closeModal();return}const sel=[];
   const draw=()=>{modal(`<p class="h" style="font-size:24px">TRAINING CAMP</p><p class="mu sm" style="margin:0">Pick ${cp.n===1?'one player':'two players'} to get +${cp.b} to every rating for this run.</p>
-    ${E.SLOTS.map(s=>{const p=r.roster[s];return`<button class="opt ${sel.includes(s)?'on':''}" data-s="${s}"><b>${s} · ${esc(shortNm(p))} <span class="mu">${p.ovr}</span></b><span>${esc(attrLine(p))}</span></button>`}).join('')}
+    ${RS(r.roster).map(s=>{const p=r.roster[s];return`<button class="opt ${sel.includes(s)?'on':''}" data-s="${s}"><b>${slotL(s,p)} · ${esc(shortNm(p))} <span class="mu">${p.ovr}</span></b><span>${esc(attrLine(p))}</span></button>`}).join('')}
     <button class="btn pri" id="cpGo" ${sel.length===cp.n?'':'disabled'}>START CAMP</button>`);
     $$('#mbox [data-s]').forEach(b=>b.onclick=()=>{const s=b.dataset.s,i=sel.indexOf(s);if(i>=0)sel.splice(i,1);else{sel.push(s);if(sel.length>cp.n)sel.shift()}Snd.tap();draw()});
     $('#cpGo').onclick=()=>{if(sel.length!==cp.n)return;r.camp={};sel.forEach(s=>r.camp[s]=cp.b);Snd.whistle();save();closeModal();hub()}};draw()}
 // ---------- season goals + perfect-season chase ----------
-function goalSt(r){const f=r.sched.length/17,top={pyd:0,ryd:0,reyd:0};let tds=0;const mine=new Set(E.SLOTS.map(s=>pkey(r.roster[s])));
+function goalSt(r){const f=r.sched.length/17,top={pyd:0,ryd:0,reyd:0};let tds=0;const mine=new Set(RS(r.roster).map(s=>pkey(r.roster[s])));
   Object.entries(r.ps||{}).forEach(([k,t])=>{if(!mine.has(k))return;['pyd','ryd','reyd'].forEach(x=>top[x]=Math.max(top[x],t[x]||0));tds+=(t.rtd||0)+(t.retd||0)});
   const MQ=marqOf(r);let mqW=0,mqN=0;Object.keys(MQ).forEach(i=>{if(MQ[i]==null)return;mqN++;const x=r.res[+i];if(x&&x.won)mqW++});
   return{f,n:r.sched.length,res:r.res,poWins:r.poWins||0,champ:!!r.champ,top,tds,mqW,mqN,over:r.res.length>=r.sched.length}}
@@ -1327,7 +1329,7 @@ function runMeta(r){const f=r.sched.length/17,w=r.res.filter(x=>x.won).length,pa
   if(r.goals&&r.goals.length){const st=goalSt(r);st.over=true;r.goals.forEach(id=>{const g=GM.goalState(id,st);out.goals.push(g);if(g.done)out.lp+=goalPay(r)})}
   if(r.res.length===r.sched.length&&perfOn(r)){out.perfect=Math.round(25*pay*lpMul())*(r.champ?2:1);out.lp+=out.perfect;(SAVE.perfect||(SAVE.perfect=[])).unshift({date:ds,diffL:E.DIFF[r.diff].label,rec:recStr(r),champ:!!r.champ,quick:r.mode==='quick',m:modeKey(r)})}
   const P=SAVE.pl||(SAVE.pl={}),AL=SAVE.awLog||(SAVE.awLog=[]);
-  E.SLOTS.forEach(s=>{const p=r.roster[s],k=pkey(p),t=Object.assign({},(r.ps||{})[k]||{}),id=GM.pid(p);
+  RS(r.roster).forEach(s=>{const p=r.roster[s],k=pkey(p),t=Object.assign({},(r.ps||{})[k]||{}),id=GM.pid(p);
     t.aw=GM.awardsFor(t,p.pos,{f,wins:w});t.aw.forEach(a=>{out.awards.push({a,p,s});AL.unshift({a,name:p.name,pos:p.pos,season:p.season,fk:p.fk,date:ds})});
     const mr=GM.masteryRun(t,p.pos,{f,poWins:r.poWins,champ:r.champ}),rec=P[id]||(P[id]={name:p.name,pos:p.pos,mp:0,mt:0});rec.fk=p.fk;
     const ch=GM.applyMastery(rec,mr.d);rec.runs=(rec.runs||0)+1;rec.potg=(rec.potg||0)+(t.potg||0);if(r.champ)rec.titles=(rec.titles||0)+1;
@@ -1396,7 +1398,7 @@ let stMode='run';
 function statsScr(){show('stats');const r=SAVE.run&&SAVE.run.ps?SAVE.run:null,lp=SAVE.lastPs;
   $('#stTabs').innerHTML=[['run',r?'This run':'Last run'],['car','Career'],['aw','Awards']].map(([k,l])=>`<button class="chip ${stMode===k?'on':''}" data-st="${k}">${l}</button>`).join('');
   let rows=[];
-  if(stMode==='run'){const src=r?{ps:r.ps,roster:r.roster}:lp;if(src&&src.ps){const mine=new Set(E.SLOTS.map(s=>pkey(src.roster[s])));rows=Object.entries(src.ps).filter(([k])=>mine.has(k)).map(([,t])=>Object.assign({lab:`${yy(t.season)} ${t.pos==='OL'?t.fk+' O-LINE':shortNm(t)}`},t))}}
+  if(stMode==='run'){const src=r?{ps:r.ps,roster:r.roster}:lp;if(src&&src.ps){const mine=new Set(RS(src.roster).map(s=>pkey(src.roster[s])));rows=Object.entries(src.ps).filter(([k])=>mine.has(k)).map(([,t])=>Object.assign({lab:`${yy(t.season)} ${t.pos==='OL'?t.fk+' O-LINE':shortNm(t)}`},t))}}
   else if(stMode==='car')rows=Object.values(SAVE.pl||{}).filter(x=>x.car).map(x=>Object.assign({lab:x.pos==='OL'?x.fk+' O-LINE':shortNm({pos:x.pos,name:x.name,fk:x.fk}),pos:x.pos},x.car));
   const num=v=>v==null?'—':v,T=(title,cols,list)=>list.length?`<div class="sec"><span class="d">${title}</span></div><div class="glass tblW"><table class="stT"><tr><th>PLAYER</th>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr>${list.map(t=>`<tr><td>${esc(t.lab)}</td>${cols.map(c=>`<td>${num(c[1](t))}</td>`).join('')}</tr>`).join('')}</table></div>`:'';
   const n0=v=>v||0,pct=(a,b)=>b?(a/b*100).toFixed(1):null,avg=(a,b)=>b?(a/b).toFixed(1):null;
@@ -1441,7 +1443,7 @@ function legacy(){show('legacy');const H=SAVE.history,best=H.reduce((m,h)=>Math.
   $('#lgStats').innerHTML=`<div><div class="d">${H.length}</div><div class="k">Runs</div></div><div><div class="d">${best}</div><div class="k">Best wins</div></div><div><div class="d ye">${titles}</div><div class="k">Titles</div></div>`;
   $('#lgHist').innerHTML=H.length?H.slice(0,30).map(h=>`<div><span class="mu">${esc(h.date)}</span><span>${esc(h.diffL)} · ${h.w}-${h.l} · ${esc(h.result)}</span><span class="gr">+${h.pts}</span></div>`).join(''):'<p class="mu sm">No finished runs yet.</p>';
   trophies();
-  const HF=SAVE.hof||[];$('#lgHof').innerHTML=HF.length?HF.map((h,i)=>{const p=h.p,c=TEAMC[p.fk]||YOU;return`<button class="glass rc ${p.tier?'tb-'+p.tier:''}" data-h="${i}" style="background:linear-gradient(110deg,${c[0]},#0e1730 70%)"><span class="ovr ${ovc(p.ovr)}">${p.ovr}</span><span style="min-width:0"><div class="c">${h.slot} · ${yy(p.season)} ${esc(p.fk)}${h.titles>1?' · '+h.titles+'× champ':''}</div><div class="d">${esc(shortNm(p))}</div></span></button>`}).join(''):'<p class="mu sm">Win a title and that roster is enshrined here.</p>';
+  const HF=SAVE.hof||[];$('#lgHof').innerHTML=HF.length?HF.map((h,i)=>{const p=h.p,c=TEAMC[p.fk]||YOU;return`<button class="glass rc ${p.tier?'tb-'+p.tier:''}" data-h="${i}" style="background:linear-gradient(110deg,${c[0]},#0e1730 70%)"><span class="ovr ${ovc(p.ovr)}">${p.ovr}</span><span style="min-width:0"><div class="c">${slotL(h.slot,p)} · ${yy(p.season)} ${esc(p.fk)}${h.titles>1?' · '+h.titles+'× champ':''}</div><div class="d">${esc(shortNm(p))}</div></span></button>`}).join(''):'<p class="mu sm">Win a title and that roster is enshrined here.</p>';
   $$('#lgHof [data-h]').forEach(b=>b.onclick=()=>{Snd.tap();hofModal(HF[+b.dataset.h])});
   const RC=SAVE.rec||{};$('#lgRec').innerHTML=REC_O.filter(k=>RC[k]).map(k=>`<div class="rrow"><div style="min-width:0"><div class="sm li">${REC_L[k]}</div><div class="mu sm">${esc(RC[k].who)} · ${esc(RC[k].ctx)}</div></div><b class="d ye">${RC[k].v}</b></div>`).join('')||'<p class="mu sm">Play a game to start the book.</p>';
   const CA=SAVE.career||{games:0,wins:0,pyd:0,ryd:0,reyd:0,td:0};$('#lgCar').innerHTML=`<div><div class="d">${CA.wins}/${CA.games}</div><div class="k">Wins / games</div></div><div><div class="d">${(CA.pyd+CA.ryd+CA.reyd).toLocaleString()}</div><div class="k">Total yds</div></div><div><div class="d">${CA.td}</div><div class="k">TDs</div></div>`;lgExtra()}
@@ -1497,7 +1499,7 @@ function newRun(diff,mode,opt){opt=opt||{};
 }
 
 // ---------- draft ----------
-const PREF={QB:['QB'],RB:['RB','FLEX'],WR:['WR1','WR2','FLEX'],TE:['TE','FLEX'],OL:['OL'],DEF:['DEF']};
+const PREF={QB:['QB'],RB:['RB','FLEX2'],WR:['WR1','WR2','FLEX'],TE:['TE','FLEX','FLEX2'],OL:['OL'],DEF:['DEF']};
 const DSLOTS=()=>E.SLOTS.concat('DEF'),slotTaken=(r,s)=>s==='DEF'?!!r.def:!!r.roster[s];
 const openSlots=()=>DSLOTS().filter(s=>!slotTaken(SAVE.run,s));
 const slotFor=p=>(PREF[p.pos]||[]).find(s=>!slotTaken(SAVE.run,s));
@@ -1505,11 +1507,11 @@ let posF='ALL',spinning=false,selI=0,shown=[];
 function reelSet(el,txt){el.style.transition='none';el.style.transform='none';el.classList.remove('blur');el.innerHTML=`<div>${esc(txt)}</div>`}
 function reelSpin(el,items,fin,ms,done){const L=[...items,fin];el.innerHTML=L.map(s=>`<div>${esc(s)}</div>`).join('');el.style.transition='none';el.style.transform='translateY(0)';el.classList.add('blur');void el.offsetHeight;
   el.style.transition=`transform ${ms}ms cubic-bezier(.12,.62,.22,1)`;el.style.transform=`translateY(-${(L.length-1)*40}px)`;setTimeout(()=>{el.classList.remove('blur');done&&done()},ms)}
-function slotsHTML(nx){const r=SAVE.run;return DSLOTS().map(s=>{const p=s==='DEF'?r.def:r.roster[s];const c=p?ovrHue(p.ovr):'';return`<div class="glass slot ${p?'f':''} ${s===nx?'nx':''}" ${p&&s!==nx?`style="border-color:${ovrHue(p.ovr,.55)}"`:''}><div class="c">${s}</div><div class="d" ${p?`style="color:${c}"`:''}>${p?p.ovr:'—'}</div></div>`}).join('')}
+function slotsHTML(nx){const r=SAVE.run;return DSLOTS().map(s=>{const p=s==='DEF'?r.def:r.roster[s];const c=p?ovrHue(p.ovr):'';return`<div class="glass slot ${p?'f':''} ${s===nx?'nx':''}" ${p&&s!==nx?`style="border-color:${ovrHue(p.ovr,.55)}"`:''}><div class="c">${slotS(s)}</div><div class="d" ${p?`style="color:${c}"`:''}>${p?p.ovr:'—'}</div></div>`}).join('')}
 // 12/09: draft strip OVRs on a red -> orange -> yellow -> green scale (50 and under red, 95+ bright green)
 function ovrHue(v,a){const t=Math.max(0,Math.min(1,(v-50)/45));return`hsla(${Math.round(t*135)},${88-t*10}%,${56+t*4}%,${a||1})`}
 function draft(landed){
-  show('draft');const r=SAVE.run;if(r.erespins==null)r.erespins=r.era||r.daily?0:1;
+  show('draft');const r=SAVE.run;if(r.roster.FLEX&&r.roster.FLEX.pos==='RB'&&!r.roster.FLEX2){r.roster.FLEX2=r.roster.FLEX;delete r.roster.FLEX}/* a draft that was under way when the second flex arrived */if(r.erespins==null)r.erespins=r.era||r.daily?0:1;
   $('#dInfo').innerHTML=`↻ Team ${r.respins} · Year ${r.erespins}`;
   const eraOK=!!(r.spin&&eraChoices(r.spin).length);
   $('#rsT').textContent='↻ '+r.respins;$('#rsT').disabled=!r.spin||!r.respins||spinning;$('#rsE').textContent='↻ '+r.erespins;$('#rsE').disabled=!r.spin||!r.erespins||!eraOK||spinning;
@@ -1538,9 +1540,9 @@ function draft(landed){
   cards.forEach((el,i)=>{el.onclick=()=>{if(i===selI)return;Snd.tap();el.scrollIntoView({behavior:RM()?'auto':'smooth',inline:'center',block:'nearest'})}});
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const i=+e.target.dataset.i;cardArt(e.target.querySelector('canvas'),shown[i])}}),{root:pool,rootMargin:'0px 240px'});cards.forEach(el=>io.observe(el));
   const setSel=(i,anim)=>{selI=i;cards.forEach((el,j)=>el.classList.toggle('sel',j===i));const p=shown[i];if(!p)return;const fit=(PREF[p.pos]||[]).filter(x=>!slotTaken(r,x));if(!fit.includes(asSlot))asSlot=fit[0];
-    $('#asRow').innerHTML=fit.length>1?`<span class="mu sm">Draft as</span>`+fit.map(x=>`<button class="chip ${x===asSlot?'on':''}" data-as="${x}">${x}</button>`).join(''):'';
+    $('#asRow').innerHTML=fit.length>1?`<span class="mu sm">Draft as</span>`+fit.map(x=>`<button class="chip ${x===asSlot?'on':''}" data-as="${x}">${slotL(x)}</button>`).join(''):'';
     $$('#asRow [data-as]').forEach(b=>b.onclick=()=>{Snd.tap();asSlot=b.dataset.as;setSel(selI,false)});
-    $('#dp').textContent='DRAFT TO '+asSlot;$('#slots').innerHTML=slotsHTML(asSlot);
+    $('#dp').textContent='DRAFT TO '+slotL(asSlot);$('#slots').innerHTML=slotsHTML(asSlot);
     $('#dots').innerHTML=shown.length<=12?shown.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join(''):`<span class="c mu sm">${i+1} / ${shown.length}</span>`;if(anim)countUp(cards[i])};
   let st=0;pool.onscroll=()=>{clearTimeout(st);st=setTimeout(()=>{const m=pool.scrollLeft+pool.clientWidth/2;let b=0,bd=1e9;cards.forEach((el,j)=>{const d=Math.abs(el.offsetLeft+el.offsetWidth/2-m);if(d<bd){bd=d;b=j}});if(b!==selI){setSel(b,true);Snd.tick()}},70)};
   if(cards[selI]){pool.scrollLeft=cards[selI].offsetLeft+cards[selI].offsetWidth/2-pool.clientWidth/2;setSel(selI,false);setTimeout(()=>countUp(cards[selI]),landed?380:0)}else $('#slots').innerHTML=slotsHTML(openSlots()[0]);
@@ -1579,7 +1581,7 @@ function revealFx(t){const at=(ms,f)=>setTimeout(()=>{if($('#mbox .rv'))f()},RM(
 function pickP(p,want){const r=SAVE.run,s=want&&(PREF[p.pos]||[]).includes(want)&&!slotTaken(r,want)?want:slotFor(p);if(!s)return;asSlot=null;Snd.pick();const q=Object.assign({},p);delete q.hid;delete q.scout;if(s==='DEF')r.def=q;else r.roster[s]=q;r.spin=null;selI=0;
   const done=!openSlots().length;if(s!=='DEF')colAdd(q);if(done){r.phase='season';r.chips=r.respins;r.goals=GM.pickGoals(gridRng(r.seed+4242),3+(PP().goal4?1:0))}save();done?hub():draft();
   // the reveal: the card flips to show the real season, tier and ratings
-  modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">DRAFTED TO ${esc(s)}</span><span class="c mu sm">${esc(E.DATA.teams[q.fk].city)} · ${q.season}</span></div><div class="rv rv-${q.tier||'base'}"><div class="rays"></div>${q.tier==='allpro'||q.tier==='legend'?`<div class="rvt">${q.tier==='legend'?'★ Legend ★':'All-Pro'}</div>`:''}${tcard(q,0,'big')}</div><p class="mu sm" style="text-align:center">${q.tier?esc(TIERL[q.tier]+' card'+(q.abil&&q.abil.length?': '+q.abil.map(a=>(E.ABIL_BY[a]||{}).desc).join('. '):'')+'.'):'Base card: the real '+q.season+' season.'}</p><button class="btn pri" id="cmX">${done?'TO THE SEASON':'NEXT SPIN'}</button>`);
+  modal(`<div class="sec" style="width:100%"><span class="d" style="font-size:22px">DRAFTED TO ${esc(slotL(s))}</span><span class="c mu sm">${esc(E.DATA.teams[q.fk].city)} · ${q.season}</span></div><div class="rv rv-${q.tier||'base'}"><div class="rays"></div>${q.tier==='allpro'||q.tier==='legend'?`<div class="rvt">${q.tier==='legend'?'★ Legend ★':'All-Pro'}</div>`:''}${tcard(q,0,'big')}</div><p class="mu sm" style="text-align:center">${q.tier?esc(TIERL[q.tier]+' card'+(q.abil&&q.abil.length?': '+q.abil.map(a=>(E.ABIL_BY[a]||{}).desc).join('. '):'')+'.'):'Base card: the real '+q.season+' season.'}</p><button class="btn pri" id="cmX">${done?'TO THE SEASON':'NEXT SPIN'}</button>`);
   $('#mbox').classList.add('center');cardArt($('#mbox canvas'),q);$('#mbox .rv .tcard').insertAdjacentHTML('beforeend','<i class="cback"></i>');revealFx(q.tier);
   $('#cmX').onclick=()=>{$('#modal').classList.remove('dim');if(done&&PK().camp)campModal();else closeModal()}}
 
@@ -1593,11 +1595,11 @@ function hub(){
   $('#hStrip').innerHTML=r.sched.map((_,i)=>{const x=r.res[i],mq=MQ[i]!=null?' mq':'';const cell=(i&&SB.includes(i)?'<i class="sep"></i>':'')+(x?`<b class="${x.won?'w':x.tie?'t':'l'}${mq}">${x.won?'W':x.tie?'T':'L'}</b>`:i===done&&r.phase==='season'?`<b class="n${mq}">${i+1}</b>`:`<b class="${mq}">${mq?'★':''}</b>`);return cell+(bm.includes(i+1)?`<b class="m" title="Trade deadline">⚡</b>`:'')}).join('');
   $('#hChips').textContent='Trade chips: '+r.chips;$('#hLead').innerHTML=leadersHTML(r);$('#hGoals').innerHTML=goalsHTML(r);
   const ro=r.roster;
-  $('#hRos').innerHTML=E.SLOTS.map((s,i)=>{const p=ro[s],c=TEAMC[p.fk]||YOU;return`<button class="glass rc ${p.tier?'tb-'+p.tier:''} ${mcls(p)}" data-s="${s}" style="background:linear-gradient(110deg,${c[0]},#0e1730 70%)"><span class="ovr ${ovc(p.ovr)}">${p.ovr}</span><span style="min-width:0"><div class="c">${s} · ${yy(p.season)} ${esc(p.fk)}${p.hit?' <span class="rd">−'+p.hit+'</span>':''}${r.camp&&r.camp[s]?' <span class="gr">+'+r.camp[s]+' camp</span>':''}</div><div class="d">${esc(shortNm(p))}</div></span></button>`}).join('');
+  $('#hRos').innerHTML=RS(ro).map((s,i)=>{const p=ro[s],c=TEAMC[p.fk]||YOU;return`<button class="glass rc ${p.tier?'tb-'+p.tier:''} ${mcls(p)}" data-s="${s}" style="background:linear-gradient(110deg,${c[0]},#0e1730 70%)"><span class="ovr ${ovc(p.ovr)}">${p.ovr}</span><span style="min-width:0"><div class="c">${slotL(s,p)} · ${yy(p.season)} ${esc(p.fk)}${p.hit?' <span class="rd">−'+p.hit+'</span>':''}${r.camp&&r.camp[s]?' <span class="gr">+'+r.camp[s]+' camp</span>':''}</div><div class="d">${esc(shortNm(p))}</div></span></button>`}).join('');
   {const d=r.def,st=r.fr&&r.fr.staff,dc=st&&st.dc,lk=dcLinked(dc,d);if(d){const c=TEAMC[d.fk]||YOU;$('#hRos').insertAdjacentHTML('beforeend',`<div class="defrow ${lk?'on':''}"><button class="glass rc ${d.tier?'tb-'+d.tier:''}" data-def="1" style="background:linear-gradient(110deg,${c[0]},#0e1730 70%)"><span class="ovr ${ovc(d.ovr)}">${d.ovr}</span><span style="min-width:0"><div class="c">DEF · ${yy(d.season)} ${esc(d.fk)}</div><div class="d">${esc(shortNm(d))}</div></span></button>`+
     (dc?`<span class="lk" aria-label="${lk?'Coached them link':'no link'}">${lk?'<i></i><b>COACHED THEM +2</b><i></i>':''}</span><div class="glass rc dcc"><span class="ovr" style="font-size:13px">${'★'.repeat(dc.stars)}</span><span style="min-width:0"><div class="c">DC · ${esc(STAFF.dc[dc.trait][0])}</div><div class="d">${esc(dc.name)}</div></span></div>`:'')+'</div>');
     $('#hRos [data-def]').onclick=()=>{Snd.tap();cardModal(Object.assign({slot:'DEF'},d))}}}
-  $$('#hRos .rc[data-s]').forEach(b=>b.onclick=()=>{Snd.tap();cardModal(Object.assign({slot:b.dataset.s},ro[b.dataset.s]))});
+  $$('#hRos .rc[data-s]').forEach(b=>b.onclick=()=>{Snd.tap();cardModal(Object.assign({slot:slotL(b.dataset.s,ro[b.dataset.s])},ro[b.dataset.s]))});
   $('#hSched').innerHTML=r.sched.map((ref,i)=>{const x=r.res[i],t=E.teamSeason(ref.fk,ref.s);return (SB.includes(i)&&i<n?`<p class="secH">${SECN[secOf(n,i)]}</p>`:'')+`<div class="${!x&&i===done&&r.phase==='season'?'nx':''}"><span class="mu">WK ${i+1}</span><span>${ref.s} ${esc(t.city)} <span class="mu">${t.w}-${t.l}</span>${MQ[i]!=null?` <span class="pill mqp">★ ${esc(MQ[i])}</span>`:''}</span><span class="${x?(x.won?'gr':x.tie?'ye':'rd'):'mu'}">${x?(x.won?'W ':x.tie?'T ':'L ')+x.me+'-'+x.them:''}</span></div>`}).join('')+(r.po&&r.po.log?r.po.log.map(x=>`<div><span class="or">${esc(x.rd.slice(0,4))}</span><span>${esc(x.opp)}</span><span class="${x.won?'gr':'rd'}">${x.won?'W':'L'} ${x.me}-${x.them}</span></div>`).join(''):'');
   const need=GH.has(r.heat,'nodeal')?null:bm.find(b=>b===done&&!r.moves[b]);
   if(r.phase==='season'&&need){
@@ -1672,13 +1674,13 @@ async function runDrill(week){
   $('#fin').classList.add('on');
   if(!of){$('#fin').innerHTML=`<p class="h" style="font-size:30px">${head}</p><p class="li">Nobody in that band beats your current starters, so no team called.</p><button class="btn pri" id="fc">Back to the season</button>`;$('#fc').onclick=done;return}
   const choose=()=>{
-    $('#fin').innerHTML=`<p class="h ${tier==='depth'?'':'gr'}" style="font-size:26px">${head}</p><p class="mu sm" style="margin:-4px 0 8px">${sub}</p>`+of.picks.map((o,i)=>{const p=o.player,tip=GE.fofx(GE.foOf(frOf(r))).tips&&o===of.picks.slice().sort((a,b)=>(b.player.ovr-b.current.ovr)-(a.player.ovr-a.current.ovr))[0];return`<button class="opt" data-i="${i}" style="text-align:left"><div class="top"><div><p class="or h" style="font-size:13px;margin:0">INCOMING · ${o.slot}${tip?' <span class="pill" style="background:var(--cy);color:#04121a">ANALYTICS PICK</span>':''}</p><b style="font-size:19px">${esc(p.name)}</b><span class="mu sm" style="display:block">${yy(p.season)} ${esc(E.DATA.teams[p.fk].city)} · ${attrLine(p)}</span><span class="mu sm" style="display:block">Replaces ${esc(o.current.name)} (${o.current.ovr})</span>${cmpBox(p,o.current)}</div><span class="ovr ${ovc(p.ovr)}">${p.ovr}</span></div></button>`}).join('')+`<button class="btn ghost" id="decl">Decline</button>`;
+    $('#fin').innerHTML=`<p class="h ${tier==='depth'?'':'gr'}" style="font-size:26px">${head}</p><p class="mu sm" style="margin:-4px 0 8px">${sub}</p>`+of.picks.map((o,i)=>{const p=o.player,tip=GE.fofx(GE.foOf(frOf(r))).tips&&o===of.picks.slice().sort((a,b)=>(b.player.ovr-b.current.ovr)-(a.player.ovr-a.current.ovr))[0];return`<button class="opt" data-i="${i}" style="text-align:left"><div class="top"><div><p class="or h" style="font-size:13px;margin:0">INCOMING · ${slotL(o.slot,p)}${tip?' <span class="pill" style="background:var(--cy);color:#04121a">ANALYTICS PICK</span>':''}</p><b style="font-size:19px">${esc(p.name)}</b><span class="mu sm" style="display:block">${yy(p.season)} ${esc(E.DATA.teams[p.fk].city)} · ${attrLine(p)}</span><span class="mu sm" style="display:block">Replaces ${esc(o.current.name)} (${o.current.ovr})</span>${cmpBox(p,o.current)}</div><span class="ovr ${ovc(p.ovr)}">${p.ovr}</span></div></button>`}).join('')+`<button class="btn ghost" id="decl">Decline</button>`;
     $$('#fin .opt').forEach(x=>x.onclick=()=>pay(of.picks[+x.dataset.i]));$('#decl').onclick=done};
   const pay=o=>{const cs=r.roster[o.cost.slot],p=o.player;
-    $('#fin').innerHTML=`${of.picks.length===1?`<p class="h" style="font-size:22px">${head}</p><p class="mu sm" style="margin:-4px 0 6px">${sub}</p>`:''}<p class="h gr" style="font-size:24px">${esc(p.name)} · ${o.slot}</p>
+    $('#fin').innerHTML=`${of.picks.length===1?`<p class="h" style="font-size:22px">${head}</p><p class="mu sm" style="margin:-4px 0 6px">${sub}</p>`:''}<p class="h gr" style="font-size:24px">${esc(p.name)} · ${slotL(o.slot,p)}</p>
    <div class="card"><div class="top"><div><p class="h" style="font-size:20px">${esc(p.name)}</p><span class="mu sm">${yy(p.season)} ${esc(E.DATA.teams[p.fk].city)} · ${attrLine(p)}</span></div><span class="ovr ${ovc(p.ovr)}">${p.ovr}</span></div><p class="mu sm" style="margin:8px 0 0">Replaces ${esc(o.current.name)} (${o.current.ovr}).</p>${cmpBox(p,o.current)}</div>
    <p class="h" style="font-size:18px">THE COST</p>
-   <button class="opt" id="payHit"><b>${esc(cs.name)} (${o.cost.slot}) −${o.cost.ovrHit} OVR</b><span>Chemistry hit for the rest of the run: ${cs.ovr} → ${cs.ovr-o.cost.ovrHit}, every rating drops with it.</span></button>
+   <button class="opt" id="payHit"><b>${esc(cs.name)} (${slotL(o.cost.slot,cs)}) −${o.cost.ovrHit} OVR</b><span>Chemistry hit for the rest of the run: ${cs.ovr} → ${cs.ovr-o.cost.ovrHit}, every rating drops with it.</span></button>
    <button class="opt" id="payChip" ${r.chips?'':'disabled'}><b>Spend 1 trade chip</b><span>${r.chips?'You have '+r.chips+' (re-spins you saved in the draft).':'No chips: save re-spins in the draft to earn them.'}</span></button>
    <button class="btn ghost" id="back">${of.picks.length>1?'Back to the offers':'Decline'}</button>`;
     const take=()=>{r.roster[o.slot]=Object.assign({},p);r.clout=Math.max(0,r.clout-5);save();done()};
@@ -1701,8 +1703,8 @@ function runEnd(){
    ${hkEndHTML(r)}${M.perfect?`<div class="card chase"><p class="h ye" style="font-size:18px">${r.champ?'A PERFECT SEASON':'UNBEATEN REGULAR SEASON'}</p><p class="mu sm" style="margin:4px 0 0">${esc(recStr(r))}${r.champ?' and the title':''}. It's in your Trophy Room.</p></div>`:''}
    ${M.goals.length?`<div class="card"><p class="h" style="font-size:16px">SEASON GOALS ${gl}/${M.goals.length}</p>${M.goals.map(g=>`<div class="mrow"><span>${g.done?'✓':'✗'} ${esc(g.lab)}</span><b class="${g.done?'gr':'rd'}">${g.cur}/${g.tgt}</b></div>`).join('')}</div>`:''}
    ${M.awards.length?`<div class="nrec">${M.awards.map(x=>`<span class="pill">🏅 ${esc(GM.AWN[x.a])} · ${esc(shortNm(x.p))}</span>`).join('')}</div>`:''}
-   ${M.mast.length?`<div class="card"><p class="h" style="font-size:16px">MASTERY</p>${M.mast.map(x=>`<div class="mrow"><span>${x.s} · ${esc(shortNm(x.p))}${x.tierUp?` <span class="pill" style="background:var(--ye);color:#1a1400">${GM.MTN[x.tierUp].toUpperCase()}!</span>`:''}</span><b class="${x.d>=0?'gr':'rd'}">${x.d>=0?'+':''}${x.d} MP</b></div>`).join('')}</div>`:''}
-   ${r.champ?`<div class="card" style="border-color:#ffd23f66"><p class="h ye" style="font-size:18px">HALL OF FAME</p><p class="mu sm" style="margin:4px 0 0">All 7 starters from this title team are enshrined. See them in Legacy.</p></div>`:''}
+   ${M.mast.length?`<div class="card"><p class="h" style="font-size:16px">MASTERY</p>${M.mast.map(x=>`<div class="mrow"><span>${slotL(x.s,x.p)} · ${esc(shortNm(x.p))}${x.tierUp?` <span class="pill" style="background:var(--ye);color:#1a1400">${GM.MTN[x.tierUp].toUpperCase()}!</span>`:''}</span><b class="${x.d>=0?'gr':'rd'}">${x.d>=0?'+':''}${x.d} MP</b></div>`).join('')}</div>`:''}
+   ${r.champ?`<div class="card" style="border-color:#ffd23f66"><p class="h ye" style="font-size:18px">HALL OF FAME</p><p class="mu sm" style="margin:4px 0 0">Everyone on this title team's offense is enshrined. See them in Legacy.</p></div>`:''}
    ${(r.newRecs||[]).filter(x=>x.prev!=null).length?`<div class="nrec">${r.newRecs.filter(x=>x.prev!=null).map(x=>`<span class="pill">★ New record · ${esc(REC_L[x.key])}: ${x.v}</span>`).join('')}</div>`:''}
    <button class="btn pri" id="again">NEW RUN</button><button class="btn ghost" id="toHome">Home</button>`);
   $('#again').onclick=()=>{closeModal();SAVE.run=null;save();newRunModal()};$('#toHome').onclick=()=>{closeModal();SAVE.run=null;save();home()};
@@ -1807,12 +1809,19 @@ function movePath(r0,mv,side,v,tEnd,dur){const S=u=>{u=Math.max(0,Math.min(1,u))
   const want=t=>{let lag=0,dx=0;for(const q of m){if(t<q.t0)continue;lag+=q.lag*(S((t-q.t0)/.3)-S((t-q.tc-.1)/1));const f=S((t-q.t0)/.18)-S((t-q.tc+.04)/.3),c=S((t-q.tc+.04)/.5)-S((t-q.tc-.46)/(q.te-q.tc-.46));dx+=q.sd*(q.fk*f-q.st*c)}const p=r0(t-lag);return[fxc(p[0]+dx),p[1]]};
   let p=want(0);const a=[p];for(let i=1;i<N;i++){const w=want(i*DT),dx=w[0]-p[0],dy=w[1]-p[1],d=Math.hypot(dx,dy),k=d>v*DT?v*DT/d:1;p=[p[0]+dx*k,p[1]+dy*k];a.push(p)}
   return t=>{const u=Math.max(0,t/DT),i=Math.min(N-2,Math.floor(u)),w=Math.min(1,u-i);return[a[i][0]+(a[i+1][0]-a[i][0])*w,a[i][1]+(a[i+1][1]-a[i][1])*w]}}
+// who is standing in each spot on this play (engine personnel()): V.who maps a field spot to a roster slot when it isn't the usual man.
+const manOf=id=>id==='RBx'?V.subOff:V.who&&V.who[id]||id;
+// a change of backs: the new man jogs in from the near sideline while the other one jogs off. RBx is the man leaving; he's gone at the snap.
+function subJog(ev,a,p0){const M=a.meta,s=ev.subIn,pre=M.pre||0;if(!s||pre<.3)return;const ro=ev.mine?V.my:V.opp.roster,on=ro&&ro[s.on],spot=E.manAt(ev,'RB')===s.on?'RB':null;if(!on||!spot)return;
+  a.ov.push(t=>t<pre+.7?{k:'tag',p:a.pos('RB',t),t:(s.rest?'FRESH LEGS · ':'NOW IN · ')+lastNm(on.name),c:'#5cf28a'}:null);
+  if(!p0||s.fresh||E.manAt(ev,'FLEX')===s.off)return;if(M.cut)p0=ready(ev.yl).RB;/* opened on a cut: he's already leaving the huddle */V.subOff=s.off;M.sub=1;const d=p0[0]<C?-1:1,f=a.pos;a.pos=(id,t)=>id==='RBx'?[p0[0]+d*(t<.35?6*t*t/.7:1.05+(t-.35)*6),p0[1]-Math.min(1.2,t)]:f(id,t)}
+const lastNm=n=>String(n||'').split(' ').slice(-1)[0].toUpperCase();
 function buildAnim(ev){
   const L=ev.yl,fm=FMN[ev.form]?ev.form:pickForm(ev),sh=shellOf(ev),F=form(L,fm,sh),tr={},end=Math.min(110,L+(ev.yards||0)),side=ev.type==='run'&&ev.hole&&ev.hole.side?ev.hole.side:hsh(ev),ov=[];let PRE=.45,dur,ball,hud,metric;
   const M={type:ev.type==='run'?'run':ev.result==='sack'||ev.result==='scramble'?'qb':'pass',res:ev.result,carrier:ev.type==='run'?'RB':'QB',dive:!!ev.td||(ev.type==='run'&&(ev.yards||0)<=2&&ev.togo<=2&&!ev.fumble),big:ev.result==='sack'||ev.result==='int'||!!ev.fumble,tackle:!ev.td&&!ev.safety&&ev.result!=='incomplete',contested:!!ev.contested};M.falls={};M.face={};M.eyes=null;const mvL=[],rxL=[];CJ=hN(ev,40)+(ev.down||1)*.13;
   // realism pass part 2: the engine's called play; improv routes (scramble drill): short men work back to the QB's side, deep men keep going
   const PLy=ev.play&&E.PLAY?(ev.rt&&E.PLAY[ev.play]?Object.assign({},E.PLAY[ev.play],ev.rt):E.PLAY[ev.play]):null,lnm=s=>String(s||'').split(' ').slice(-1)[0].toUpperCase(),impR=(f,t0,es)=>t=>{if(t<=t0)return f(t);const a=f(t0),dp=a[1]-L,u=ease(Math.min(1,(t-t0)/1.3)),tx=dp>13?fxc(a[0]+es*2.5):fxc(a[0]+es*6),ty=dp>13?Math.min(108.5,a[1]+5):Math.max(L+2.5,Math.min(a[1],L+9));return[a[0]+(tx-a[0])*u,a[1]+(ty-a[1])*u]};
-  const off=ev.mine?V.my:(V.opp.roster||{}),olN=(off.OL&&off.OL.name)||'O-Line',diffD=E.DIFF[SAVE.run.diff].d;
+  const off=E.onField(ev.mine?V.my:(V.opp.roster||{}),ev.who),olN=(off.OL&&off.OL.name)||'O-Line',diffD=E.DIFF[SAVE.run.diff].d;
   const D0=ev.mine?V.opp.def:{rush:diffD,cov:diffD,rund:diffD},D=defShown(ev,D0);
   const dN=ev.mine?(V.drill?'deadline D':V.opp.short):'your D';
   const abL=ev.abil&&ev.abil.length?{t:'⚡ '+ev.abil.map(a=>a.sig?'★ '+a.who.split(' ').slice(-1)[0].toUpperCase()+"'S "+(SIGN[a.id]||(E.ABIL_BY[a.id]||{label:a.id}).label).toUpperCase()+' · SIGNATURE MOMENT':(E.ABIL_BY[a.id]||{label:a.id}).label.toUpperCase()+' · '+a.who.split(' ').slice(-1)[0]).join('  ⚡ '),c:ev.abil.some(a=>a.sig)?'#ff9a1f':'#ffd23f'}:null;
@@ -2025,7 +2034,7 @@ function buildAnim(ev){
   // the bootleg, the RPO pull and a back whose legs are going (12/24)
   if(ev.boot&&ev.trk)ov.push(t=>t>.95&&t<1.9?{k:'tag',p:tr.QB(t),t:'BOOTLEG',c:'#3fe0e8'}:null);
   if(ev.pull&&ev.trk&&ev.trk.thr!=null)ov.push(t=>t>ev.trk.thr-.35&&t<ev.trk.thr+.6?{k:'tag',p:tr.QB(t),t:'RPO · PULLS IT AND THROWS',c:'#3fe0e8'}:null);
-  if(ev.tired&&off.RB)ov.push(t=>t>dur-.75?{k:'tag',p:tr.RB(Math.min(t,dur)),t:off.RB.name.split(' ').slice(-1)[0].toUpperCase()+(ev.tired>1?' IS WORN DOWN':"'S LEGS ARE GETTING HEAVY"),c:'#ff9a5a'}:null);
+  const tS=ev.tiredS||'RB';if(ev.tired&&off[tS]&&tr[tS])ov.push(t=>t>dur-.75?{k:'tag',p:tr[tS](Math.min(t,dur)),t:off[tS].name.split(' ').slice(-1)[0].toUpperCase()+(ev.tired>1?' IS WORN DOWN':"'S LEGS ARE GETTING HEAVY"),c:'#ff9a5a'}:null);
   // out of bounds (Update 1): the carrier works to the near sideline and steps out; the clock stops
   if(ev.oob&&!ev.td){const cid=M.type==='run'?(ev.kept?'QB':'RB'):M.res==='complete'?M.tg:M.res==='scramble'?'QB':null;if(cid&&tr[cid]){const f0=tr[cid],e0=f0(dur),sx=e0[0]<C?-.4:2*C+.4,t1=M.res==='complete'&&M.arr!=null?Math.min(dur-.5,M.arr+.1):dur*.45,dx=sx-e0[0];
     tr[cid]=t=>{const p=f0(t);if(t<=t1)return p;const u=ease(Math.min(1,(t-t1)/Math.max(.3,dur-t1)));return[p[0]+dx*u,p[1]]};M.tackle=false;M.dive=false;ov.push(t=>t>dur-.45&&t<dur+.6?{k:'tag',p:tr[cid](Math.min(t,dur)),t:'OUT OF BOUNDS · CLOCK STOPS',c:'#ffd23f'}:null)}}
@@ -2191,7 +2200,7 @@ async function showEv(ev){
   // the scoreboard (and momentum bar) wait for the play to finish: no more points on the board at the snap (12/23, Nick)
   const s1=V.score,m1=V.mom;if(hold){V.score=s0;V.mom=m0}const land=()=>{V.score=s1;V.mom=m1};
   if(k==='hand'){V.hand=ev.hand;return}
-  if(k==='drive'){if(V.live){V.live.hurry=null;V.live.to=false}V.hzAuto=!!ev.hurry;clkBtns();if(V.skip&&ev.mine)V.skip=false;V.cond=!V.drill&&!ev.key&&!SAVE.set.full;V.mine=ev.mine;V.los=ev.yl;V.down=1;V.togo=Math.min(10,100-ev.yl);freezeWalk();cutCam(ev.yl-5);V.pose=form(ev.yl);V.metric=null;V.hud=null;
+  if(k==='drive'){if(V.live){V.live.hurry=null;V.live.to=false}V.hzAuto=!!ev.hurry;clkBtns();if(V.skip&&ev.mine)V.skip=false;V.cond=!V.drill&&!ev.key&&!SAVE.set.full;V.mine=ev.mine;V.los=ev.yl;V.down=1;V.togo=Math.min(10,100-ev.yl);freezeWalk();V.who=null;cutCam(ev.yl-5);V.pose=form(ev.yl);V.metric=null;V.hud=null;
     banner(ev.mine?'YOUR BALL':V.opp.short.toUpperCase()+' BALL',(ev.key?'KEY DRIVE · '+yd(ev.yl)+(ev.hurry?' · HURRY-UP':''):yd(ev.yl))+(ev.stTag?' · '+ev.stTag:''),ev.key?'#ff7a1a':ev.mine?'#3fe0e8':'#ffd23f');return wait(V.cond?.55:1.0)}
   if(k==='pat'){V.ticker=`${ev.mine?'You':V.opp.short}: ${ev.pat==='two'?'2-pt try':'PAT'} ${ev.ok?'good':'no good'}`;if(ev.pat==='two'||!ev.ok){banner(ev.pat==='two'?(ev.ok?'2-POINT GOOD':'2-POINT FAILS'):'PAT MISSED','',ev.ok===ev.mine?'#5cf28a':'#ff5a5a');if(ev.ok&&ev.mine)Snd.crowd(.6,1.2)}return wait(ev.pat==='two'?1.1:.3)}
   if(k==='onside'){banner('ONSIDE KICK',ev.rec?(ev.mine?'YOU RECOVER':V.opp.short.toUpperCase()+' RECOVER'):'RECOVERED BY '+(ev.mine?V.opp.short.toUpperCase():'YOU'),ev.rec===ev.mine?'#5cf28a':'#ff5a5a');Snd.crowd(ev.rec===ev.mine?.8:.3,1.4);return wait(1.3)}
@@ -2211,7 +2220,7 @@ async function showEv(ev){
     if(ev.ctx&&ev.ctx.dcall){banner('🛡️ '+E.CARDS[ev.card].label.toUpperCase(),'DEFENSIVE CALL · IT HOLDS THIS DRIVE','#ffd23f');Snd.crowd(.5,1.2);await wait(.9)}
     if(ev.trick){banner(E.TRICKS[ev.trick].label.toUpperCase(),ev.trickWin?'TRICK PLAY · PERFECT SPOT':ev.trickLast?'TRICK PLAY · LAST CHANCE':'TRICK PLAY · FORCED','#3fe0e8');Snd.crowd(.5,1.2);await wait(.9)}
     if(V.auto&&!V.replay&&!V.drill){land();V.anim=null;V.pose=form(V.los);return}/* simming: nothing to draw */
-    freezeWalk();const a=safeAnim(ev);a.meta.clk=[c0,ev.cs!=null?ev.cs:c0,V.clock];V.metric=null;await animate(a);land();V.hud=a.hud(a.dur);V.metric=a.metric(a.dur);
+    freezeWalk();V.who=ev.who||null;V.subOff=null;const sb=ev.subIn&&!ev.subIn.fresh&&!V.skip&&!V.auto&&V.pose&&V.pose.RB?V.pose.RB.slice():null;if(sb){const f=form(ev.yl).RB,d=sb[0]<C?-1:1;V.pose=Object.assign({},V.pose,{RB:[f[0]+d*5,f[1]-1.5]});if(V.wv)V.wv=Object.assign({},V.wv,{RB:[-d*3,0]})}const a=safeAnim(ev);if(ev.subIn)subJog(ev,a,sb);a.meta.clk=[c0,ev.cs!=null?ev.cs:c0,V.clock];V.metric=null;await animate(a);land();V.hud=a.hud(a.dur);V.metric=a.metric(a.dur);
     if(!ev.g&&V.drill){const T=E.DRILL_T;V.clock=Math.max(0,V.clock-(ev.result==='incomplete'?T.incomplete:ev.result==='sack'?T.sack:ev.type==='run'?T.run:T.play))}
     V.ticker=playText(ev)+(ev.oob?' · out of bounds':'');if(ev.hurry!=null)V.hzAuto=!!ev.hurry;
     if(ev.twoMin){Snd.whistle();banner('TWO-MINUTE WARNING','','#ff7a1a');await wait(V.cond?.6:1)}
@@ -2410,11 +2419,11 @@ function planFit(r,o){const f=frOf(r),d=o.def,bon=Math.min(5,1+GE.fx(f.fac).plan
 function planFor(r,o){const f=frOf(r);if(GH.has(r.heat,'locked'))return'balanced';if(f.plan!=='auto')return f.plan;const fit=planFit(r,o);return['ground','air','quick','balanced'].sort((a,b)=>fit[b]-fit[a])[0]}
 // ratings and game options for one game, from everything above
 // player sim 1b (12/13): run-long QB-receiver chemistry (r.chem, keyed QB card|receiver card) and his season receiving for DC shading
-const CHS=['WR1','WR2','TE','FLEX','RB'],chemKey=(my,s)=>my.QB&&my[s]?pkey(my.QB)+'>'+pkey(my[s]):null;
+const CHS=['WR1','WR2','TE','FLEX','RB','FLEX2'],chemKey=(my,s)=>my.QB&&my[s]?pkey(my.QB)+'>'+pkey(my[s]):null;
 function chemOpts(r,my){const c={},sr={};CHS.forEach(s=>{const k=chemKey(my,s);if(k&&r.chem&&r.chem[k])c[s]=r.chem[k];const t=my[s]&&r.ps&&r.ps[pkey(my[s])];if(t&&t.gp)sr[s]={reyd:t.reyd||0,gp:t.gp}});return{chem:c,seasonRec:sr}}
 function chemAfter(r,my,pl){r.chem=r.chem||{};CHS.forEach(s=>{const k=chemKey(my,s);if(!k)return;const g=pl[my[s].name];if(g)r.chem[k]=E.chemNext(r.chem[k]||0,g)})}
-function frApply(r,my,o){const f=frOf(r),plan=planFor(r,o),fit=planFit(r,o)[plan]||0,s=f.staff,opts=chemOpts(r,my),add=(slots,keys,b)=>{if(!b)return;slots.forEach(sl=>{const p=my[sl];if(p)keys.forEach(k=>{if(typeof p[k]==='number')p[k]=Math.max(30,Math.min(99,Math.round(p[k]+b)))})})};
-  const OFFS=['QB','RB','WR1','WR2','TE','FLEX','OL'],chem=Math.round((f.chem-50)/25),X=GE.fx(f.fac),tr=X.off;
+function frApply(r,my,o){const f=frOf(r),plan=planFor(r,o),fit=planFit(r,o)[plan]||0,s=f.staff,opts=chemOpts(r,my),add=(slots,keys,b)=>{if(!b)return;/* the second flex gets what his own position room gets */const x2=my.FLEX2;if(x2&&(slots.includes('RB')&&x2.pos==='RB'||slots.includes('FLEX')&&x2.pos==='TE'))slots=slots.concat('FLEX2');slots.forEach(sl=>{const p=my[sl];if(p)keys.forEach(k=>{if(typeof p[k]==='number')p[k]=Math.max(30,Math.min(99,Math.round(p[k]+b)))})})};
+  const OFFS=['QB','RB','WR1','WR2','TE','FLEX','FLEX2','OL'],chem=Math.round((f.chem-50)/25),X=GE.fx(f.fac),tr=X.off;
   OFFS.forEach(sl=>my[sl]&&bumpP(my[sl],chem+tr));
   const FO=GE.fofx(GE.foOf(f)),BO=GE.foOf(f).boost;GE.POS_IDS.forEach(k=>{add(GE.POS[k].slots,GE.POS[k].keys,FO.pos[k]);(GE.POS[k].plus||[]).forEach(([sl,ks])=>add([sl],ks,FO.pos[k]))});if(BO==='hype')OFFS.forEach(sl=>my[sl]&&bumpP(my[sl],1));
   const pb=X.prac;add(['RB'],['power','burst'],X.rbP);add(['OL'],['rb'],X.olR);add(['OL'],['pb'],X.olP);
@@ -2520,15 +2529,15 @@ function planModal(r,go){const f=frOf(r),po=r.phase==='po',ref=po?r.po.opp:r.sch
     <div class="k">PRACTICE FOCUS</div><div class="pgL">${Object.keys(PRACS).map(k=>`<button class="pgR ${f.prac===k?'on':''}" data-q="${k}"><b>${PRACS[k][0]}</b><span>${k==='defense'&&schemeOf(f).k!=='none'?'Your scheme hits 35% harder':PRACS[k][1]}${GE.fx(f.fac).prac&&k!=='rest'&&k!=='defense'?' (+1 facility)':''}</span></button>`).join('')}</div>`};
   const strN=()=>f.prac==='defense'?1.35:1,looks=()=>[null,sc0(),...['WR1','WR2','TE','FLEX'].filter(k=>o.roster[k]).map(k=>({k:'double',slot:k,str:strN()}))].map(s=>[skey(s),s]);
   const def=()=>{const S=scout(null),R0=o.roster,q=R0.QB,sc=schemeOf(f),cur=sc0(),C=S&&cur?scout(cur):null,by=(a,b)=>S?S.share[b]-S.share[a]:0;
-    const slots=['WR1','WR2','TE','FLEX','RB'].filter(k=>R0[k]).sort(by);
-    const bar=k=>{const p=R0[k];if(!S)return`<div class="pgB"><span class="pgBn"><b>${esc(p.name)}</b><i>${k==='FLEX'?p.pos:k.replace(/\d/,'')} · ${p.ovr}</i></span><span class="pgBb"></span><span class="pgBv mu">…</span></div>`;const v=S.share[k],c=C?C.share[k]:null,dl=c!=null?Math.round((c-v)*100):0;return`<div class="pgB"><span class="pgBn"><b>${esc(p.name)}</b><i>${k==='FLEX'?p.pos:k.replace(/\d/,'')} · ${p.ovr}</i></span><span class="pgBb"><em style="width:${Math.round(v*100/Math.max(.01,S.share[slots[0]]))}%"></em></span><span class="pgBv">${pc(v)}${c!=null&&Math.abs(dl)>=1?`<i class="${dl<0?'gr':'rd'}">${dl>0?'+':''}${dl}</i>`:''}</span></div>`};
-    const rz=S?slots.filter(k=>k!=='RB').sort((a,b)=>S.rzShare[b]-S.rzShare[a])[0]:null;
+    const slots=['WR1','WR2','TE','FLEX','RB','FLEX2'].filter(k=>R0[k]).sort(by);
+    const bar=k=>{const p=R0[k];if(!S)return`<div class="pgB"><span class="pgBn"><b>${esc(p.name)}</b><i>${k==='FLEX'||k==='FLEX2'?p.pos:k.replace(/\d/,'')} · ${p.ovr}</i></span><span class="pgBb"></span><span class="pgBv mu">…</span></div>`;const v=S.share[k],c=C?C.share[k]:null,dl=c!=null?Math.round((c-v)*100):0;return`<div class="pgB"><span class="pgBn"><b>${esc(p.name)}</b><i>${k==='FLEX'||k==='FLEX2'?p.pos:k.replace(/\d/,'')} · ${p.ovr}</i></span><span class="pgBb"><em style="width:${Math.round(v*100/Math.max(.01,S.share[slots[0]]))}%"></em></span><span class="pgBv">${pc(v)}${c!=null&&Math.abs(dl)>=1?`<i class="${dl<0?'gr':'rd'}">${dl>0?'+':''}${dl}</i>`:''}</span></div>`};
+    const rz=S?slots.filter(k=>R0[k].pos!=='RB').sort((a,b)=>S.rzShare[b]-S.rzShare[a])[0]:null;
     const opt=(k,slot,lab,sub)=>{const on=sc.k===k&&(k!=='double'||sc.slot===slot);return`<button class="pgR ${on?'on':''}" data-sc="${k}" data-sl="${slot||''}"><b>${lab}</b><span>${sub}</span></button>`};
     const dbls=['WR1','WR2','TE','FLEX'].filter(k=>R0[k]).sort(by);
     return`<div class="k">THEIR OFFENSE</div><div class="pgTiles">${tile(o.offRating,'OFFENSE',lg(o.offRating))}${tile(S?pc(S.passRate):'…','PASS PLAYS')}${tile(S?pc(S.big):'…','20+ YD PLAYS')}</div>
     <div class="pgQ"><b>${esc(q.name)}</b><i>QB · ${q.ovr}</i><span>${QBTAGS(q).join(' · ')||'Game manager'} · ACC ${q.acc} · ARM ${q.arm} · MOB ${q.mob} · IQ ${q.iq}</span></div>
     <div class="k">WHO GETS THE BALL <span class="pgKs">share of targets${C?' · change with your scheme':''}</span></div><div class="pgBars">${slots.map(bar).join('')}</div>
-    <p class="pgN">${!S?'Scouting their offense…':`Runs ${pc(1-S.passRate)} of snaps with ${esc(R0.RB.name)} (${R0.RB.ovr}). Red zone: passes ${pc(S.rzPass)}, looks for ${esc(R0[rz].name)} first. Projected the way the game plays them, vs an average D.`}</p>
+    <p class="pgN">${!S?'Scouting their offense…':`Runs ${pc(1-S.passRate)} of snaps with ${esc(R0.RB.name)} (${R0.RB.ovr})${R0.FLEX2&&R0.FLEX2.pos==='RB'?' and '+esc(R0.FLEX2.name)+' ('+R0.FLEX2.ovr+')':''}. Red zone: passes ${pc(S.rzPass)}, looks for ${esc(R0[rz].name)} first. Projected the way the game plays them, vs an average D.`}</p>
     <div class="k">YOUR SCHEME <span class="pgKs">one a game</span></div><p class="pgN">${SCHEMES.double[1]}</p><div class="pgL">${opt('none',null,SCHEMES.none[0],SCHEMES.none[1])}
     ${dbls.map(k=>{const D2=scout({k:'double',slot:k,str:strN()});return opt('double',k,'Double '+esc(R0[k].name),`${k==='FLEX'?R0[k].pos:k.replace(/\d/,'')} · ${R0[k].ovr} · ${S?pc(S.share[k]):'…'} of targets${D2&&S?` → ~${pc(D2.share[k])} doubled`:''}`)}).join('')}
     ${opt('box',null,'Stack the box vs '+esc(R0.RB.name),SCHEMES.box[1])}</div>
@@ -2616,7 +2625,7 @@ async function playReel(items,slow,title){if(!V||V.replay)return;const keep={sco
   $('#fin').classList.remove('on');V.auto=false;V.skip=false;V.replay=true;V.slow=slow;V.reelSkip=false;V.banner=null;
   for(let k=0;k<items.length&&!V.reelSkip;k++){const ev=items[k].ev;V.mine=ev.mine;V.los=ev.yl;V.down=ev.down;V.togo=ev.togo;V.anim=null;cutCam(ev.yl-5);V.pose=form(ev.yl);V.hud=null;V.metric=null;V.cel=null;setG(ev.g);V.ticker=playText(ev);
     banner(title,items.length>1?`${k+1} OF ${items.length} · ${ev.mine?'YOU':V.opp.short.toUpperCase()}`:(ev.mine?'YOU':V.opp.short.toUpperCase()),'#ff7a1a');await pause(900);if(V.reelSkip)break;
-    const a=safeAnim(ev);await animate(a);V.hud=a.hud(a.dur);V.metric=a.metric(a.dur);
+    V.who=ev.who||null;const a=safeAnim(ev);await animate(a);V.hud=a.hud(a.dur);V.metric=a.metric(a.dur);
     if(ev.td){celStart(a.meta.carrier,ev.mine);Snd.horn();Snd.crowd(ev.mine?1:.4,2)}else if(ev.big)Snd.crowd(.7,1.4);
     if(!V.reelSkip)await pause(1500)}
   if(!V)return;V.replay=false;V.slow=1;V.skip=false;V.reelSkip=false;V.banner=null;V.anim=null;V.score=keep.score;V.q=keep.q;V.clock=keep.clock;V.ticker=keep.ticker;$('#fin').classList.add('on')}
@@ -2738,13 +2747,13 @@ function drawFrame(now){
   // players, back to front
   const pose=id=>live?live.pos(id,t):(V.pose[id]||form(V.los)[id]);
   const car=live&&M.carrier?pose(M.carrier):null;
-  const list=[...OFF.map(id=>[id,'o']),...DEF.map(id=>[id,'d'])].map(([id,s])=>{const p=pose(id);return{id,s,p,sc:PA(p[0],p[1])}}).sort((x,y)=>x.sc[1]-y.sc[1]);
+  const list=[...OFF.map(id=>[id,'o']),...(live&&M.sub&&t<(M.pre||0)?[['RBx','o']]:[]),...DEF.map(id=>[id,'d'])].map(([id,s])=>{const p=pose(id);return{id,s,p,sc:PA(p[0],p[1])}}).sort((x,y)=>x.sc[1]-y.sc[1]);
   if(live&&M.glow&&t>(M.pre||0)){const pu=.5+.5*Math.sin(now/110);list.forEach(o=>{const g=M.glow[o.id];if(!g||o.s!=='o')return;const[px,py]=o.sc,s=(0.75+0.95*(py-H0())/(BB()-H0()))*Math.min(1.15,W/390);cx.save();cx.shadowColor='#ffd23f';cx.shadowBlur=18;cx.strokeStyle=g==='wall'?'#4aa3ff':'#ffd23f';cx.globalAlpha=.55+.4*pu;cx.lineWidth=3;cx.beginPath();cx.ellipse(px,py-1,20*s,7*s,0,0,7);cx.stroke();
     if(g==='trail'){const q0=live.pos(o.id,Math.max(0,t-.25)),[bx,by]=PA(q0[0],q0[1]);cx.strokeStyle='#ffd23f';cx.globalAlpha=.5;cx.lineWidth=6*s;cx.lineCap='round';cx.beginPath();cx.moveTo(bx,by-22*s);cx.lineTo(px,py-22*s);cx.stroke()}
     if(g==='spin'||g==='power'){cx.globalAlpha=.6*pu;cx.beginPath();cx.arc(px,py-24*s,26*s,0,7);cx.stroke()}cx.restore()})}
   list.forEach(o=>{const st=pstate(o.id,o.s,o.p,t,live,M,car,dt),[px,py]=o.sc;if(py<H*.12||py>H+80)return;
     const s=(0.75+0.95*(py-H0())/(BB()-H0()))*Math.min(1.15,W/390)*.92;
-    const fd=!live&&V.cel&&V.cel.id!==o.id&&performance.now()-V.cel.t0<CEL_DUR*1000;if(fd)cx.globalAlpha=.22;
+    const fd=!live&&V.cel&&V.cel.id!==o.id&&performance.now()-V.cel.t0<CEL_DUR*1000;if(fd)cx.globalAlpha=.22;if(M&&M.sub&&t<(M.pre||0)){if(o.id==='RBx')cx.globalAlpha=Math.max(0,Math.min(1,((M.pre||0)-t)/.4));else if(o.id==='RB')cx.globalAlpha=Math.min(1,t/.3)}
     if(!live&&V.cel&&V.cel.id===o.id&&performance.now()-V.cel.t0<CEL_DUR*1000){cx.save();cx.fillStyle=(V.cel.mine?'#ffd23f':'#ff5a5a')+'33';cx.shadowColor=V.cel.mine?'#ffd23f':'#ff5a5a';cx.shadowBlur=24;cx.beginPath();cx.ellipse(px,py,34*s,12*s,0,0,7);cx.fill();cx.restore()}
     const lk=fieldLook(o);if(useRig()){const mo=V.mo||(V.mo={}),m=mo[o.s+o.id]||(mo[o.s+o.id]={}),g=rigGoal(o,st,live,M,t,dt,s,car,m);RIG.rig(cx,px+(st.mx||0)*s*.5,py,s,Object.assign({},o.s==='o'?offK:defK,{lk,num:o.s==='o'?lk.num:null,pose:RIG.motion(m,g),yaw:m.yawOut,cam:.32,cage:/^(OL|DL)/.test(o.id),lod:s*(V.zm||1)<RIG_LOD}))}
     else fig(cx,px+(st.mx||0)*s*.5,py-(st.hop||0),s,Object.assign({},o.s==='o'?offK:defK,st,{tag:o.s==='o'?TAG[o.id]:'',face:o.s==='o'?-1:1,lk,num:o.s==='o'?lk.num:null}));cx.globalAlpha=1;
@@ -2803,15 +2812,15 @@ const CEL={
 };
 const CEL_BASE={QB:'sky',RB:'spike',WR:'shimmy',TE:'dunk'},CEL_DUR=2.4;
 const celUnlocked=(p,k)=>{const c=CEL[k];if(!c)return false;if(c.g==='base')return true;if(c.g==='sig'){const m=mOf(p);return!!(m&&m.mt>=c.mt)}return(HK().cels||[]).includes(k)};
-function celPick(id,mine){const pre=id.replace(/\d+$/,''),pl=mine&&V.my?V.my[id]:null,pos=pl?pl.pos:pre==='FLEX'?'WR':pre;
+function celPick(id,mine){const pre=id.replace(/\d+$/,''),pl=mine&&V.my?V.my[manOf(id)]:null,pos=pl?pl.pos:pre==='FLEX'?'WR':pre;
   if(pl){const c=ccOf(pl);if(c&&c.cel&&celUnlocked(pl,c.cel))return c.cel}
   return CEL_BASE[pos]||'pump'}
 function celStart(id,mine){const k=celPick(id,mine);V.cel={id,t0:performance.now(),k,mine};V.crowdT=performance.now();V.crowdC=mine?'#ffd23f':'#ff5a5a';if(CEL[k].fx==='boom'&&mine){confetti(60);setTimeout(()=>V&&confetti(60),700)}}
-function fieldLook(o){const c=V.lkc||(V.lkc={}),ck=(V.mine?'m':'o')+o.s+o.id;if(c[ck])return c[ck];
-  const mineSide=(o.s==='o')===V.mine,pre=o.id.replace(/\d+$/,''),pos=pre==='FLEX'?'WR':pre==='WR'?'WR':pre;let L;
-  if(mineSide&&o.s==='o'&&V.my&&V.my[o.id]&&V.my[o.id].pos!=='OL')L=lookOf(V.my[o.id]);
+function fieldLook(o){const c=V.lkc||(V.lkc={}),mn=o.s==='o'?manOf(o.id):o.id,ck=(V.mine?'m':'o')+o.s+(mn||o.id);if(c[ck])return c[ck];
+  const mineSide=(o.s==='o')===V.mine,pre=o.id.replace(/\d+$/,''),xp=mn==='FLEX2'&&V.opp&&V.opp.roster&&V.opp.roster.FLEX2,pos=xp?xp.pos:mn==='RB'?'RB':pre==='FLEX'?'WR':pre;let L;
+  if(mineSide&&o.s==='o'&&V.my&&V.my[mn]&&V.my[mn].pos!=='OL')L=lookOf(V.my[mn]);
   else if(mineSide&&pre==='OL'&&V.my&&V.my.OL)L=lookOf(null,V.my.OL.fk+'|OL'+o.id,'OL');
-  else L=lookOf(null,(mineSide?'YOU':V.oppAbbr)+'|'+o.id,pos);
+  else L=lookOf(null,(mineSide?'YOU':V.oppAbbr)+'|'+(mn||o.id),pos);
   return c[ck]=L}
 function pstate(id,side,p1,t,a,M,car,dt){
   const ph=V.ph||(V.ph={}),line=id.slice(0,2)==='OL'||id.slice(0,2)==='DL';
