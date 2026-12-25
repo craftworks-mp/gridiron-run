@@ -6,7 +6,7 @@ import{buildField,envScene,blobTex,X,Z,KX}from'./field.js';
 const $=s=>document.querySelector(s),cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{const t=cl((v-a)/(b-a),0,1);return t*t*(3-2*t)},hyp=Math.hypot,PI=Math.PI;
 const S0=1.4,HOLD=1.4,TAIL=1.3;
 // the plays, each recorded from the sim by tools/record_play.py
-const PLAYS=[['hitch','play.json'],['lead','play-lead.json'],['deep','play-deep.json']];
+const PLAYS=[['hitch','play.json'],['lead','play-lead.json'],['deep','play-deep.json'],['contested','play-contested.json'],['breakup','play-breakup.json'],['beaten','play-beaten.json']];
 const get=async f=>{const r=await fetch(f);if(!r.ok)throw Error(f+' '+r.status);return r.json()};
 const say=t=>$('#msg').textContent=t;
 
@@ -22,7 +22,7 @@ async function boot(){
   buildField(sc,{ez:'#7d1a2a',name:'HOUSTON',los:play.los,togo:play.togo});
 
   // ---- the men ---------------------------------------------------------------------------------------------------------------------
-  const men={},list=[],MEN=play.men;let N,SN,THR,ARR,CAR,END,paths,stay,GUN,CP,turnIn,HAND,b0,q0,AIM,CX,CY,mvs,LEN;
+  const men={},list=[],MEN=play.men;let FT=null,JMP={},N,SN,THR,ARR,CAR,END,paths,stay,GUN,CP,turnIn,HAND,b0,q0,AIM,CX,CY,mvs,LEN;
   const pathOf=id=>{const a=play.p[id],n=a.length/2,sn=SN;return t=>{const u=cl(Math.max(t,sn)*30,0,n-1.001),i=Math.floor(u),f=u-i;return[X(a[i*2]+(a[i*2+2]-a[i*2])*f),Z(a[i*2+1]+(a[i*2+3]-a[i*2+1])*f)]}};
   // everything that depends on which play is on: where each man goes, how the ball is thrown and where it is caught
   function readPlay(){N=play.dur;SN=play.pre;THR=play.thr;ARR=play.arr;CAR=play.car;END=SN+play.end;LEN=HOLD+(N-SN)+TAIL;
@@ -35,7 +35,7 @@ async function boot(){
   {const p0=paths.RB,A=[X(28.75),Z(58.15)],a=p0(THR),b=paths.QB(THR);if(stay.RB&&hyp(a[0]-b[0],a[1]-b[1])<1.2)paths.RB=t=>{const q=p0(t),w=ss(SN+.15,SN+1.15,t);return[q[0]+(A[0]-q[0])*w,q[1]+(A[1]-q[1])*w]}}
   // the field is squeezed sideways, so men who pass close would run through each other: ease any pair apart to body width (under half a yard each)
   {const ids=MEN.map(m=>m.id),n=play.p.QB.length/2,ox={},ln=id=>/^(OL|DL)/.test(id);ids.forEach(id=>ox[id]=new Float32Array(n*2));
-    const sn=SN;for(let round=0;round<5;round++){for(let i=Math.floor(SN*30);i<n;i++)for(let k=0;k<4;k++)for(let a=0;a<ids.length;a++)for(let b=a+1;b<ids.length;b++){const A=ids[a],Bb=ids[b],hit=A===CAR||Bb===CAR;if(hit&&i/30>ARR+.2)continue;const oa=ox[A],ob=ox[Bb],pa=paths[A](i/30),pb=paths[Bb](i/30),dx=pa[0]+oa[i*2]-pb[0]-ob[i*2],dz=pa[1]+oa[i*2+1]-pb[1]-ob[i*2+1],d=hyp(dx,dz)||.01,m=(ln(A)&&ln(Bb)?(A[0]===Bb[0]?.60:.80):round?.86:.72)*S0;if(d<m){const u=(m-d)/d*.5;oa[i*2]+=dx*u;oa[i*2+1]+=dz*u;ob[i*2]-=dx*u;ob[i*2+1]-=dz*u}}
+    const sn=SN;for(let round=0;round<5;round++){for(let i=Math.floor(SN*30);i<n;i++)for(let k=0;k<4;k++)for(let a=0;a<ids.length;a++)for(let b=a+1;b<ids.length;b++){const A=ids[a],Bb=ids[b],hit=A===CAR||Bb===CAR;if(hit&&i/30>ARR+.2&&!play.loose)continue;const oa=ox[A],ob=ox[Bb],pa=paths[A](i/30),pb=paths[Bb](i/30),dx=pa[0]+oa[i*2]-pb[0]-ob[i*2],dz=pa[1]+oa[i*2+1]-pb[1]-ob[i*2+1],d=hyp(dx,dz)||.01,m=(ln(A)&&ln(Bb)?(A[0]===Bb[0]?.60:.80):round?.86:.72)*S0;if(d<m){const u=(m-d)/d*.5;oa[i*2]+=dx*u;oa[i*2+1]+=dz*u;ob[i*2]-=dx*u;ob[i*2+1]-=dz*u}}
     for(const id of ids){let o=ox[id];for(let k=0;k<(round?8:26);k++){const c=o.slice();for(let i=0;i<n;i++)for(let m=0;m<2;m++)c[i*2+m]=(o[Math.max(0,i-1)*2+m]+o[i*2+m]*2+o[Math.min(n-1,i+1)*2+m])/4;o=c}ox[id]=o}}
     for(const id of ids){const o=ox[id],f=paths[id];paths[id]=t=>{const u=cl(Math.max(t,sn)*30,0,n-1.001),i=Math.floor(u),w=u-i,q=f(t);q[0]+=o[i*2]+(o[i*2+2]-o[i*2])*w;q[1]+=o[i*2+1]+(o[i*2+3]-o[i*2+1])*w;return q}}}
   // the sim moves the catcher half the way to the ball in the instant he has it, and the recorded path spreads that over the tenth before it. Put him
@@ -43,7 +43,9 @@ async function boot(){
   if(play.catch){const c=play.catch.man,f=paths[CAR],A=ARR,x=X(c[0]),z=Z(play.los+c[1]),vx=(X(c[0]+c[2]*.05)-X(c[0]-c[2]*.05))/.1,vz=-c[3],e=f(A),D=[x-e[0],z-e[1]];
     paths[CAR]=t=>{const q=f(t);if(t<=A-.3||t>=A+.5)return q;if(t<=A){const w=ss(A-.3,A-.05,t);return[q[0]+(x+vx*(t-A)-q[0])*w,q[1]+(z+vz*(t-A)-q[1])*w]}const k=1-ss(A,A+.5,t);return[q[0]+D[0]*k,q[1]+D[1]*k]}
     // the sim's last spot is where the ball is down, and falling carries a man this size almost a yard and a half past his feet: the tackle slows him that much
-    const a=f(END-.3),b=f(END-.05),l=hyp(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l;for(const id of[CAR,play.by]){const g=paths[id],E=END;paths[id]=t=>{const q=g(t),k=1.4*ss(E-.55,E+.35,t);return[q[0]-ux*k,q[1]-uz*k]}}}
+    const a=f(END-.3),b=f(END-.05),l=hyp(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l;for(const id of[CAR,play.by].filter(Boolean)){const g=paths[id],E=END;paths[id]=t=>{const q=g(t),k=play.loose?0:1.4*ss(E-.55,E+.35,t);return[q[0]-ux*k,q[1]-uz*k]}}}
+  // two men at the ball: he is where the sim had him, so the man fighting him for it is the one who gets moved the width of a body, away from him
+  FT=play.fight&&play.kind!=='beaten'?play.fight:null;JMP={};if(FT){const g=paths[FT.d],c=paths[CAR],A=ARR,m=.60*S0;let SD=0,bd=9;for(let t=SN+.5;t<A-.2;t+=.05){const a=g(t),b=c(t),d=hyp(a[0]-b[0],a[1]-b[1]);if(d<bd){bd=d;SD=a[0]>=b[0]?1:-1}}paths[FT.d]=t=>{const q=g(t),w=ss(A-.6,A-.15,t)*(1-ss(A+.3,A+.9,t)),p=c(t);if(t<A-.15&&t>SN+.3){const al=q[1]-p[1],m2=.52*S0,la=q[0]-p[0];if(Math.abs(al)<m2){const need=Math.sqrt(m2*m2-al*al),k=SD*la;if(k<need)q[0]+=SD*(need-k)*(1-w)}}if(w<=0)return q;const dx=q[0]-p[0],dz=q[1]-p[1],d=hyp(dx,dz)||.01;if(d>=m)return q;const u=(m-d)/d*w;return[q[0]+dx*u,q[1]+dz*u]}}
   }
   const ballAt=t=>{const u=cl(t*30,0,play.ball.length/3-1.001),i=Math.floor(u),f=u-i,b=play.ball;return[0,1,2].map(k=>b[i*3+k]+(b[i*3+3+k]-b[i*3+k])*f)};
   const ballXZ=t=>{const b=ballAt(Math.max(t,SN));return[X(b[0]),Z(b[1])]};
@@ -62,6 +64,8 @@ async function boot(){
         y=v>1?mv:last;if(turnIn&&t>turnIn.a&&t<=ARR+.12)y=turnIn.y;else if(turnIn&&t>ARR+.12&&t<ARR+.62){const g=ss(ARR+.10,ARR+.62,t);let A=mv-turnIn.y;A=Math.atan2(Math.sin(A),Math.cos(A));if(Math.sign(A)!==turnIn.s&&Math.abs(A)>1.2)A+=turnIn.s*2*PI;y=turnIn.y+A*g}}
       else if(off)y=v>1.5?mv:t>THR?tb:v<.8?last:mv;
       else{const away=dif(mv,tb);y=v<1?tb:t<THR&&away>1.1&&v<4.6?tb+(away<2.2?Math.sign(Math.sin(mv-tb))*.5:0):v<2.6&&away>.9?tb:mv}
+      // he bought it: his hips and shoulders open the wrong way until he sees it
+      for(const k of play.fakes||[])if(k.id===id&&k.b>=.08&&t>k.t-.08&&t<k.t+k.b+.12)y=Math.atan2(k.d[0]*KX,-k.d[1]);
       last=y;a[i]=y}
     for(let i=1;i<n;i++){let d=a[i]-a[i-1];while(d>PI){a[i]-=2*PI;d-=2*PI}while(d<-PI){a[i]+=2*PI;d+=2*PI}}
     let c=a;for(let k=0;k<5;k++){const o=c.slice();for(let i=0;i<n;i++)o[i]=(c[Math.max(0,i-2)]+c[Math.max(0,i-1)]*2+c[i]*2+c[Math.min(n-1,i+1)]*2+c[Math.min(n-1,i+2)])/8;c=o}
@@ -79,6 +83,7 @@ async function boot(){
   list.forEach((m,i)=>{const h=k=>hsh(i+1,k),L=h(1)<.5,ol=m.role==='ol',w=.23+h(2)*.06,g=.09+h(3)*.09;SET[m.id]={lean:(ol?.30:.46)+h(4)*.14,hip:(ol?.92:.90)-h(5)*.05,back:ol?.10:.06,lf:[w,L?g:-g],rf:[w,L?-g:g],la:[.8,1.15,1.1],ra:[.8,1.15,1.1],chop:1,style:ol?0:h(6)<.45?1:h(6)<.7?2:0,hi:(h(7)-.5)*.10,ph:h(8)*6}});
   const mixP=(a,b,w)=>{const m=(x,y)=>x+(y-x)*w,v=(x,y)=>x.map((q,i)=>m(q,y[i]));return{lean:m(a.lean,b.lean),hip:m(a.hip,b.hip),back:m(a.back||0,b.back||0),lf:v(a.lf,b.lf),rf:v(a.rf,b.rf),la:v(a.la,b.la),ra:v(a.ra,b.ra),nod:m(a.nod||0,b.nod||0),chop:w>.6?b.chop:0}};
   const top=(m,t,d)=>{let v=0;for(let i=0;i<=4;i++){const k=m.kin(t+d*i/4);v=Math.max(v,hyp(k.vx,k.vz))}return v};
+  const GATHER={lean:.55,hip:.80,lf:[.17,.12,0],rf:[.17,-.16,0],la:[-.5,1.2,.7],ra:[-.5,1.2,.7]},LEAP={lean:.06,hip:1.0,lf:[.12,.10,.20],rf:[.13,-.24,.06],la:[1.6,1.2,.5],ra:[1.6,1.2,.5],nod:-.2},SLIP={lean:1.05,hip:.66,lf:[.34,.26],rf:[.30,-.42],la:[1.0,1.0,.5],ra:[1.0,1.0,.5],nod:-.3};
   const DOWN={lean:.25,hip:1.0,lf:[.24,.09],rf:[.15,-.13],la:[2.2,1.0,.7],ra:[1.9,1.0,.9]};
   // the passer: his real throwing hand, and the way to the spot the sim threw to. He sets up side-on, and moves forward through the throw
   const T0=-.75,T1_=.95,QH={lean:.16,hip:.97,lf:[.20,.05],rf:[.20,-.05],la:[.8,1.2,1.4],ra:[.8,1.2,1.4]};
@@ -93,8 +98,13 @@ async function boot(){
     [CX,CY]=(()=>{const y=men[CAR].yaw(ARR),p=pathOf(CAR)(ARR);return[cl(((X(b0[0])-p[0])*Math.cos(y)-(Z(b0[1])-p[1])*Math.sin(y))/S0,-.42,.42),cl(b0[2]-1.27,-.30,.48)]})();
     // caught in stride: the very spot where the sim has the hands meet the ball (CP.p), the way it is flying there (CP.d), and the same spot
     // seen from him: how far to his left, how high, how far ahead (CP.o). Nothing about the catch is set by hand after this
-    CP=null;if(!turnIn&&play.catch){const c=play.catch,p=[X(c.at[0]),c.at[2]*S0,Z(play.los+c.at[1])],q=paths[CAR](ARR),y=men[CAR].yaw(ARR),dx=p[0]-q[0],dz=p[2]-q[1],r=[q0[0],2.8,q0[1]],ft=ARR-THR,h=10.7*ft*ft/8*S0,d=[p[0]-r[0],p[1]-r[1]-4*h,p[2]-r[2]],l=hyp(...d),o=[dx*Math.cos(y)-dz*Math.sin(y),p[1],dx*Math.sin(y)+dz*Math.cos(y)];
-      const back=r=>{const b=[q0[0]+(p[0]-q0[0])*r,q0[1]+(p[2]-q0[1])*r],m=paths[CAR](THR+ft*r),w=men[CAR].yaw(THR+ft*r),x=b[0]-m[0],z=b[1]-m[1];return x*Math.cos(w)-z*Math.sin(w)};CP={p,d:d.map(v=>v/l),o,side:back(.8)<0?-1:1}}}
+    CP=null;if((!turnIn||play.fight)&&play.catch){const c=play.catch,p=[X(c.at[0]),c.at[2]*S0,Z(play.los+c.at[1])],q=paths[CAR](ARR),y=men[CAR].yaw(ARR),dx=p[0]-q[0],dz=p[2]-q[1],r=[q0[0],2.8,q0[1]],ft=ARR-THR,h=10.7*ft*ft/8*S0,d=[p[0]-r[0],p[1]-r[1]-4*h,p[2]-r[2]],l=hyp(...d),o=[dx*Math.cos(y)-dz*Math.sin(y),p[1],dx*Math.sin(y)+dz*Math.cos(y)];
+      // the sim counts from the middle of his body; real hands meet the ball out in front of it, a little earlier on its way in
+      if(FT||play.kind==='beaten'){const g=p[1]/S0<1.95?.40*S0:0,hd=hyp(d[0],d[2])||1,ux=d[0]/hd,uz=d[2]/hd;let n=0;while(n<30&&hyp(p[0]-ux*n*.03-q[0],p[2]-uz*n*.03-q[1])<g)n++;p[0]-=ux*n*.03;p[2]-=uz*n*.03;const X_=p[0]-q[0],Z_=p[2]-q[1];o[0]=X_*Math.cos(y)-Z_*Math.sin(y);o[2]=X_*Math.sin(y)+Z_*Math.cos(y)}
+      const back=r=>{const b=[q0[0]+(p[0]-q0[0])*r,q0[1]+(p[2]-q0[1])*r],m=paths[CAR](THR+ft*r),w=men[CAR].yaw(THR+ft*r),x=b[0]-m[0],z=b[1]-m[1];return x*Math.cos(w)-z*Math.sin(w)};CP={p,d:d.map(v=>v/l),o,side:back(.8)<0?-1:1}}
+    // how high each of the two has to go: what the sim says, or a little more if this body's arms are shorter than the sim's
+    if(FT){const z=play.catch.at[2]*S0,f=(id,n)=>{const h=Math.max(n>0||z/men[id].S>2.3?n:0,z/men[id].S-2.20);if(h>.03)JMP[id]={T:ARR,h,air:Math.sqrt(h/5.35)}};f(CAR,FT.need);f(FT.d,FT.dneed);
+      const q=paths[FT.d](ARR-.05),y=men[FT.d].yaw(ARR-.05),dx=CP.p[0]-q[0],dz=CP.p[2]-q[1];FT.s=dx*Math.cos(y)-dz*Math.sin(y)>=0?1:-1}}
   Man.prototype.cues=function(t){const c={st:0,hands:[]},r=this.role,s=this.S,id=this.id;
     const line=r==='ol'||r==='dl',pre=t<=SN+(line?.03:r==='qb'?.30:.06+hsh(this.n,9)*.08);
     if(line){const run=t>THR+.45&&(this.sp>1.7||(this.mode==='move'||this.mode==='run')&&this.sp>1.0);// after the throw the rush turns and chases
@@ -118,8 +128,8 @@ async function boot(){
       c.spine=[.12,.19];// tall in the pocket: a straight back tipped a little forward, the same as his set stance (the slide steps come from a crouch)
       if(e<T0+.1){const w=ss(SN+(GUN?.40:.16),SN+(GUN?.62:.40),t)*(1-ss(T0-.02,T0+.1,e));for(const h of[1,-1])c.hands.push({s:h,c:[.075,-.05,.31],w,pole:[.8,-.8,-.2]})}
       c.look=e<0?[X(b0[0]+(26-b0[0])*(1-ss(-1.1,-.75,e))*.8),2,Z(84-(84-b0[1])*ss(-1.1,-.75,e))]:[G.ball.x,G.ball.y,G.ball.z];c.lookW=.8}
-    if(id===CAR&&CP){// caught in stride. One man, one rule: his hands meet the ball at the sim's spot, one each side of the way it is coming, palms to it
-      const y=this.k.yaw,cy=Math.cos(y),sy=Math.sin(y),[ol,oh,of]=CP.o,at=[this.k.x+ol*cy+of*sy,oh,this.k.z-ol*sy+of*cy],w=ss(ARR-.36,ARR-.07,t)*(1-ss(ARR+.16,ARR+.44,t));
+    if(id===CAR&&CP){// caught in stride (or gone for and knocked away). One man, one rule: his hands meet the ball at the sim's spot, one each side of the way it is coming, palms to it
+      const y=this.k.yaw,cy=Math.cos(y),sy=Math.sin(y),[ol,oh,of]=CP.o,at=[this.k.x+ol*cy+of*sy,oh+lift(t),this.k.z-ol*sy+of*cy],w=ss(ARR-.36,ARR-.07,t)*(1-ss(ARR+.16,ARR+.44,t));
       if(t>ARR-1.0&&t<ARR+.16){c.look=[G.ball.x,G.ball.y,G.ball.z];c.lookW=ss(ARR-1.0,ARR-.7,t);c.lookSide=CP.side}
       if(w>0){const[dx,dy,dz]=CP.d,l=hyp(dx,dz)||1;let lx=dz/l,lz=-dx/l;if(lx*cy-lz*sy<0){lx=-lx;lz=-lz}// sideways to the ball's path, toward his left hand
         // fingers up for a ball at the chest or higher, down for a low one: square to the way the ball flies
@@ -128,22 +138,38 @@ async function boot(){
     if(id===CAR){const w=CP?0:ss(ARR-.46,ARR-.14,t)*(1-ss(ARR+.16,ARR+.42,t));if(!CP&&t>ARR-1.0&&t<ARR+.2){c.look=[G.ball.x,G.ball.y,G.ball.z];c.lookW=1}
       if(w>0)for(const h of[1,-1]){c.hands.push({s:h,c:[.09+CX*h,CY-.01,.40],w,pole:[.8,-.8,.1]})}
       if(!CP&&t>ARR-.8&&t<ARR+.3){c.hip=.99;c.tall=1}
-      const k=CP?ss(ARR+.16,ARR+.46,t):ss(ARR+.12,ARR+.42,t);if(k>0){c.arms=1;c.hands.push({s:cside,c:[.235,-.185,.215],w:k,pole:[.75,-.5,-1.1],fing:[-.35,.62,.70],palm:[-.25,.45,-.86]});for(const m of mvs){const by=men[(play.rx[0]||{}).id],u0=ss(m.t0-.05,m.t0+.13,t)*(1-ss(m.t1-.05,m.t1+.12,t));if(u0>0&&by){const p=v3(by,B.chest),me=v3(this,B.chest),fw=((p[0]-me[0])*Math.sin(this.k.yaw)+(p[2]-me[2])*Math.cos(this.k.yaw))/s,u=u0*ss(-.12,.2,fw);c.hands.push({s:-cside,p:[p[0],p[1]+.1,p[2]],w:u,pole:[.8,-.3,-.2],curl:-1})}}}}
+      const k=play.loose?0:CP?ss(ARR+.16,ARR+.46,t):ss(ARR+.12,ARR+.42,t);if(k>0){c.arms=1;c.hands.push({s:cside,c:[.235,-.185,.215],w:k,pole:[.75,-.5,-1.1],fing:[-.35,.62,.70],palm:[-.25,.45,-.86]});for(const m of mvs){const by=men[(play.rx[0]||{}).id],u0=ss(m.t0-.05,m.t0+.13,t)*(1-ss(m.t1-.05,m.t1+.12,t));if(u0>0&&by){const p=v3(by,B.chest),me=v3(this,B.chest),fw=((p[0]-me[0])*Math.sin(this.k.yaw)+(p[2]-me[2])*Math.cos(this.k.yaw))/s,u=u0*ss(-.12,.2,fw);c.hands.push({s:-cside,p:[p[0],p[1]+.1,p[2]],w:u,pole:[.8,-.3,-.2],curl:-1})}}}}
     else if(t>ARR&&!this.off_&&r!=='dl'){const q=men[CAR];c.look=v3(q,B.chest);c.lookW=.8;const d=hyp(q.wp[0]-this.k.x,q.wp[2]-this.k.z),w=(1-ss(1.3,2.2,d))*(id===play.by?ss(END-.4,END-.1,t):play.falls[id]!=null?ss(play.falls[id]-.35,play.falls[id]-.05,t):.0);if(w>0){const p=v3(q,B.belly);for(const h of[1,-1])c.hands.push({s:h,p:[p[0]+Math.cos(this.k.yaw)*h*.2*s,p[1]+.05,p[2]-Math.sin(this.k.yaw)*h*.2*s],w,pole:[.9,-.3,0]})}}
+    if(FT&&id===FT.d&&CP){// the other man at the ball: his near hand goes to the very spot, the other one to the receiver. A blow that lands carries on through it
+      const w=ss(ARR-.34,ARR-.05,t)*(1-ss(ARR+.10,ARR+.40,t)),u=t>ARR?t-ARR:0,l=play.loose&&play.loose[1]?[X(play.loose[1][1])-X(play.loose[0][1]),0,Z(play.los+play.loose[1][2])-Z(play.los+play.loose[0][2])]:[0,0,0],n=hyp(l[0],l[2])||1,p=[CP.p[0]+(FT.won?l[0]/n*u*3:0),CP.p[1]-(FT.won?u*3.4:u*1.2),CP.p[2]+(FT.won?l[2]/n*u*3:0)],e=men[CAR];
+      if(t>ARR-1.2&&t<ARR+.4){c.look=[G.ball.x,G.ball.y,G.ball.z];c.lookW=.9}
+      if(w>0){c.grab={p,w:w*.9,s:FT.s};c.hands.push({s:FT.s,p,w,pole:[.8,-.5,-.2]});const b=v3(e,B.chest);c.hands.push({s:-FT.s,p:[b[0]+(this.k.x-b[0])*.35,b[1]-.02*s,b[2]+(this.k.z-b[2])*.35],w:w*.75,pole:[.8,-.6,-.2],curl:-.5})}}
+    const J=JMP[id];if(J){// a real jump: he gathers, goes up on the same gravity as everything else, and is at the top as the ball gets there
+      const e=t-J.T,g=ss(-J.air-.30,-J.air-.10,e)*(1-ss(J.air+.12,J.air+.42,e));if(g>0&&!(id===CAR&&t>END-.12)){c.air=Math.max(0,J.h-5.35*e*e);c.st=g;c.pose=mixP(GATHER,mixP(LEAP,GATHER,ss(J.air-.06,J.air+.12,e)),ss(-J.air-.06,-J.air+.10,e));c.tall=0}}
+    for(const k of play.stum||[])if(k.id===id&&k.v>.3&&play.falls[id]==null){// the cut he needed was more than his feet could hold: a foot goes, he drops, a hand goes down, he fights back up
+      const L=.42+.4*k.v,e=(t-k.t+.04)/L;if(e>0&&e<1){const w=ss(0,.28,e)*(1-ss(.5,1,e));c.st=Math.max(c.st,w*(.55+.45*k.v));c.pose=SLIP;c.look=null;const y=this.k.yaw,h=k.h||(k.h=hsh(this.n,5)<.5?1:-1);c.hands.push({s:h,p:[this.k.x+Math.sin(y)*.42*s+Math.cos(y)*h*.34*s,.09*s+.35*s*(1-k.v),this.k.z+Math.cos(y)*.42*s-Math.sin(y)*h*.34*s],w:w*k.v,pole:[.8,.1,-.5]});c.hands.push({s:-h,c:[.42,.12,-.05],w:w*.8,pole:[.6,-.3,-.8]})}}
+    if(this.off_)for(const k of play.fakes||[])if(k.r===id){// and the man who sold it: head and shoulders go one way just before his feet go the other
+      const e=t-(k.t-.50),w=ss(0,.14,e)*(1-ss(.20,.42,e));if(w>0){const y=this.k.yaw,sd=k.d[0]*Math.cos(y)+k.d[1]*Math.sin(y);c.chest=[.10*w,.42*w*Math.max(-1,Math.min(1,sd)),-.16*w*Math.max(-1,Math.min(1,sd))]}}
     // men on the ground: a missed tackle, or the tackle that ends it
-    const ft=id===CAR?END-.12:id===play.by?END-.08:play.falls[id];if(ft!=null&&t>ft){const e=t-ft,u=cl(e/.52,0,1),a=1.46*u*u*(1.35-.35*u);if(!this.fd){const v=id===play.by?men[CAR].k:this.k,l=hyp(v.vx,v.vz);this.fd=l>.6?[v.vx/l,v.vz/l]:[Math.sin(this.k.yaw),Math.cos(this.k.yaw)]}const[dx,dz]=this.fd,bn=u>=1?Math.max(0,Math.sin(Math.min(1,(e-.52)/.24)*PI))*.05:0;
+    const ft=play.loose?play.falls[id]:id===CAR?END-.12:id===play.by?END-.08:play.falls[id];if(ft!=null&&t>ft){const e=t-ft,u=cl(e/.52,0,1),a=1.46*u*u*(1.35-.35*u);if(!this.fd){const v=id===play.by?men[CAR].k:this.k,l=hyp(v.vx,v.vz);this.fd=l>.6?[v.vx/l,v.vz/l]:[Math.sin(this.k.yaw),Math.cos(this.k.yaw)]}const[dx,dz]=this.fd,bn=u>=1?Math.max(0,Math.sin(Math.min(1,(e-.52)/.24)*PI))*.05:0;
       c.fall={ax:dz,az:-dx,a,u,up:bn};c.line=null;c.st=ss(0,.45,e);c.pose=DOWN;if(id!==CAR&&id!==play.by)c.hands=[1,-1].map(h=>({s:h,c:[.2,.38,.42],w:ss(0,.25,e),pole:[.8,.1,-.2]}))}
     return c};
 
   // ---- ball ------------------------------------------------------------------------------------------------------------------------
   const ball=ballMesh();ball.scale.setScalar(S0*1.12);sc.add(ball);const Y=new T.Vector3(0,1,0),tv=new T.Vector3();let rel=null;
+  const lift=t=>{const m=men[CAR],J=JMP[CAR];if(!J||t<ARR||play.loose)return 0;const e=t-J.T;return(Math.max(0,J.h-5.35*e*e)-J.h)*m.S};
   function ballStep(t){const Q=men.QB,C=men[CAR],b=ball.position,sp=(x,y,z,r=0)=>{tv.set(x,y,z).normalize();ball.quaternion.setFromUnitVectors(Y,tv);if(r)ball.rotateY(r)};const mid=()=>[0,1,2].map(m=>(Q.wp[B.lh*3+m]+Q.wp[B.rh*3+m])/2);
     if(t<=SN){b.set(X(26.65),.13*S0,Z(play.los)+.05);sp(0,0,1);rel=null}
     else if(t<SN+(GUN?.40:.18)){const u=(t-SN)/(GUN?.40:.18),h=mid(),y0=.13*S0;b.set(X(26.65)+(h[0]-X(26.65))*u,y0+(h[1]-y0)*u+(GUN?.5*u*(1-u):0),Z(play.los)+(h[2]-Z(play.los))*u);sp(0,.15,1,t*30)}
     else if(t<THR){const h=mid(),e=t-THR,w=ss(-.56,-.40,e),[g,ax]=Q.grip(HAND);b.set(...[0,1,2].map(i=>h[i]*(1-w)+g[i]*w));const y=Q.k.yaw,f=ss(-.09,-.01,e),dx=Math.sin(AIM),dz=Math.cos(AIM),sg=ax[0]*dx+ax[2]*dz+ax[1]*.3<0?-1:1,m=(i,a,c,d)=>(a*(1-w)+ax[i]*c*w)*(1-f)+d*f;sp(m(0,Math.cos(y),sg,dx),m(1,.2,sg,.22),m(2,-Math.sin(y),sg,dz));rel=[b.x,b.y,b.z]}
     else if(t<ARR&&CP){const ft=ARR-THR,u=(t-THR)/ft,r=rel||[Q.wp[B.rh*3],2.8,Q.wp[B.rh*3+2]],c=CP.p,h=10.7*ft*ft/8*S0;b.set(r[0]+(c[0]-r[0])*u,r[1]+(c[1]-r[1])*u+4*h*u*(1-u),r[2]+(c[2]-r[2])*u);sp(c[0]-r[0],c[1]-r[1]+4*h*(1-2*u),c[2]-r[2],t*52)}
+    else if(play.loose){// knocked away: the sim's own loose ball, then it dies on the grass
+      const L=play.loose,n=L.length-1,u=t-L[0][0],e=L[n],T9=e[0]-L[0][0];let x,y,z;if(u<T9){let i=0;while(i<n-1&&L[i+1][0]-L[0][0]<=u)i++;const a=L[i],b=L[i+1],f=cl((u-(a[0]-L[0][0]))/((b[0]-a[0])||1),0,1);x=a[1]+(b[1]-a[1])*f;y=a[3]+(b[3]-a[3])*f;z=a[2]+(b[2]-a[2])*f}
+      else{const a=L[Math.max(0,n-2)],d=(e[0]-a[0])||.1,vx=(e[1]-a[1])/d,vz=(e[2]-a[2])/d,v=Math.min(5,Math.abs((e[3]-a[3])/d))*.45,q=u-T9,B1=2*v/10.7,k=.5*(1-Math.exp(-q/.5));x=e[1]+vx*k*.8;z=e[2]+vz*k*.8;y=q<B1?v*q-5.35*q*q:Math.max(0,(v*.4)*(q-B1)-5.35*(q-B1)**2)}
+      // it leaves from the spot the hands met it
+      const w=1-ss(0,.12,u),c=CP.p;b.set(X(x)*(1-w)+c[0]*w,Math.max(.11*S0,y*S0*(1-w)+c[1]*w),Z(play.los+z)*(1-w)+c[2]*w);const r=Math.exp(-Math.max(0,u-T9)*2.2);sp(Math.sin(t*9*r),.7*Math.cos(t*13)*r,Math.cos(t*9*r),t*8*r)}
     else if(CP){// in his hands, then tucked: the ball goes where the hands take it
-      const w=ss(ARR+.10,ARR+.46,t),y=C.k.yaw,[ol,oh,of]=CP.o,m=[C.k.x+ol*Math.cos(y)+of*Math.sin(y),oh,C.k.z-ol*Math.sin(y)+of*Math.cos(y)],a=C.at(.225*cside,-.135,.125),n=C.at(.195*cside,-.09,.32);b.set(...[0,1,2].map(i=>m[i]*(1-w)+a[i]*w));sp(...[0,1,2].map(i=>(n[i]-a[i])*w+CP.d[i]*.2*(1-w)))}
+      const w=ss(ARR+.10,ARR+.46,t),y=C.k.yaw,[ol,oh,of]=CP.o,m=[C.k.x+ol*Math.cos(y)+of*Math.sin(y),oh+lift(t),C.k.z-ol*Math.sin(y)+of*Math.cos(y)],a=C.at(.225*cside,-.135,.125),n=C.at(.195*cside,-.09,.32),bw=play.kind==='contested'||play.kind==='beaten'?Math.sin(PI*w)*.24*C.S:0;/* around his chest, not through it */b.set(...[0,1,2].map(i=>m[i]*(1-w)+a[i]*w+(i===0?Math.sin(y)*bw:i===2?Math.cos(y)*bw:0)));sp(...[0,1,2].map(i=>(n[i]-a[i])*w+CP.d[i]*.2*(1-w)))}
     else if(t<ARR){const ft=ARR-THR,u=(t-THR)/ft,r=rel||[Q.wp[B.rh*3],2.8,Q.wp[B.rh*3+2]],c=C.at(CX,CY,.43),h=10.7*ft*ft/8*1.25,dy=c[1]-r[1]+4*h*(1-2*u);b.set(r[0]+(c[0]-r[0])*u,r[1]+(c[1]-r[1])*u+4*h*u*(1-u),r[2]+(c[2]-r[2])*u);sp(c[0]-r[0],dy,c[2]-r[2],t*52)}
     else{const w=ss(ARR+.08,ARR+.42,t),m=C.at(CX,CY,.43),a=C.at(.225*cside,-.135,.125),n=C.at(.195*cside,-.09,.32);b.set(...[0,1,2].map(i=>m[i]*(1-w)+a[i]*w));sp(...[0,1,2].map(i=>(n[i]-a[i])*w+(i===1?.03:.1)*(1-w)))}
     G.ball.copy(b)}
@@ -163,7 +189,7 @@ async function boot(){
   const st={cam:'game',q:'high',rate:1,pl:'hitch',who:'',T:0,yaw:0,pit:0,play:true},C={p:new T.Vector3(),l:new T.Vector3(),f:40,yw:PI,init:true},focus=new T.Vector3();
   function camera(t,dt){const b=G.ball,asp=cam.aspect,car=men[st.who]||(t>(CP?THR+.35:ARR-.3)?men[CAR]:men.QB),k=(r)=>C.init?1:1-Math.exp(-dt*r);let p,l,f;
     if(st.cam==='game'){const az=Math.min(b.z,Z(play.los)+2.5),z=Math.max(az-3,Z(96));const g=ss(THR+.1,THR+1.1,t)*(asp<.75?1:.6),bx=CP&&t<ARR?b.x+(CP.p[0]-b.x)*.75*ss(THR+.05,THR+.5,t):b.x;focus.x+=(bx*(.18+.72*g)-focus.x)*k(2.6);focus.z+=(z-focus.z)*k(3.2);const w=(asp<.75?1:.72)*(1-.24*g);p=[focus.x*(.8+.15*g),25*w,focus.z+46*w];l=[focus.x,0,focus.z-13+4.5*g];f=asp<.75?46-4*g:36}
-    else if(st.cam==='close'){const tx=car.wp[0]||0,tz=car.wp[2]||0;focus.x+=(tx-focus.x)*k(7);focus.z+=(tz-focus.z)*k(7);const y=st.yaw+.42,e=.27+st.pit,d=10.5;p=[focus.x+Math.sin(y)*Math.cos(e)*d,1.6+Math.sin(e)*d,focus.z+Math.cos(y)*Math.cos(e)*d];l=[focus.x,1.75,focus.z];f=38}
+    else if(st.cam==='close'){const tx=car.wp[0]||0,tz=car.wp[2]||0;focus.x+=(tx-focus.x)*k(7);focus.z+=(tz-focus.z)*k(7);const y=st.yaw+.42,e=.27+st.pit,d=10.5;const up=Math.max(0,((car.cue||{}).air||0)*car.S);C.up=(C.up||0)+(up-(C.up||0))*k(9);p=[focus.x+Math.sin(y)*Math.cos(e)*d,1.6+Math.sin(e)*d+C.up*.5,focus.z+Math.cos(y)*Math.cos(e)*d];l=[focus.x,1.75+C.up*.9,focus.z];f=38}
     else{focus.x+=(b.x-focus.x)*k(3);focus.z+=(b.z-focus.z)*k(3);p=[-29,8.5,focus.z+5];l=[focus.x*.9,1.6,focus.z-.5];f=26}
     if(C.init||st.cam!=='game')C.p.set(...p),C.l.set(...l);else{C.p.set(...p);C.l.set(...l)}C.init=false;cam.position.copy(C.p);cam.lookAt(C.l);if(cam.fov!==f){cam.fov=f;cam.updateProjectionMatrix()}
     const F=st.cam==='game'?V1.set(focus.x*.5,0,focus.z-8):V1.set(focus.x,0,focus.z);key.target.position.copy(F);key.position.set(F.x-24,46,F.z+20);rim.target.position.copy(F);rim.position.set(F.x+20,26,F.z-42)}
@@ -186,7 +212,7 @@ async function boot(){
   const restart=()=>{st.T=0;T1=0;rel=null;for(const m of list){m.reset();m.fd=null;m.la=m.lw=m.lx=m.lz=m.up_=0;m.k=m.kin(SN)}C.init=true;stepTo(0)};
   function simStep(t,dt){Man.left=4;for(const m of list)m.k=m.kin(t);for(const m of list)m.step(t,dt,G);ballStep(t)}
   function stepTo(T_){const t=SN-HOLD+T_;let d=T_-T1;if(T_===0||d<=0){simStep(Math.max(t,SN-HOLD),.001);T1=T_;return}const n=Math.max(1,Math.ceil(d/.034));for(let i=1;i<=n;i++)simStep(SN-HOLD+T1+d*i/n,d/n);T1=T_}
-  const hud=(t)=>{const p=$('#now');p.textContent=t<SN?'At the line':t<THR?'In the pocket':t<ARR?'Ball in the air':t<END?'After the catch':'Tackle'};
+  const hud=(t)=>{const p=$('#now');p.textContent=t<SN?'At the line':t<THR?'In the pocket':t<ARR?'Ball in the air':play.loose?'Broken up':t<END?(FT&&play.kind==='contested'?'Contested catch':'After the catch'):'Tackle'};
   function frame(now,fixed){const dt=fixed!=null?fixed:Math.min(.1,(now-lt)/1000||0);const raw=now-lt;lt=now;if(fixed==null&&raw>0&&raw<1000){fr.a.push(raw);if(fr.a.length>240)fr.a.shift();adapt(raw)}
     const j0=performance.now();if(st.play){st.T+=dt*st.rate;if(st.T>=LEN+.5){if(test&&test.on){test.next();return}restart()}else stepTo(Math.min(st.T,LEN))}
     const t=SN-HOLD+Math.min(st.T,LEN);for(const m of list)m.body.sync();blobStep(!QL[st.q].sh);camera(t,dt);detail();const j1=performance.now();R.render(sc,cam);fr.js=fr.js*.92+(j1-j0)*.08;
@@ -205,6 +231,6 @@ async function boot(){
   say('Warming up…');await new Promise(r=>setTimeout(r,30));setPlay('hitch');for(const q of['low','medium','high']){st.q=q;quality();restart();for(const m of list)m.body.sync();camera(SN,.01);R.render(sc,cam)}
   {const t0=performance.now();for(let T_=0;T_<LEN&&performance.now()-t0<1800;T_+=1/30)stepTo(T_)}
   quality();marks();restart();$('#load').remove();document.body.classList.add('on');
-  window.__t={st,quality,restart,frame,stepTo,men,list,lib,R,C,sc,cam,HOLD,G,test,PLAYS,setPlay:k=>{st.pl=k;setPlay(k);marks();restart()},get LEN(){return LEN},get SN(){return SN},get play(){return play},get CP(){return CP}};
+  window.__t={st,quality,restart,frame,stepTo,men,list,lib,R,C,sc,cam,HOLD,G,test,PLAYS,setPlay:k=>{st.pl=k;setPlay(k);marks();restart()},get LEN(){return LEN},get SN(){return SN},get play(){return play},get CP(){return CP},get FT(){return FT},get JMP(){return JMP}};
   if(!window.__still)(function loop(n){requestAnimationFrame(loop);frame(n)})(performance.now())}
 boot().catch(e=>{console.error(e);const m=$('#msg');if(m)m.textContent='It stopped here: '+(e&&e.message||e);else{const d=document.createElement('p');d.textContent=String(e);document.body.append(d)}});

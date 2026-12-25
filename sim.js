@@ -365,8 +365,8 @@
       d.fk = null; const r = k.r, v = hyp(d.vx, d.vy); if (v < 2) return false; const wx = r.x + r.vx * 0.25 - d.x, wy = r.y + r.vy * 0.25 - d.y, wl = Math.max(0.1, hyp(wx, wy)), cs = (wx * d.vx + wy * d.vy) / (wl * v), over = Math.max(0, v - cutV(d, Math.acos(clamp(cs, -1, 1))));
       if (over <= 0) return false; const lose = clamp((((r.vx - d.vx) * wx + (r.vy - d.vy) * wy) / wl) / 5, 0, 1); // how fast his man is getting away: that's how hard he plants
       const bal = FT.bal * clamp(1 + ((d.cov || 64) - 64) * 0.008 - (wtOf(d) - 200) * 0.003, 0.6, 1.4), sl = over * lose / bal + gauss(R) * FT.foot;
-      if (sl > FT.fall) { d.down = 0.8 + 0.3 * Math.min(1.5, sl - FT.fall) + (wtOf(d) - 190) * 0.002; TM.st.push([d.id, +t.toFixed(2), 2]); }
-      else if (sl > FT.stum) { const k1 = (sl - FT.stum) / (FT.fall - FT.stum); slow(d, 1 - 0.45 * k1 - 0.1); d.land = Math.max(d.land || 0, 0.12 + 0.28 * k1); TM.st.push([d.id, +t.toFixed(2), +k1.toFixed(2)]); }
+      if (sl > FT.fall) { d.down = 0.8 + 0.3 * Math.min(1.5, sl - FT.fall) + (wtOf(d) - 190) * 0.002; TM.st.push([d.id, +t.toFixed(2), 2, r.slot]); }
+      else if (sl > FT.stum) { const k1 = (sl - FT.stum) / (FT.fall - FT.stum); slow(d, 1 - 0.45 * k1 - 0.1); d.land = Math.max(d.land || 0, 0.12 + 0.28 * k1); TM.st.push([d.id, +t.toFixed(2), +k1.toFixed(2), r.slot]); }
       return false; }
     // can he get there? Where his current run takes him by the time the ball arrives, then how far he can bend that path in
     // the time he has after reading it (acceleration-limited; he can't gain on a man running away at his own top speed)
@@ -569,7 +569,7 @@
         const B = { m, need: Math.max(0, z - standOf(d)), x, y, z, s, blind: 0 }; ball.dB = B; TM.ft = { r: ball.to.slot, at: null, d: d.id, dat: [+x.toFixed(2), +y.toFixed(2), +z.toFixed(2)], dneed: +B.need.toFixed(2), dm: +m.toFixed(2), rm: null, lane: 1 }; ev.cov = d.id;
         const sk = PHYS.dbHands + (d.hands != null ? (d.hands - 64) * 0.04 + ((d.cov || 64) - 64) * 0.01 : ((d.cov || 64) - 64) * 0.03) + (I.hawk ? 0.45 : 0);
         if (sk + gauss(R) * PHYS.catchN > ((ball.v || armV) - 16) * 0.04 + zoneHard(d, B) + (ball.wob || 0) * 0.5 + 0.6) return { result: 'int', by: d.id };
-        ev.pbu = d.id; return popPass('breakup', x, y, 3, -0.5, 3, Math.atan2(ball.ty - ball.sy, ball.tx - ball.sx), 0.9, null); }
+        ev.pbu = d.id; return popPass('breakup', x, y, 3, -0.5, 3, Math.atan2(ball.ty - ball.sy, ball.tx - ball.sx), 0.9, null, z); }
       return null; }
     function resolveCatch() {
       if (ball.wild) { let bo = ball.to, bm = pathBest(bo).m; for (const q of rec) { if (q.down > 0) continue; const m = pathBest(q).m; if (m > bm + 0.2) { bm = m; bo = q; } }
@@ -578,7 +578,7 @@
       const at = ball.sP != null && rB.m > -PHYS.dive, tx = at ? rB.x : ball.tx, ty = at ? rB.y : ball.ty, vb = ball.v || armV, rD = hyp(r.x - tx, r.y - ty), rM = rB.m; ball.rB = rB;
       if (globalThis.PTL && ball.arrive) { const pv = {}; pv.oDf = (() => { const dd = DEF.filter(d => !(d.vs && !d.shed) && !(d.down > 0)).map(d => reachOf(d.ht || 72) - hyp(d.x - tx, d.y - ty)); return Math.max(...dd); })(); PTL.last = pv; PTL.push(pv); pv.depth = ball.depth; const bl = Math.max(0.1, hyp(tx - ball.sx, ty - ball.sy)), ux = (tx - ball.sx) / bl, uy = (ty - ball.sy) / bl, [ax, ay] = ball.arrive; pv.ptLead = +((r.x - ax) * ux + (r.y - ay) * uy).toFixed(2); pv.ptPlace = +((tx - ax) * ux + (ty - ay) * uy).toFixed(2); pv.ptSide = +((r.x - tx) * -uy + (r.y - ty) * ux).toFixed(2); pv.ptSp = +(r.sp / r.top).toFixed(2); pv.ptRD = +rD.toFixed(2); pv.sT = ev.sepThrow; }
       const ds = DEF.filter(d => !(d.vs && !d.shed) && !(d.down > 0)).map(d => [d, pathBest(d, rM > -PHYS.dive ? rB.s + 0.5 : null)]).sort((a, b) => b[1].m - a[1].m);
-      const cd = ds[0][0], dB = ds[0][1], cdist = hyp(cd.x - tx, cd.y - ty), dM = dB.m; ball.dB = dB;
+      const cd = ds[0][0], dB = ds[0][1], cdist = hyp(cd.x - tx, cd.y - ty), dM = dB.m; ball.dB = dB; const pz_ = rM > -PHYS.dive ? rB.z : dB.z || 1.3;
       if (globalThis.PTL && PTL.last) { const L = hyp(tx - ball.sx, ty - ball.sy); Object.assign(PTL.last, { oR: reachOf(r.ht) - rD, nR: rM, oD: reachOf(cd.ht || 72) - Math.min(...ds.map(x => hyp(x[0].x - tx, x[0].y - ty))), nD: dM, dS: hyp(dB.x - ball.sx, dB.y - ball.sy) - L, rS: hyp(rB.x - ball.sx, rB.y - ball.sy) - L, dz: dB.z, near: hyp(cd.x - tx, cd.y - ty), dAl: ((cd.x - ball.sx) * (tx - ball.sx) + (cd.y - ball.sy) * (ty - ball.sy)) / (L * L), rAl: ((r.x - ball.sx) * (tx - ball.sx) + (r.y - ball.sy) * (ty - ball.sy)) / (L * L), cont: ev.contested ? 1 : 0, miss: ev.miss, er: ball.er, tt: ball.tt, hit: ev.hitThrow ? 1 : 0, L }); } ev.jumpR = +(rB.need / vertOf(r)).toFixed(2); ev.ballZ = +rB.z.toFixed(2);
       let nD = cd, nd0 = 99; for (const [d] of ds) { const q = hyp(d.x - r.x, d.y - r.y); if (q < nd0) { nd0 = q; nD = d; } }
       ev.sep = +nd0.toFixed(2); ev.cov = dM > -0.45 ? cd.id : nD.id; // (12/23) how far the nearest defender is from the receiver, body to body like NGS (it measured whoever had the best play on the ball: the wrong man on a third of throws)
@@ -600,16 +600,16 @@
         if (facing && dM > -0.25 && pick(0.6)) return { result: 'int', by: cd.id };
         const hl = F[r.slot + ':highlight']; if (hl && rM > -PHYS.dive - 0.5 * hl && holds(rSkill + 0.3 * hl, hard(0.9))) { use(r.slot, 'highlight'); return { result: 'complete', catchT: 'onehand' }; }
         return over(); }
-      TM.ft = { r: r.slot, at: [+rB.x.toFixed(2), +rB.y.toFixed(2), +rB.z.toFixed(2)], need: +rB.need.toFixed(2), rm: +rM.toFixed(2), d: cd.id, dat: [+dB.x.toFixed(2), +dB.y.toFixed(2), +dB.z.toFixed(2)], dneed: +dB.need.toFixed(2), dm: +dM.toFixed(2), blind: dB.blind, job: cd.ajJ || null, sh: r.shN ? 1 : 0 };
+      TM.ft = { r: r.slot, at: [+rB.x.toFixed(2), +rB.y.toFixed(2), +rB.z.toFixed(2)], need: +rB.need.toFixed(2), rm: +rM.toFixed(2), d: cd.id, dat: [+dB.x.toFixed(2), +dB.y.toFixed(2), +dB.z.toFixed(2)], dneed: +dB.need.toFixed(2), dm: +dM.toFixed(2), blind: dB.blind, job: cd.ajJ || null, sh: r.shN ? 1 : 0 }; if (trk) { TM.ft.man = [r.x, r.y, r.vx, r.vy]; TM.ft.dman = [cd.x, cd.y, cd.vx, cd.vy]; }
       // the defender wins the race to the ball: his hands are clearly on it, or he's on it before it gets to the receiver
       if (dM > -0.1 && dM > rM + 0.35 || !dB.blind && dM > 0.2 && dB.s < rB.s - 0.9) {
-        if (facing) { if (pick(0.35)) return { result: 'int', by: cd.id }; if (hE <= -2) ev.sizeTag = 'GETS A HAND ON IT'; ev.pbu = cd.id; return popPass('breakup', tx, ty, 3, -1.5, 2.5, dirB + (R() < 0.5 ? 1.2 : -1.2), 0.8, null); }
-        if (((cd.cov || 64) - (r.p.route || 64)) * 0.03 + dM * 1.2 + gauss(R) * 0.5 > 0) { ev.pbu = cd.id; return popPass('breakup', tx, ty, 3, -1.5, 2.5, dirB + (R() < 0.5 ? 1.2 : -1.2), 0.8, null); } }
+        if (facing) { if (pick(0.35)) return { result: 'int', by: cd.id }; if (hE <= -2) ev.sizeTag = 'GETS A HAND ON IT'; ev.pbu = cd.id; return popPass('breakup', tx, ty, 3, -1.5, 2.5, dirB + (R() < 0.5 ? 1.2 : -1.2), 0.8, null, pz_); }
+        if (((cd.cov || 64) - (r.p.route || 64)) * 0.03 + dM * 1.2 + gauss(R) * 0.5 > 0) { ev.pbu = cd.id; return popPass('breakup', tx, ty, 3, -1.5, 2.5, dirB + (R() < 0.5 ? 1.2 : -1.2), 0.8, null, pz_); } }
       const contact = dM > -0.45 ? 0.8 + 0.6 * clamp((dM + 0.45) / 0.6, 0, 1) + Math.max(0, dM - rM) * 0.8 - (ball.sP == null ? hE * 0.04 : clamp(ceilOf(r) - ceilOf(cd), -0.6, 0.6) * (0.3 + 0.9 * clamp((rB.z - 1.6) / 0.9, 0, 1))) : 0; // his hands in there too
       if (holds(rSkill, hard(contact))) { if (tight) use(r.slot, 'clutch'); if (pos3) use(r.slot, 'possession'); if (rzA) use(r.slot, 'redzone'); if (valve) use(r.slot, 'valve'); if (contact && hE >= 2) ev.sizeTag = 'OVER'; return { result: 'complete' }; }
       // it's loose: off both men's hands it pops up, and anyone who gets his hands on it in the air has it
-      if (contact) { if (dM > rM - 0.2 && hE <= -2) ev.sizeTag = 'GETS A HAND ON IT'; ev.pbu = cd.id; return popPass('breakup', tx, ty, 3, 1.5, 4.5, dirB, 0.9, null); }
-      return popPass('drop', tx, ty, 2.5, 0.5, 3.5, dirB, 0.6, r); // a bobble: it pops off his hands, he (or anyone close) can still grab it
+      if (contact) { if (dM > rM - 0.2 && hE <= -2) ev.sizeTag = 'GETS A HAND ON IT'; ev.pbu = cd.id; return popPass('breakup', tx, ty, 3, 1.5, 4.5, dirB, 0.9, null, pz_); }
+      return popPass('drop', tx, ty, 2.5, 0.5, 3.5, dirB, 0.6, r, pz_); // a bobble: it pops off his hands, he (or anyone close) can still grab it
     }
     // ---------- live ball (Chat 3, Nick 12/13) ----------
     // A fumble, a tipped or bobbled pass and a ball batted at the line are live balls: the ball flies, bounces and rolls on its
@@ -623,8 +623,9 @@
       ball = { x, y, loose: 1 }; carrier = null; phase = 'loose'; ev.loose = kind; TM.loose = +t.toFixed(2);
       for (const id of rushers) { D[id].shed = 1; D[id].cap = 0; } for (const p of ALL) p.cap = null; if (RUN) for (const d of DEF) unlock(d); }
     // a pass knocked loose: off both men's hands it pops up, a swat drives it down and away, a bobble pops off his hands
-    function popPass(how, x, y, sp, vz0, vz1, dir, spread, from) { const a = dir + gauss(R) * spread, v = sp * (0.5 + R() * 0.7);
-      startLoose('tip', x, y, 1.2 + R() * 0.5, Math.cos(a) * v, Math.sin(a) * v, vz0 + R() * (vz1 - vz0), 'pass', from, how); return { result: 'loose' }; }
+    function popPass(how, x, y, sp, vz0, vz1, dir, spread, from, z) { // z: how high the hands were on it (12/25: it used to start at the waist wherever it was hit)
+      const a = dir + gauss(R) * spread, v = sp * (0.5 + R() * 0.7);
+      startLoose('tip', x, y, z != null ? Math.max(0.3, z) + (R() - 0.5) * 0.1 : 1.2 + R() * 0.5, Math.cos(a) * v, Math.sin(a) * v, vz0 + R() * (vz1 - vz0), 'pass', from, how); return { result: 'loose' }; }
     // a fumble: the ball leaves his arm the way the hit drives it (plus his own momentum), at hip height
     function fumbleOut(c, hitter, base) { c.down = 0.6; if (hitter) hitter.down = Math.max(hitter.down, 0.6); /* the hit takes both of them to the ground */ const hx = hitter ? hitter.vx : 0, hy = hitter ? hitter.vy : 0, hs = Math.max(0.5, hyp(hx, hy)), k = 2 + R() * 4;
       const a = Math.atan2(hy / hs, hx / hs) + gauss(R) * 0.9; startLoose('fumble', c.x, c.y, 1 + R() * 0.3, c.vx * 0.5 + Math.cos(a) * k, c.vy * 0.5 + Math.sin(a) * k, 0.5 + R() * 2.5, base, c); ev.fumBy = c.id; }

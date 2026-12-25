@@ -117,7 +117,7 @@ export class Man{
   hold(k,o,c,t,dt){let h=this.shape(o);const d=exp(-dt*9);for(let i=0;i<NB*4;i+=4){const q=this.oq;for(let m=0;m<3;m++)q[i+m]*=d;q[i+3]=sqrt(Math.max(0,1-q[i]*q[i]-q[i+1]*q[i+1]-q[i+2]*q[i+2]));qm(T4,0,this.lq,i,q,i);this.lq.set(T4,i)}this.oh*=d;h+=this.oh;this.pq.set(this.lq);this.ph=h;c.back=o.back||0;this.fk(k,h,c,t,dt);this.first=false}
   // a hand-built pose (stances): hips, spine and both feet given, legs solved
   pose(P,w,h){const o=new Float32Array(NB*4);for(let i=0;i<NB;i++)o[i*4+3]=1;const hq=qe(P.lean*.62,0,0);o.set(hq,0);const sq=qe(P.lean*.16,0,0);[B.belly,B.ribs,B.chest].forEach(b=>o.set(sq,b*4));o.set(qe(-P.lean*.5,0,0),B.neck*4);o.set(qe(-P.lean*.42+(P.nod||0),0,0),B.head*4);
-    const hip=[0,P.hip,0],leg=(u,sd,f)=>{const a=new Float32Array(3);qv(a,0,hq,0,this.L.off[u*3],this.L.off[u*3+1],this.L.off[u*3+2]);a[1]+=P.hip;const r=solve(a,[f[0]*sd,.095,f[1]],[sd*.25,0,1],.48,.47),rest=qa(0,0,1,-sd*20*PI/180);
+    const hip=[0,P.hip,0],leg=(u,sd,f)=>{const a=new Float32Array(3);qv(a,0,hq,0,this.L.off[u*3],this.L.off[u*3+1],this.L.off[u*3+2]);a[1]+=P.hip;const r=solve(a,[f[0]*sd,.095+(f[2]||0),f[1]],[sd*.25,0,1],.48,.47),rest=qa(0,0,1,-sd*20*PI/180);
       const up=limbQ(r.d1,r.pole,sd),lo=limbQ(r.d2,r.pole,sd),t=[0,0,0,1];qcm(o,u*4,hq,0,up,0);qcm(o,(u+1)*4,up,0,lo,0);const fq=qa(0,1,0,sd*.18);qcm(o,(u+2)*4,lo,0,fq,0)};
     leg(B.lu,1,P.lf);leg(B.ru,-1,P.rf);const arm=(b,sd,a)=>{o.set(qe(0,0,0),b*4);const q1=qa(0,0,1,-sd*a[1]),q2=qa(1,0,0,-a[0]),q=[0,0,0,1];qm(q,0,q2,0,q1,0);o.set(q,b*4);o.set(qa(0,1,0,-sd*a[2]),(b+1)*4)};arm(B.la,1,P.la);arm(B.ra,-1,P.ra);
     for(let i=0;i<NB*4;i+=4)slerpTo(this.lq,i,o,i,w);return h+(P.hip-h)*w}
@@ -128,6 +128,7 @@ export class Man{
     let R=qe(this.lz+(c.lean||0),k.yaw,-this.lx),y0=0;R=(()=>{const y=qa(0,1,0,k.yaw),t_=qe(this.lz+(c.lean||0),0,-this.lx),o=[0,0,0,1];qm(o,0,y,0,t_,0);return o})();
     let hx=0,hyy=h,hz=0;qv(T3,0,R,0,0,h,0);hx=T3[0];hyy=T3[1];hz=T3[2];
     if(c.fall){const F=c.fall,q=qa(F.ax,0,F.az,F.a),o=[0,0,0,1];qm(o,0,q,0,R,0);R=o;qv(T3,0,q,0,hx,hyy,hz);hx=T3[0]*.8;hz=T3[2]*.8;hyy=Math.max(.17,T3[1]*(1-.12*F.u)+F.up)}
+    if(c.air)hyy+=c.air; // off the ground
     if(c.back){hx-=sin(k.yaw)*c.back;hz-=cos(k.yaw)*c.back}
     // how upright he runs. Hips, chest and head each have their own tilt to hold: at speed the whole trunk tips forward as one piece, the chest a
     // touch more than the hips (never less: that is an arched back), eyes level. The stride still moves it; only the average is steered
@@ -147,14 +148,14 @@ export class Man{
     if(c.grab)c.chest=this.stretch(c.grab,c.chest,dt);else if(this.sx&&this.sxw>.01){this.sxw*=exp(-dt*9);c.chest=[0,1,2].map(i=>((c.chest||[0,0,0])[i]||0)+this.sx[i]*this.sxw)}
     if(c.chest)for(const b of[B.belly,B.ribs,B.chest]){const q=qe(c.chest[0]/3,c.chest[1]/3,(c.chest[2]||0)/3);qm(T4,0,lq,b*4,q,0);lq.set(T4,b*4)}
     for(let j=1;j<NB;j++){const p=par[j];qm(wq,j*4,wq,p*4,lq,j*4);qv(T3,0,wq,p*4,off[j*3],off[j*3+1],off[j*3+2]);wp[j*3]=wp[p*3]+T3[0]*S;wp[j*3+1]=wp[p*3+1]+T3[1]*S;wp[j*3+2]=wp[p*3+2]+T3[2]*S}
-    if(c.line&&!c.fall)this.ft.forEach((q,i)=>{this.foff[i]=[0,0,0];this.lock[i]=null;this.leg(i?B.ru:B.lu,i?-1:1,q.x,.095*S+q.y,q.z);if(c.foot){const f=i?B.rf:B.lf;wq.set(mq(qa(0,1,0,c.foot.fy[i]),qa(1,0,0,c.foot.fp[i])),f*4);const n=(f+1)*3;qv(T3,0,wq,f*4,off[n],off[n+1],off[n+2]);for(let m=0;m<3;m++)wp[n+m]=wp[f*3+m]+T3[m]*S;wq.set(wq.subarray(f*4,f*4+4),(f+1)*4)}});else if(!c.fall)this.feet(c,dt);else{for(let s=0;s<2;s++){const f=s?B.rf:B.lf,o=this.foff[s],d=exp(-dt*10);o[0]*=d;o[1]*=d;o[2]*=d;this.lock[s]=null;this.leg(f-2,s?-1:1,wp[f*3]+o[0],wp[f*3+1]+o[1],wp[f*3+2]+o[2])}let lo=1;for(let j=0;j<NB;j++)lo=Math.min(lo,wp[j*3+1]-.1*S);if(lo<0)for(let j=0;j<NB;j++)wp[j*3+1]-=lo}
+    if(c.line&&!c.fall)this.ft.forEach((q,i)=>{this.foff[i]=[0,0,0];this.lock[i]=null;this.leg(i?B.ru:B.lu,i?-1:1,q.x,.095*S+q.y,q.z);if(c.foot){const f=i?B.rf:B.lf;wq.set(mq(qa(0,1,0,c.foot.fy[i]),qa(1,0,0,c.foot.fp[i])),f*4);const n=(f+1)*3;qv(T3,0,wq,f*4,off[n],off[n+1],off[n+2]);for(let m=0;m<3;m++)wp[n+m]=wp[f*3+m]+T3[m]*S;wq.set(wq.subarray(f*4,f*4+4),(f+1)*4)}});else if(!c.fall&&!(c.air>.02))this.feet(c,dt);else{for(let s=0;s<2;s++){const f=s?B.rf:B.lf,o=this.foff[s],d=exp(-dt*10);o[0]*=d;o[1]*=d;o[2]*=d;this.lock[s]=null;this.leg(f-2,s?-1:1,wp[f*3]+o[0],wp[f*3+1]+o[1],wp[f*3+2]+o[2])}let lo=c.fall?1:0;if(c.fall)for(let j=0;j<NB;j++)lo=Math.min(lo,wp[j*3+1]-.1*S);if(lo<0)for(let j=0;j<NB;j++)wp[j*3+1]-=lo}
     if(c.look)this.look(c.look,c.lookW==null?1:c.lookW,dt,c.lookSide);
     if(c.hands)for(const H of c.hands){if(H.p&&H.ease){const i=H.s>0?0:1,q=this.hp[i];if(q&&t-this.ht[i]<.1){const u=1-exp(-dt*H.ease);for(let m=0;m<3;m++)q[m]+=(H.p[m]-q[m])*u;H.p=q}else this.hp[i]=H.p.slice();this.ht[i]=t}this.reach(H)}}
   // his arms are only so long: when the ball is farther than that he bends, turns and tips his back just enough for both hands to get there.
   // G={p: the ball, w: how much}. Finds the smallest bend that does it, starting from last frame's, so it moves smoothly
   stretch(G,had,dt){const S=this.S,wq=this.wq,wp=this.wp,lq=this.lq,off=this.off,L=.545,base=had||[0,0],o=(b,q,v)=>{qv(T3,0,q,0,off[b*3],off[b*3+1],off[b*3+2]);return[v[0]+T3[0]*S,v[1]+T3[1]*S,v[2]+T3[2]*S]};
     const cost=a=>{const b=qe((base[0]+a[0])/3,(base[1]+a[1])/3,a[2]/3);let q=[wq[0],wq[1],wq[2],wq[3]],v=[wp[0],wp[1],wp[2]];for(const j of[B.belly,B.ribs,B.chest]){v=o(j,q,v);q=mq(mq(q,[lq[j*4],lq[j*4+1],lq[j*4+2],lq[j*4+3]]),b)}
-      let e=.018*(a[0]*a[0]+.6*a[1]*a[1]+1.6*a[2]*a[2]);for(const j of[B.la,B.ra]){const u=o(j,q,v),d=hypot(G.p[0]-u[0],G.p[1]-u[1],G.p[2]-u[2])/S-L;if(d>0)e+=d*d}return e};
+      let e=.018*(a[0]*a[0]+.6*a[1]*a[1]+1.6*a[2]*a[2]);for(const j of G.s?[G.s>0?B.la:B.ra]:[B.la,B.ra]){const u=o(j,q,v),d=hypot(G.p[0]-u[0],G.p[1]-u[1],G.p[2]-u[2])/S-L;if(d>0)e+=d*d}return e};
     const a=this.sa||(this.sa=[0,0,0]),lim=[[-.45,1.05],[-1.0,1.0],[-.6,.6]];for(let n=0;n<7;n++){const c0=cost(a);let step=[0,0,0];for(let i=0;i<3;i++){const h=.02,b=a.slice();b[i]+=h;const c1=cost(b);b[i]-=2*h;const c2=cost(b),g=(c1-c2)/(2*h),k=(c1+c2-2*c0)/(h*h);step[i]=cl(-g/Math.max(k,.03),-.25,.25)}
       let f=.8;for(let m=0;m<4;m++,f*=.5){const b=a.map((v,i)=>cl(v+step[i]*f,...lim[i]));if(cost(b)<c0){for(let i=0;i<3;i++)a[i]=b[i];break}}}
     const s=this.sx||(this.sx=[0,0,0]);if(!(this.sxw>0)||this.sxw<.02){s[0]=a[0];s[1]=a[1];s[2]=a[2]}else{const u=1-exp(-dt*22);for(let i=0;i<3;i++)s[i]+=(a[i]-s[i])*u}this.sxw=G.w;return[base[0]+s[0]*G.w,base[1]+s[1]*G.w,s[2]*G.w]}
