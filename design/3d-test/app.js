@@ -1,6 +1,6 @@
 // The phone test: one real play, 22 men in 3D, a frame rate counter. Nothing here is loaded by the game.
 import * as T from './three.module.min.js';
-import{Library,Man,B}from'./moves.js';
+import{Library,Man,B,curve}from'./moves.js';
 import{loadBodies,Body,ballMesh,frozen,kitMaterial}from'./players.js';
 import{buildField,envScene,blobTex,X,Z,KX}from'./field.js';
 const $=s=>document.querySelector(s),cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{const t=cl((v-a)/(b-a),0,1);return t*t*(3-2*t)},hyp=Math.hypot,PI=Math.PI;
@@ -64,11 +64,14 @@ async function boot(){
   const mixP=(a,b,w)=>{const m=(x,y)=>x+(y-x)*w,v=(x,y)=>x.map((q,i)=>m(q,y[i]));return{lean:m(a.lean,b.lean),hip:m(a.hip,b.hip),back:m(a.back||0,b.back||0),lf:v(a.lf,b.lf),rf:v(a.rf,b.rf),la:v(a.la,b.la),ra:v(a.ra,b.ra),nod:m(a.nod||0,b.nod||0),chop:w>.6?b.chop:0}};
   const top=(m,t,d)=>{let v=0;for(let i=0;i<=4;i++){const k=m.kin(t+d*i/4);v=Math.max(v,hyp(k.vx,k.vz))}return v};
   const DOWN={lean:.25,hip:1.0,lf:[.24,.09],rf:[.15,-.13],la:[2.2,1.0,.7],ra:[1.9,1.0,.9]};
-  const tc=lib.find('throw')[0],REL=tc[2]+window.REL,LEAD=window.LEAD||1.25;// the recorded football throw; REL is the frame the ball leaves his hand
-  let ty=0;for(let i=tc[2];i<REL;i++)ty+=lib.v[i*3+2]/30;const tyaw=f=>{let y=0;for(let i=tc[2];i<Math.min(f,tc[2]+tc[3]-1);i++)y+=lib.v[i*3+2]/30;return y-ty};
-  {const Q=men.QB,b=ballAt(ARR),q=paths.QB(THR),aim=Math.atan2(X(b[0])-q[0],Z(b[1])-q[1]),y0=Q.yaw;const A=aim<0?aim+2*PI:aim;Q.yaw=t=>{const u=THR-LEAD,w=ss(u-.35,u+.1,t);return y0(t)*(1-w)+(A+tyaw(REL+(Math.min(t,THR+1.1)-THR)*30))*w}}
+  // the passer: his real throwing hand, and the way to the spot the sim threw to. He sets up side-on, and moves forward through the throw
+  const HAND=play.hand||1,b0=ballAt(ARR),q0=paths.QB(THR),AIM=(a=>a<0?a+2*PI:a)(Math.atan2(X(b0[0])-q0[0],Z(b0[1])-q0[1])),T0=-.75,T1_=.95,QH={lean:.16,hip:.97,lf:[.20,.05],rf:[.20,-.05],la:[.8,1.2,1.4],ra:[.8,1.2,1.4]};
+  const hipA=e=>AIM+HAND*curve([[-.75,-58],[-.55,-72],[-.38,-80],[-.24,-62],[-.14,-30],[-.06,-8],[0,4],[.07,12],[.17,16],[.34,12],[.58,4],[.95,0]],e)[0]*PI/180;
+  {const Q=men.QB,p0=Q.path,open=PI-HAND*.95;Q.yaw=t=>{const e=t-THR;if(e>T0)return hipA(e);const w=ss(SN+.12,SN+.55,t),v=ss(T0-.35,T0,e);return(PI+(open-PI)*w)*(1-v)+hipA(T0)*v};
+    Q.path=t=>{const q=p0(t),f=curve([[-.75,0],[-.55,-.03],[-.38,-.06],[-.24,.03],[-.14,.12],[-.06,.18],[0,.22],[.07,.26],[.17,.30],[.34,.33],[.58,.33],[.95,.33]],t-THR)[0]*S0;return[q[0]+Math.sin(AIM)*f,q[1]+Math.cos(AIM)*f]}}
   const G={ball:new T.Vector3(),bq:new T.Quaternion()},v3=(m,j)=>[m.wp[j*3],m.wp[j*3+1],m.wp[j*3+2]];
-  const CY=.12;// the catch: chest high, arms out
+  // the catch: arms out, at the spot the sim put the ball: how far to his side it is, and how high
+  const[CX,CY]=(()=>{const y=men[CAR].yaw(ARR),p=pathOf(CAR)(ARR);return[cl(((X(b0[0])-p[0])*Math.cos(y)-(Z(b0[1])-p[1])*Math.sin(y))/S0,-.42,.42),cl(b0[2]-1.27,-.30,.48)]})();
   const cside=1;// ball in his left arm (stiff-arm with the right)
   const mvs=(play.mv||[]).filter(m=>m.k==='stiff');
   Man.prototype.cues=function(t){const c={st:0,hands:[]},r=this.role,s=this.S,id=this.id;
@@ -84,16 +87,17 @@ async function boot(){
       else{c.look=[G.ball.x,G.ball.y,G.ball.z];c.lookW=.6}}
     else if(pre){c.line=POSE[r];if(t<SN)c.lookW=.7}
     else if(r==='rb'||id==='TE'){const w=ss(SN+.05,SN+.6,t),q=ss(ARR-.2,ARR+.8,t);c.line=mixP(mixP(POSE[r],READY,w),STAND,q);for(const h of[1,-1])c.hands.push({s:h,c:[.17,-.06+Math.sin(t*3+h)*.02,.32],w:w*(1-q)*.9,pole:[.8,-.7,-.2],curl:-.5});let o=men.DL0,bd=99;for(const m of list)if(m.role==='dl'){const d=hyp(m.k.x-this.k.x,m.k.z-this.k.z);if(d<bd){bd=d;o=m}}c.look=t<THR?v3(o,B.head):[G.ball.x,G.ball.y,G.ball.z];c.lookW=.7}
-    else if(!(id===CAR&&t>ARR-.9)&&!(r==='qb'&&t<THR+1.05)&&t<END+.2&&top(this,t,this.mode==='line'?.12:.35)<(this.mode==='line'?.55:.32))c.line=mixP(READY,STAND,this.off_||t>ARR?1:.45);
+    else if(!(id===CAR&&t>ARR-.9)&&r!=='qb'&&t<END+.2&&top(this,t,this.mode==='line'?.12:.35)<(this.mode==='line'?.55:.32))c.line=mixP(READY,STAND,this.off_||t>ARR?1:.45);
     if(line);
     else if(r==='db'||r==='lb'){if(t<THR){c.hip=.92}c.look=[G.ball.x,G.ball.y,G.ball.z];c.lookW=t<SN?.8:.75}
     if(r==='qb'&&t<SN+.34){const y=this.k.yaw,g=1-ss(SN+.16,SN+.34,t);for(const h of[1,-1])c.hands.push({s:h,p:[this.k.x+Math.sin(y)*.46*s+Math.cos(y)*h*.05*s,.70*s,this.k.z+Math.cos(y)*.46*s-Math.sin(y)*h*.05*s],w:g,pole:[.8,-.5,-.6]})}
-    if(r==='qb'){if(t>SN+.12&&t<THR-.42){const w=ss(SN+.05,SN+.3,t)*(1-ss(THR-.62,THR-.42,t));for(const h of[1,-1])c.hands.push({s:h,c:[.075,-.06,.33],w,pole:[.8,-.8,-.2]});c.hip=.97}
-      const f=REL+(t-THR)*30;if(t>THR-LEAD&&f<tc[2]+tc[3]-2&&t<THR+1.0){c.clip=Math.max(tc[2],f);
-        // the recording is a soft toss, so the arm is shaped into a full overhand throw: cocked behind the ear, high release, across the body
-        const e=t-THR,K=[[-.62,.12,.02,.26,0],[-.40,.27,.24,.02,.8],[-.20,.30,.36,-.17,1],[-.06,.24,.52,.10,1],[.02,.16,.50,.36,1],[.16,.0,.16,.46,.9],[.34,-.14,-.14,.32,.5],[.55,-.05,-.3,.2,0]];if(e>-.62&&e<.55){let i=0;while(e>K[i+1][0])i++;const u=ss(K[i][0],K[i+1][0],e),q=K[i].map((v,j)=>v+(K[i+1][j]-v)*u);c.hands.push({s:-1,c:[q[1],q[2],q[3]],w:q[4],pole:[.9,.05,-.35]});c.chest=[.10*ss(-.1,.2,e),(-.42*ss(-.6,-.2,e)+.85*ss(-.2,.12,e))*(1-ss(.3,.55,e))]}}c.look=t<THR?[X(20+8*Math.sin(t*1.7)),1.5,Z(84)]:[G.ball.x,G.ball.y,G.ball.z];c.lookW=.75}
+    if(r==='qb'&&t>SN+.30){const e=t-THR;if(e>=T0&&e<T1_)c.line={...QH,hip:curve([[-.75,.97],[-.55,.96],[-.38,.94],[-.24,.91],[-.14,.90],[-.06,.92],[0,.93],[.17,.92],[.34,.94],[.58,.98],[.95,1]],e)[0],th:{e,A:AIM,hand:HAND}};
+      else if(e>=T1_)c.line=STAND;else if(top(this,t,this.mode==='line'?.12:.2)<(this.mode==='line'?.6:.45))c.line={...QH,chop:1};else{c.hip=1.0;c.tall=1}
+      this.up_=e<T0?(this.up_||0)+((c.line?0:.52)-(this.up_||0))*.16:(this.up_||0)*.8;if(this.up_>.01)c.chest=[-this.up_,0];// tall in the pocket, eyes up: the slide steps come from a crouch
+      if(e<T0+.1){const w=ss(SN+.16,SN+.40,t)*(1-ss(T0-.02,T0+.1,e));for(const h of[1,-1])c.hands.push({s:h,c:[.075,-.05,.31],w,pole:[.8,-.8,-.2]})}
+      c.look=e<0?[X(b0[0]+(26-b0[0])*(1-ss(-1.1,-.75,e))*.8),2,Z(84-(84-b0[1])*ss(-1.1,-.75,e))]:[G.ball.x,G.ball.y,G.ball.z];c.lookW=.8}
     if(id===CAR){const w=ss(ARR-.46,ARR-.14,t)*(1-ss(ARR+.16,ARR+.42,t));if(t>ARR-1.0&&t<ARR+.2){c.look=[G.ball.x,G.ball.y,G.ball.z];c.lookW=1}
-      if(w>0)for(const h of[1,-1]){c.hands.push({s:h,c:[.09,CY-.01,.40],w,pole:[.8,-.8,.1]})}
+      if(w>0)for(const h of[1,-1]){c.hands.push({s:h,c:[.09+CX*h,CY-.01,.40],w,pole:[.8,-.8,.1]})}
       if(t>ARR-.8&&t<ARR+.3){c.hip=.99;c.tall=1}
       const k=ss(ARR+.12,ARR+.42,t);if(k>0){c.arms=1;c.hands.push({s:cside,c:[.185,-.165,.30],w:k,pole:[.75,-.55,-1.1],roll:1.4,curl:-.95});for(const m of mvs){const by=men[(play.rx[0]||{}).id],u0=ss(m.t0-.05,m.t0+.13,t)*(1-ss(m.t1-.05,m.t1+.12,t));if(u0>0&&by){const p=v3(by,B.chest),me=v3(this,B.chest),fw=((p[0]-me[0])*Math.sin(this.k.yaw)+(p[2]-me[2])*Math.cos(this.k.yaw))/s,u=u0*ss(-.12,.2,fw);c.hands.push({s:-cside,p:[p[0],p[1]+.1,p[2]],w:u,pole:[.8,-.3,-.2],curl:-1})}}}}
     else if(t>ARR&&!this.off_&&r!=='dl'){const q=men[CAR];c.look=v3(q,B.chest);c.lookW=.8;const d=hyp(q.wp[0]-this.k.x,q.wp[2]-this.k.z),w=(1-ss(1.3,2.2,d))*(id===play.by?ss(END-.4,END-.1,t):play.falls[id]!=null?ss(play.falls[id]-.35,play.falls[id]-.05,t):.0);if(w>0){const p=v3(q,B.belly);for(const h of[1,-1])c.hands.push({s:h,p:[p[0]+Math.cos(this.k.yaw)*h*.2*s,p[1]+.05,p[2]-Math.sin(this.k.yaw)*h*.2*s],w,pole:[.9,-.3,0]})}}
@@ -108,9 +112,9 @@ async function boot(){
   function ballStep(t){const Q=men.QB,C=men[CAR],b=ball.position,sp=(x,y,z,r=0)=>{tv.set(x,y,z).normalize();ball.quaternion.setFromUnitVectors(Y,tv);if(r)ball.rotateY(r)};const mid=()=>[0,1,2].map(m=>(Q.wp[B.lh*3+m]+Q.wp[B.rh*3+m])/2);
     if(t<=SN){b.set(X(26.65),.13*S0,Z(play.los)+.05);sp(0,0,1);rel=null}
     else if(t<SN+.18){const u=(t-SN)/.18,h=mid(),y0=.13*S0;b.set(X(26.65)+(h[0]-X(26.65))*u,y0+(h[1]-y0)*u,Z(play.los)+(h[2]-Z(play.los))*u);sp(0,.15,1,t*30)}
-    else if(t<THR){const h=mid(),k=B.rh*3,e=B.re*3,w=ss(THR-.62,THR-.4,t),fx=Q.wp[k]-Q.wp[e],fy=Q.wp[k+1]-Q.wp[e+1],fz=Q.wp[k+2]-Q.wp[e+2],l=hyp(fx,fy,fz)||1,o=.13*Q.S;b.set(h[0]*(1-w)+(Q.wp[k]+fx/l*o)*w,h[1]*(1-w)+(Q.wp[k+1]+fy/l*o)*w,h[2]*(1-w)+(Q.wp[k+2]+fz/l*o)*w);const y=Q.k.yaw;sp(Math.cos(y)*(1-w)+Math.sin(y)*w,.25,-Math.sin(y)*(1-w)+Math.cos(y)*w);rel=[b.x,b.y,b.z]}
-    else if(t<ARR){const ft=ARR-THR,u=(t-THR)/ft,r=rel||[Q.wp[B.rh*3],2.8,Q.wp[B.rh*3+2]],c=C.at(0,CY,.43),h=10.7*ft*ft/8*1.25,dy=c[1]-r[1]+4*h*(1-2*u);b.set(r[0]+(c[0]-r[0])*u,r[1]+(c[1]-r[1])*u+4*h*u*(1-u),r[2]+(c[2]-r[2])*u);sp(c[0]-r[0],dy,c[2]-r[2],t*52)}
-    else{const w=ss(ARR+.08,ARR+.42,t),m=C.at(0,CY,.43),a=C.at(.215*cside,-.115,.165),n=C.at(.185*cside,-.085,.365);b.set(...[0,1,2].map(i=>m[i]*(1-w)+a[i]*w));sp(...[0,1,2].map(i=>(n[i]-a[i])*w+(i===1?.03:.1)*(1-w)))}
+    else if(t<THR){const h=mid(),e=t-THR,w=ss(-.56,-.40,e),[g,ax]=Q.grip(HAND);b.set(...[0,1,2].map(i=>h[i]*(1-w)+g[i]*w));const y=Q.k.yaw,f=ss(-.09,-.01,e),dx=Math.sin(AIM),dz=Math.cos(AIM),sg=ax[0]*dx+ax[2]*dz+ax[1]*.3<0?-1:1,m=(i,a,c,d)=>(a*(1-w)+ax[i]*c*w)*(1-f)+d*f;sp(m(0,Math.cos(y),sg,dx),m(1,.2,sg,.22),m(2,-Math.sin(y),sg,dz));rel=[b.x,b.y,b.z]}
+    else if(t<ARR){const ft=ARR-THR,u=(t-THR)/ft,r=rel||[Q.wp[B.rh*3],2.8,Q.wp[B.rh*3+2]],c=C.at(CX,CY,.43),h=10.7*ft*ft/8*1.25,dy=c[1]-r[1]+4*h*(1-2*u);b.set(r[0]+(c[0]-r[0])*u,r[1]+(c[1]-r[1])*u+4*h*u*(1-u),r[2]+(c[2]-r[2])*u);sp(c[0]-r[0],dy,c[2]-r[2],t*52)}
+    else{const w=ss(ARR+.08,ARR+.42,t),m=C.at(CX,CY,.43),a=C.at(.215*cside,-.115,.165),n=C.at(.185*cside,-.085,.365);b.set(...[0,1,2].map(i=>m[i]*(1-w)+a[i]*w));sp(...[0,1,2].map(i=>(n[i]-a[i])*w+(i===1?.03:.1)*(1-w)))}
     G.ball.copy(b)}
 
   // ---- soft shadows from the other light banks: four faint streaks and a dark spot under each man ------------------------------------------
@@ -140,7 +144,7 @@ async function boot(){
   function size(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
   addEventListener('resize',size);
   const LEN=HOLD+(N-SN)+TAIL,fr={a:[],slow:0,js:0};let lt=0,acc=0,T1=0,hid=0;
-  const restart=()=>{st.T=0;T1=0;rel=null;for(const m of list){m.reset();m.fd=null;m.la=m.lw=m.lx=m.lz=0;m.k=m.kin(SN)}C.init=true;stepTo(0)};
+  const restart=()=>{st.T=0;T1=0;rel=null;for(const m of list){m.reset();m.fd=null;m.la=m.lw=m.lx=m.lz=m.up_=0;m.k=m.kin(SN)}C.init=true;stepTo(0)};
   function simStep(t,dt){Man.left=4;for(const m of list)m.k=m.kin(t);for(const m of list)m.step(t,dt,G);ballStep(t)}
   function stepTo(T_){const t=SN-HOLD+T_;let d=T_-T1;if(T_===0||d<=0){simStep(Math.max(t,SN-HOLD),.001);T1=T_;return}const n=Math.max(1,Math.ceil(d/.034));for(let i=1;i<=n;i++)simStep(SN-HOLD+T1+d*i/n,d/n);T1=T_}
   const hud=(t)=>{const p=$('#now');p.textContent=t<SN?'At the line':t<THR?'In the pocket':t<ARR?'Ball in the air':t<END?'After the catch':'Tackle'};
