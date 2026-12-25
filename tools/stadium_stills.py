@@ -3,6 +3,9 @@
 
   python3 tools/stadium_stills.py [--out DIR] [--looks now,prime,lights,snow,rain] [--scale 2]
 
+  looks: now, prime, lights, snow, rain. Add +hud for the proposed HUD, :glass (timer in the play strip) or :dial (dial by the QB),
+  and @.8 for how far the pocket has closed, e.g. --looks prime+hud:glass@.8
+
 Boots the staged game, drafts a run from a fixed seed, builds one real pass play at the opponent's 24 with the play sim, freezes it
 mid-route, then draws that frozen frame with each look in design/stadium-look/look.js. Nothing in the live game loads look.js.
 """
@@ -99,6 +102,7 @@ try:
         ev(pg, "SAVE.speed=0.00001;V.banner=null;V.clock=491;V.q=2;V.score=[17,14]"); pg.wait_for_timeout(300)
         ev(pg, "stopLoop();const d0=drawFrame;window.__shot=()=>{V.lt=V.ct=performance.now()-16;V.shk=null;V.banner=null;d0(performance.now())}")
         print('booted', round(time.time() - t_all, 1), 's')
+        pg.evaluate("Promise.all(['600','700','800','italic 800'].map(w=>document.fonts.load(w+' 14px BC')))")
         for k in A.looks.split(','):
             t1 = time.time()
             if k != 'now':
