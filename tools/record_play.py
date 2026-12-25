@@ -3,6 +3,12 @@
 play sim completes with a run after the catch and a tackle (nothing edited), and writes every man's path at 30 a second to JSON.
 
   python3 tools/record_play.py [--seed 12] [--out design/3d-test/play.json]
+
+12/25: the three throws (--kind lead | back | deep). The staged COPY of sim.js also hands out what the sim already works out at the catch and keeps to
+itself: the spot the QB aimed at before and after he moved it for the coverage, where the hands met the ball (x, y, height) and the ball's launch.
+Nothing in the repo's sim.js changes. Find a play first, then record it:
+
+  node tools/throw_find.js deep 12000 1        then   python3 tools/record_play.py --kind deep --pick 11599 --pseed 1 --out design/3d-test/play-deep.json
 """
 import argparse, json, functools, http.server, os, subprocess, tempfile, threading, time
 from playwright.sync_api import sync_playwright
@@ -14,10 +20,16 @@ ap.add_argument('--scale', type=float, default=2)
 ap.add_argument('--play', default='')
 ap.add_argument('--seed', type=int, default=12)
 ap.add_argument('--at', type=float, default=1.35, help='seconds after the snap')
+ap.add_argument('--kind', default='', choices=['', 'lead', 'back', 'deep'])
+ap.add_argument('--pseed', type=int, default=1, help='the seed throw_find.js listed it under')
+ap.add_argument('--pick', type=int, default=-1)
 A = ap.parse_args()
 os.makedirs(os.path.dirname(A.out), exist_ok=True)
 SITE = tempfile.mkdtemp(prefix='gr-site-')
 subprocess.run(['sh', os.path.join(ROOT, 'tools', 'stage_site.sh'), SITE], check=True, stdout=subprocess.DEVNULL)
+if A.kind:  # the staged copy only: write down what the sim works out at the throw and the catch
+    f = os.path.join(SITE, 'sim.js'); t = subprocess.run(['node', '-e', "process.stdout.write(require(process.argv[1]).patch(require('fs').readFileSync(process.argv[2],'utf8')))", os.path.join(ROOT, 'tools', 'throw_find.js'), f], check=True, capture_output=True, text=True).stdout
+    open(f, 'w').write(t)
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -52,6 +64,14 @@ const b0=buildAnim;window.__done=0;buildAnim=function(e){if(e.mine&&!window.__do
     window.__why=1;const g=e.g;for(const x in e)delete e[x];Object.assign(e,q,{kind:'play',mine:true,team:'You',g,yl:62,down:1,togo:10,td:false});V.los=62;V.down=1;V.togo=10;V.camT=V.cam=57;V.cv=0;window.__done=1;window.__play=q.play;window.__trk=q.trk;window.__yds=q.yards;break}}catch(x){window.__why.err=String(x.stack)}
   const a=b0(e);if(window.__done===1&&a&&a.meta){a.meta.fid=1;window.__done=2}return a}return b0(e)};
 """.replace('SEEDN', str(A.seed)).replace('PLAYID', repr(A.play)).replace('ATN', str(A.at))
+# the three throws: the same search as tools/throw_find.js, with the same two teams, so snap number --pick is the play it listed
+FIND = open(os.path.join(ROOT, 'tools', 'throw_find.js')).read() + r"""
+const TEAM=TEAMN;const b0=buildAnim;window.__done=0;buildAnim=function(e){if(e.mine&&!window.__done&&e.g&&!e.trick&&e.kind==='play'&&(e.type==='pass'||e.type==='run')){
+  try{for(const k in V.my)if(!TEAM.my[k]&&k!=='DEF')delete V.my[k];Object.assign(V.my,TEAM.my);window.__list=window.throwFind(E,gridRng(PSEED),TEAM.my,TEAM.def,KINDN,PICKN+1,PICKN);
+  const q=window.__q,g=e.g;for(const x in e)delete e[x];Object.assign(e,q,{kind:'play',mine:true,team:'You',g,yl:62,down:1,togo:10,td:false});V.los=62;V.down=1;V.togo=10;V.camT=V.cam=57;V.cv=0;window.__done=1;window.__play=q.play;window.__trk=q.trk;window.__yds=q.yards}catch(x){window.__list={err:String(x.stack)};window.__done=9}
+  const a=b0(e);if(window.__done===1&&a&&a.meta){a.meta.fid=1;window.__done=2}return a}return b0(e)};
+""".replace('KINDN', repr(A.kind)).replace('PICKN', str(A.pick)).replace('PSEED', str(A.pseed)).replace('TEAMN', open(os.path.join(ROOT, 'tools', 'record_team.json')).read())
+if A.kind: PLAY = FIND
 # Nick's team at home at night: Titans colors for the still, a red visitor for contrast
 DRESS = r"""
 V.env=Object.assign({},V.env,{time:'night',home:true,wx:'clear'});YOU=['#0C2340','#4B92DB'];V.oc=['#A71930','#03202F'];V.oppAbbr="'08 HOU";V.opp.short='Houston';if(V.opp.ts)V.opp.ts=Object.assign({},V.opp.ts,{fk:'HOU',city:'Houston'});
@@ -91,9 +111,10 @@ try:
         pg.click('#play'); pg.wait_for_timeout(300); pg.click('#cmX')
         ev(pg, PLAY)
         t0 = time.time()
-        while time.time() - t0 < 90:
+        while time.time() - t0 < 500:
             if ev(pg, "return $('#prompt').classList.contains('on')"): ev(pg, "const b=[...$$('#prompt button')].find(x=>!x.disabled);b&&b.click()")
             if ev(pg, "return !!(window.__done===2&&V&&V.anim&&V.anim.meta.fid===1)"): break
+            if A.kind and ev(pg, "return window.__done===9"): raise RuntimeError(ev(pg, "return window.__list.err"))
             time.sleep(.03)
         else: raise TimeoutError('play not reached: ' + str(ev(pg, "return [window.__done,window.__why||0]")))
         M = ev(pg, "SAVE.speed=1;const m=V.anim.meta;return{pre:m.pre,thr:m.thr,arr:m.arr,dur:V.anim.dur,play:window.__play,tg:m.tg}")
@@ -101,7 +122,9 @@ try:
         ev(pg, DRESS)
         ev(pg, "stopLoop()")
         d = ev(pg, DUMP)
-        d['play'] = M['play']; json.dump(d, open(A.out, 'w'), separators=(',', ':'))
+        d['play'] = M['play']
+        if A.kind: d['kind'] = A.kind; d['catch'] = ev(pg, 'return window.__c'); d['info'] = ev(pg, 'return window.__list')
+        json.dump(d, open(A.out, 'w'), separators=(',', ':'))
         print({k: v for k, v in d.items() if k not in ('p', 'ball', 'men')}, len(d['p']['QB']) // 2, 'frames'); [print(m) for m in d['men']]
         b.close()
 finally:

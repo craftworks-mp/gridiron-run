@@ -57,7 +57,7 @@ export class Man{
   constructor(lib,o){this.L=lib;Object.assign(this,o);/* id, side, S (size), path(t)->[x,z], yaw(t), role */
     this.lq=new Float32Array(NB*4);this.wq=new Float32Array(NB*4);this.wp=new Float32Array(NB*3);this.pq=new Float32Array(NB*4);this.oq=new Float32Array(NB*4);
     this.off=new Float32Array(lib.off);this.reset()}
-  reset(){this.f=-1;this.next=0;this.oh=0;this.lock=[null,null];this.foff=[[0,0,0],[0,0,0]];this.first=true;this.hp=[null,null];this.ht=[-9,-9];this.mate=null;this.pfw=null;this.ffOn=0;this.mode='';this.ft=null;this.swap=false;for(let i=0;i<NB;i++)this.oq.set([0,0,0,1],i*4)}
+  reset(){this.f=-1;this.next=0;this.oh=0;this.lock=[null,null];this.foff=[[0,0,0],[0,0,0]];this.first=true;this.sa=this.sx=null;this.sxw=0;this.hp=[null,null];this.ht=[-9,-9];this.mate=null;this.pfw=null;this.ffOn=0;this.mode='';this.ft=null;this.swap=false;for(let i=0;i<NB;i++)this.oq.set([0,0,0,1],i*4)}
   // where he is and how he moves, in his own size
   kin(t){const p=this.path(t),a=this.path(t-.05),b=this.path(t+.05);return{x:p[0],z:p[1],vx:(b[0]-a[0])/.1/this.S,vz:(b[1]-a[1])/.1/this.S,yaw:this.yaw(t)}}
   query(t,k){const L=this.L,q=QF,nf=L.nf,c=cos(k.yaw),s=sin(k.yaw),lx=(x,z)=>x*c-z*s,lz=(x,z)=>x*s+z*c;if(this.ffOn){this.ffOn=0;for(let i=0;i<12;i++)q[i]=this.ff[i]}else if(this.f>=0){const o=Math.round(this.f)*nf;for(let i=0;i<12;i++)q[i]=L.f[o+i]}else q.fill(0,0,12);
@@ -137,11 +137,20 @@ export class Man{
       const H0=chain(pw,[B.neck,B.head]),dH=cl(ease(2,tip(H0)-(.10-this.lz)),-.9,.9);for(const b of[B.neck,B.head]){const w=mq(pw,L(b)),n=cq(pw,mq(rx(-dH/2),w));lq.set(n,b*4);pw=mq(pw,n)}
     }else this.st3=null;
     qm(wq,0,R,0,lq,0);wp[0]=k.x+hx*S;wp[1]=hyy*S;wp[2]=k.z+hz*S;
-    if(c.chest)for(const b of[B.belly,B.ribs,B.chest]){const q=qe(c.chest[0]/3,c.chest[1]/3,0);qm(T4,0,lq,b*4,q,0);lq.set(T4,b*4)}
+    if(c.grab)c.chest=this.stretch(c.grab,c.chest,dt);else if(this.sx&&this.sxw>.01){this.sxw*=exp(-dt*9);c.chest=[0,1,2].map(i=>((c.chest||[0,0,0])[i]||0)+this.sx[i]*this.sxw)}
+    if(c.chest)for(const b of[B.belly,B.ribs,B.chest]){const q=qe(c.chest[0]/3,c.chest[1]/3,(c.chest[2]||0)/3);qm(T4,0,lq,b*4,q,0);lq.set(T4,b*4)}
     for(let j=1;j<NB;j++){const p=par[j];qm(wq,j*4,wq,p*4,lq,j*4);qv(T3,0,wq,p*4,off[j*3],off[j*3+1],off[j*3+2]);wp[j*3]=wp[p*3]+T3[0]*S;wp[j*3+1]=wp[p*3+1]+T3[1]*S;wp[j*3+2]=wp[p*3+2]+T3[2]*S}
     if(c.line&&!c.fall)this.ft.forEach((q,i)=>{this.foff[i]=[0,0,0];this.lock[i]=null;this.leg(i?B.ru:B.lu,i?-1:1,q.x,.095*S+q.y,q.z);if(c.foot){const f=i?B.rf:B.lf;wq.set(mq(qa(0,1,0,c.foot.fy[i]),qa(1,0,0,c.foot.fp[i])),f*4);const n=(f+1)*3;qv(T3,0,wq,f*4,off[n],off[n+1],off[n+2]);for(let m=0;m<3;m++)wp[n+m]=wp[f*3+m]+T3[m]*S;wq.set(wq.subarray(f*4,f*4+4),(f+1)*4)}});else if(!c.fall)this.feet(c,dt);else{for(let s=0;s<2;s++){const f=s?B.rf:B.lf,o=this.foff[s],d=exp(-dt*10);o[0]*=d;o[1]*=d;o[2]*=d;this.lock[s]=null;this.leg(f-2,s?-1:1,wp[f*3]+o[0],wp[f*3+1]+o[1],wp[f*3+2]+o[2])}let lo=1;for(let j=0;j<NB;j++)lo=Math.min(lo,wp[j*3+1]-.1*S);if(lo<0)for(let j=0;j<NB;j++)wp[j*3+1]-=lo}
-    if(c.look)this.look(c.look,c.lookW==null?1:c.lookW,dt);
+    if(c.look)this.look(c.look,c.lookW==null?1:c.lookW,dt,c.lookSide);
     if(c.hands)for(const H of c.hands){if(H.p&&H.ease){const i=H.s>0?0:1,q=this.hp[i];if(q&&t-this.ht[i]<.1){const u=1-exp(-dt*H.ease);for(let m=0;m<3;m++)q[m]+=(H.p[m]-q[m])*u;H.p=q}else this.hp[i]=H.p.slice();this.ht[i]=t}this.reach(H)}}
+  // his arms are only so long: when the ball is farther than that he bends, turns and tips his back just enough for both hands to get there.
+  // G={p: the ball, w: how much}. Finds the smallest bend that does it, starting from last frame's, so it moves smoothly
+  stretch(G,had,dt){const S=this.S,wq=this.wq,wp=this.wp,lq=this.lq,off=this.off,L=.545,base=had||[0,0],o=(b,q,v)=>{qv(T3,0,q,0,off[b*3],off[b*3+1],off[b*3+2]);return[v[0]+T3[0]*S,v[1]+T3[1]*S,v[2]+T3[2]*S]};
+    const cost=a=>{const b=qe((base[0]+a[0])/3,(base[1]+a[1])/3,a[2]/3);let q=[wq[0],wq[1],wq[2],wq[3]],v=[wp[0],wp[1],wp[2]];for(const j of[B.belly,B.ribs,B.chest]){v=o(j,q,v);q=mq(mq(q,[lq[j*4],lq[j*4+1],lq[j*4+2],lq[j*4+3]]),b)}
+      let e=.018*(a[0]*a[0]+.6*a[1]*a[1]+1.6*a[2]*a[2]);for(const j of[B.la,B.ra]){const u=o(j,q,v),d=hypot(G.p[0]-u[0],G.p[1]-u[1],G.p[2]-u[2])/S-L;if(d>0)e+=d*d}return e};
+    const a=this.sa||(this.sa=[0,0,0]),lim=[[-.45,1.05],[-1.0,1.0],[-.6,.6]];for(let n=0;n<7;n++){const c0=cost(a);let step=[0,0,0];for(let i=0;i<3;i++){const h=.02,b=a.slice();b[i]+=h;const c1=cost(b);b[i]-=2*h;const c2=cost(b),g=(c1-c2)/(2*h),k=(c1+c2-2*c0)/(h*h);step[i]=cl(-g/Math.max(k,.03),-.25,.25)}
+      let f=.8;for(let m=0;m<4;m++,f*=.5){const b=a.map((v,i)=>cl(v+step[i]*f,...lim[i]));if(cost(b)<c0){for(let i=0;i<3;i++)a[i]=b[i];break}}}
+    const s=this.sx||(this.sx=[0,0,0]);if(!(this.sxw>0)||this.sxw<.02){s[0]=a[0];s[1]=a[1];s[2]=a[2]}else{const u=1-exp(-dt*22);for(let i=0;i<3;i++)s[i]+=(a[i]-s[i])*u}this.sxw=G.w;return[base[0]+s[0]*G.w,base[1]+s[1]*G.w,s[2]*G.w]}
   kin2(t){const e=.09,a=this.path(t-e),b=this.path(t),c=this.path(t+e);return[(a[0]-2*b[0]+c[0])/(e*e)/this.S,(a[1]-2*b[1]+c[1])/(e*e)/this.S]}
   feet(c,dt){const wp=this.wp,wq=this.wq,S=this.S,run=this.mode==='run',ct=run?this.cf:this.mode==='clip'||c.st<=0?this.L.ct[Math.min(this.L.n-1,Math.round(this.f))]:3;
     if(this.swap&&this.ft){this.swap=false;this.ft.forEach((q,s)=>{const i=(s?B.rf:B.lf)*3;this.foff[s]=[q.x-wp[i],0,q.z-wp[i+2]];this.lock[s]=null});this.ft=null}
@@ -154,7 +163,8 @@ export class Man{
     // the knee keeps pointing where the recording had it
     const r=solve(a,[x,y,z],kn,.48*S,.47*S),q=(b,d)=>{const o=this.L.off,ci=(b+1)*3,l=hypot(o[ci],o[ci+1],o[ci+2]);qv(T3,0,wq,b*4,o[ci]/l,o[ci+1]/l,o[ci+2]/l);const t=qbt(T3[0],T3[1],T3[2],d[0],d[1],d[2]);qm(T4,0,t,0,wq,b*4);wq.set(T4,b*4)};
     q(u,r.d1);q(u+1,r.d2);wp[u*3+3]=a[0]+r.d1[0]*.48*S;wp[u*3+4]=a[1]+r.d1[1]*.48*S;wp[u*3+5]=a[2]+r.d1[2]*.48*S;const f=u+2,ox=wp[f*3],oy=wp[f*3+1],oz=wp[f*3+2];wp[f*3]=wp[u*3+3]+r.d2[0]*.47*S;wp[f*3+1]=wp[u*3+4]+r.d2[1]*.47*S;wp[f*3+2]=wp[u*3+5]+r.d2[2]*.47*S;for(let m=0;m<3;m++)wp[f*3+3+m]+=wp[f*3+m]-[ox,oy,oz][m]}
-  look(p,w,dt){const wp=this.wp,wq=this.wq,yw=this.k.yaw,x=p[0]-wp[B.head*3],y=p[1]-wp[B.head*3+1]-.1,z=p[2]-wp[B.head*3+2];let a=atan2(x,z)-yw;a=atan2(sin(a),cos(a));const e=cl(-atan2(y,hypot(x,z)),-.5,.4);if(Math.abs(a)>2.3)w*=.35;a=cl(a,-1.55,1.55);
+  // side: he looks back over that shoulder (1 left, -1 right) for a ball coming from behind him, and never swaps shoulders
+  look(p,w,dt,side){const wp=this.wp,wq=this.wq,yw=this.k.yaw,x=p[0]-wp[B.head*3],y=p[1]-wp[B.head*3+1]-.1,z=p[2]-wp[B.head*3+2];let a=atan2(x,z)-yw;a=atan2(sin(a),cos(a));const e=cl(-atan2(y,hypot(x,z)),-.5,.4);if(side&&Math.abs(a)>1.2)a=side*Math.abs(a);else if(!side&&Math.abs(a)>2.3)w*=.35;a=cl(a,-1.55,1.55);
     this.la=(this.la||0)+(a*w-(this.la||0))*Math.min(1,dt*8);this.lw=(this.lw||0)+(w-(this.lw||0))*Math.min(1,dt*8);
     const yq=qa(0,1,0,yw+this.la),pq=qa(1,0,0,e),t=[0,0,0,1];qm(t,0,yq,0,pq,0);const h=B.head;for(let m=0;m<4;m++)T4[m]=wq[h*4+m];slerpTo(T4,0,t,0,this.lw*.8);wq.set(T4,h*4);const n=B.neck;slerpTo(wq,n*4,t,0,this.lw*.35);qv(T3,0,wq,n*4,this.off[h*3],this.off[h*3+1],this.off[h*3+2]);for(let m=0;m<3;m++)wp[h*3+m]=wp[n*3+m]+T3[m]*this.S}
   // a point held against his chest, in the world
@@ -165,7 +175,7 @@ export class Man{
     const w=H.w,g=m=>wp[h*3+m]+(P[m]-wp[h*3+m])*w,pl=H.pole||[.7,-.7,-.35];qv(T3,0,wq,B.chest*4,pl[0]*H.s,pl[1],pl[2]);const kn=[wp[e*3]-A[0],wp[e*3+1]-A[1],wp[e*3+2]-A[2]],kl=hypot(...kn)||1;for(let m=0;m<3;m++)kn[m]=kn[m]/kl*(1-w)+T3[m]*w;
     const r=solve(A,[g(0),g(1),g(2)],kn,.325*S,.285*S),turn=(b,d)=>{qv(T3,0,wq,b*4,H.s,0,0);const t=qbt(T3[0],T3[1],T3[2],d[0],d[1],d[2]);qm(T4,0,t,0,wq,b*4);wq.set(T4,b*4)};turn(a,r.d1);turn(e,r.d2);
     for(let m=0;m<3;m++){wp[e*3+m]=A[m]+r.d1[m]*.325*S;wp[h*3+m]=wp[e*3+m]+r.d2[m]*.285*S}
-    const hq=new Float32Array(4);hq.set(wq.subarray(e*4,e*4+4));if(H.roll){qm(T4,0,hq,0,qa(1,0,0,H.roll*H.s),0);hq.set(T4)}if(H.curl){qm(T4,0,hq,0,qa(0,0,1,-H.curl*H.s),0);hq.set(T4)}if(H.fing){const x=nz(H.fing).map((v,i)=>(i?v:v*H.s)*H.s);let p=[H.palm[0]*H.s,H.palm[1],H.palm[2]];const d=p[0]*x[0]+p[1]*x[1]+p[2]*x[2];p=nz(p.map((v,i)=>v-d*x[i]));const y=p.map(v=>-v);qm(hq,0,wq,B.chest*4,m2q(x,y,cr(x,y)),0)}
+    const hq=new Float32Array(4);hq.set(wq.subarray(e*4,e*4+4));if(H.roll){qm(T4,0,hq,0,qa(1,0,0,H.roll*H.s),0);hq.set(T4)}if(H.curl){qm(T4,0,hq,0,qa(0,0,1,-H.curl*H.s),0);hq.set(T4)}if(H.wf){const x=nz(H.wf).map(v=>v*H.s);let p=H.wn;const d=p[0]*x[0]+p[1]*x[1]+p[2]*x[2];p=nz(p.map((v,i)=>v-d*x[i]));const y=p.map(v=>-v);hq.set(m2q(x,y,cr(x,y)))}if(H.fing){const x=nz(H.fing).map((v,i)=>(i?v:v*H.s)*H.s);let p=[H.palm[0]*H.s,H.palm[1],H.palm[2]];const d=p[0]*x[0]+p[1]*x[1]+p[2]*x[2];p=nz(p.map((v,i)=>v-d*x[i]));const y=p.map(v=>-v);qm(hq,0,wq,B.chest*4,m2q(x,y,cr(x,y)),0)}
     slerpTo(wq,h*4,hq,0,w)}
 }
 // two-bone solve: root a, target b, bend toward the pole; returns both directions

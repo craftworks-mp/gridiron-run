@@ -1,0 +1,102 @@
+{
+ "note": "The two teams of the 3D test page: the real player seasons whose names and numbers the first play shows, against the 2008 Houston defense",
+ "my": {
+  "QB": {
+   "name": "Ryan Fitzpatrick",
+   "pos": "QB",
+   "season": 2005,
+   "fk": "STL",
+   "ovr": 48,
+   "num": 12,
+   "ht": 74,
+   "wt": 221,
+   "acc": 63,
+   "arm": 56,
+   "iq": 59,
+   "mob": 76
+  },
+  "RB": {
+   "name": "Edgerrin James",
+   "pos": "RB",
+   "season": 2005,
+   "fk": "IND",
+   "ovr": 88,
+   "num": 32,
+   "ht": 72,
+   "wt": 214,
+   "burst": 65,
+   "power": 72,
+   "hands": 72
+  },
+  "WR1": {
+   "name": "Dontrelle Inman",
+   "pos": "WR",
+   "season": 2016,
+   "fk": "SD",
+   "ovr": 73,
+   "num": 15,
+   "ht": 75,
+   "wt": 205,
+   "route": 68,
+   "hands": 68,
+   "speed": 68,
+   "yac": 65
+  },
+  "WR2": {
+   "name": "Alshon Jeffery",
+   "pos": "WR",
+   "season": 2013,
+   "fk": "CHI",
+   "ovr": 89,
+   "num": 17,
+   "ht": 75,
+   "wt": 216,
+   "route": 73,
+   "hands": 70,
+   "speed": 72,
+   "yac": 68
+  },
+  "TE": {
+   "name": "Zach Ertz",
+   "pos": "TE",
+   "season": 2017,
+   "fk": "PHI",
+   "ovr": 87,
+   "num": 86,
+   "ht": 77,
+   "wt": 250,
+   "route": 73,
+   "hands": 71,
+   "speed": 65,
+   "yac": 61
+  },
+  "FLEX": {
+   "name": "Donte' Stallworth",
+   "pos": "WR",
+   "season": 2005,
+   "fk": "NO",
+   "ovr": 77,
+   "num": 83,
+   "ht": 72,
+   "wt": 196,
+   "route": 71,
+   "hands": 71,
+   "speed": 71,
+   "yac": 68
+  },
+  "OL": {
+   "name": "New York J O-Line",
+   "pos": "OL",
+   "season": 2015,
+   "fk": "NYJ",
+   "ovr": 87,
+   "pb": 87,
+   "rb": 69
+  }
+ },
+ "def": {
+  "rush": 62,
+  "cov": 58,
+  "rund": 61
+ }
+}

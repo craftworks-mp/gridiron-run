@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Gridiron 3D test</title>
-<meta name="claude:search" content="A private speed and look test for a football game: one night-game pass play with 22 players in 3D on a lit stadium field, a frame rate counter, replay, slow motion, camera and quality buttons, and a speed test that copies its results.">
+<meta name="claude:search" content="A private speed and look test for a football game: real night-game pass plays from the game's sim with 22 players in 3D on a lit stadium field, a frame rate counter, buttons to switch plays, replay, slow motion, camera and quality buttons, and a speed test that copies its results.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <style>
 @font-face{font-family:"Barlow Condensed";src:url(barlow-condensed-latin-700-normal.woff2) format("woff2");font-weight:600 700;font-style:normal}
@@ -25,6 +25,7 @@ button{flex:1;min-height:44px;border:0;background:none;color:var(--ink);font:700
 <div id="top"><div class="box" id="rate"><span id="fps">–</span><small>fps</small><span id="slow"></span></div><div class="box" id="now">At the line</div></div>
 <div id="res" hidden><pre></pre><div><button id="copy" hidden>Copy results</button><button id="shut">Close</button></div></div>
 <div id="bar">
+<div class="row"><div><button data-k="pl" data-v="hitch">Hitch</button><button data-k="pl" data-v="lead">Lead throw</button><button data-k="pl" data-v="deep">Over shoulder</button></div></div>
 <div class="row"><div><button data-k="cam" data-v="game">Game</button><button data-k="cam" data-v="close">Close-up</button><button data-k="cam" data-v="side">Sideline</button></div></div>
 <div class="row"><div><button data-k="q" data-v="high">High</button><button data-k="q" data-v="medium">Medium</button><button data-k="q" data-v="low">Low</button></div></div>
 <div class="row"><div><button data-k="rate" data-v="1">1x</button><button data-k="rate" data-v="0.5">½</button><button data-k="rate" data-v="0.25">¼</button></div><div><button id="again">Replay</button><button id="hold">Pause</button><button id="test">Speed test</button></div></div>
