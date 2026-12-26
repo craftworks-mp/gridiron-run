@@ -707,7 +707,7 @@ async function boot(){
     if(res.body&&res.body.getReader){const rd=res.body.getReader(),ch=[];let got=0;
       for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('#lbar').style.width=Math.min(100,got/DATA_BYTES*100)+'%';$('#ltxt').textContent='Loading player data… '+Math.round(got/1024)+' KB'}
       txt=await new Blob(ch).text()}else txt=await res.text();
-    {const DJ=JSON.parse(txt);try{const lr=await fetch('lines.json');if(lr.ok)DJ.lines=(await lr.json()).t}catch(e){}E=GridironEngine(DJ)} // lines.json: real OL/DL starters + team tendencies (realism pass)
+    {const DJ=JSON.parse(txt);try{const lr=await fetch('lines.json');if(lr.ok)DJ.lines=(await lr.json()).t}catch(e){}try{const fr=await fetch('film.json');if(fr.ok)DJ.film=await fr.json()}catch(e){}E=GridironEngine(DJ)} // lines.json: real OL/DL starters + team tendencies (realism pass)
     try{const cr=await fetch('coaches.json');if(cr.ok){const cj=await cr.json();DCX=dcIndex(cj);OCX=coordIndex(cj,'oc');STX=coordIndex(cj,'st');try{POSX=posIndex(cj)}catch(e){}}}catch(e){}SAVE=loadSave();applyCos();home();try{sessionStorage.removeItem('grFix')}catch(e){}
   }catch(e){$('#ltxt').textContent='Could not load player data ('+e.message+'). Reload to try again.'}
 }
