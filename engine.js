@@ -528,6 +528,7 @@
     // plan: how much of a play's usual worth he leaves to the coach who called it; what's left is what this look does to it
     const AU = { plan: 0.8, cut: 7, cutK: 0.12, n0: 2.5, nK: 0.16, err: 3.4, errK: 0.085 }, LOOKS = ['c1', 'c2', 'c3', 'c4', 'b5', 'c0'];
     let FILM = DATA.film || null; if (!FILM && typeof require === 'function') { try { FILM = require('./film.json'); } catch (e) { FILM = null; } } const filmSit = st => st.yl >= 88 ? 3 : st.down >= 3 && st.togo >= 5 || st.togo > 10 ? 1 : st.togo <= 3 ? 2 : 0;
+    const AUD0 = {}; // a snap with no team behind it (tools, 2-point tries)
     const persOf = f => (TWO_RB[f] ? 2 : 0) + (TWO_TE[f] ? 1 : 0);
     function readLook(R, dc, q, st, dt) { const iq = q.iq || 64, e = gauss(R) * clamp(0.2 - (iq - 64) * 0.006, 0.05, 0.4); // how deep they look, and what gives it away
       const pass = st.down >= 3 && st.togo >= 5 ? 1 : 0, sm = clamp((iq - 58) / 30, 0, 1); let one = dc.shi === 2 ? 0.1 : 0.9; one = one * (1 - sm * 0.25 * (0.4 + pass)) + (1 - dt.two) * sm * 0.25 * (0.4 + pass); // a smart one knows they lie more on passing downs
@@ -535,7 +536,7 @@
       const man0 = dc.cov === 'c1' || dc.cov === 'c0' ? 1 : 0, man = clamp(0.5 + (man0 - 0.5) * 2 * clamp(0.2 + (iq - 60) * 0.013, 0.05, 0.46) + e * 0.6, 0.04, 0.96);
       let bz = dc.mug ? 0.8 - sm * 0.2 * pass : 0.08 + sm * 0.04; if (dc.dis === 'sugar' || dc.dis === 'hide') { const tell = clamp((dc.creep + e - 0.25) * 2, 0, 1) * (0.3 + 0.7 * sm); bz += ((dc.dis === 'hide' ? 0.8 : 0.1) - bz) * tell; }
       const six = st.togo >= 7 ? 1 : 0, w = [one * man, (1 - one) * 0.55, one * (1 - man), (1 - one) * 0.45, 0, 0].map(x => x * (1 - bz)); w[six ? 5 : 4] = bz; const b0 = clamp(dt.bl == null ? 0.25 : dt.bl, 0.04, 0.6), w0 = [dt.man, (1 - dt.man) * dt.two * 0.55, (1 - dt.man) * (1 - dt.two), (1 - dt.man) * dt.two * 0.45, 0, 0].map(x => x * (1 - b0)); w0[six ? 5 : 4] = b0; return { w, w0, one, man, bz }; }
-    function audible(R, play, call, st, ctx, q, rd) { if (!FILM || !FILM[play.id]) return null; const side = ctx.side || {}, iq = q.iq || 64, sit = filmSit(st), pc = persOf(play.f);
+    function audible(R, play, call, st, ctx, q, rd) { if (!FILM || !FILM[play.id]) return null; const side = ctx.side || AUD0, iq = q.iq || 64, sit = filmSit(st), pc = persOf(play.f);
       let pool = side.book; if (!pool) { pool = side.audB || (side.audB = autoBook(PLAYS.map(p => p.id), 14, side.tn, side.tag || 'opp')); }
       const late = st.q >= 4 && st.clock != null && st.clock < 240, val = id => { const T = FILM[id][sit]; let v = 0; for (let i = 0; i < 6; i++) v += (rd.w[i] - AU.plan * rd.w0[i]) * T[i]; return v + gauss(R) * clamp(AU.err - (iq - 64) * AU.errK, 0.6, 6); };
       const L = pool.filter(id => id !== play.id && PLAY[id] && FILM[id] && persOf(PLAY[id].f) === pc && !(late && st.lead < 0 && PLAY[id].c.indexOf('run') === 0) && !(late && st.lead > 0 && PLAY[id].c.indexOf('run') !== 0 && call.indexOf('run') === 0))

@@ -465,7 +465,9 @@
     function lookAll() { if (t < blindT) return; for (let i = 0; i < EYED.length; i++) { const q = visOf(EYED[i]); if (q > 0) snapG(EYED[i], q); } }
     const ageOf = p => t - p.g.sT;
     // a defender he has lost sight of: if he was on one of the receivers he's still with him, otherwise he carried on for a beat the way he was going
-    function pic(d) { const g = d.g; if (g.at === t) return g; g.at = t; const age = t - g.sT; if (age < 0.12) return g; let nr = null, nd = 2.6; for (const r of rec) { const dd = hyp(r.g.lx - g.lx, r.g.ly - g.ly); if (dd < nd && Math.abs(r.g.sT - g.sT) < 0.3 && g.sT > 0.3) { nd = dd; nr = r; } }
+    function pic(d) { const g = d.g; if (g.at === t) return g; g.at = t; const age = t - g.sT; if (age < 0.12) return g;
+      if (rushers.includes(d.id)) { const off0 = moveT == null ? 9 : moveT + QBI.offT + 0.2, from = !g.vs || g.shed ? g.sT : Math.max(off0, g.sT); if (t > from) { const Q = O.QB, L = Math.max(0.1, hyp(Q.x - g.lx, Q.y - g.ly)), go = Math.min(Math.max(0, L - hearD), g.top * 0.8 * (t - from)); g.x = g.lx + (Q.x - g.lx) / L * go; g.y = g.ly + (Q.y - g.ly) / L * go; g.vx = (Q.x - g.lx) / L * g.top * 0.8; g.vy = (Q.y - g.ly) / L * g.top * 0.8; if (g.vs) g.shed = 1; } return g; } // a rusher he can't see is still coming: he counts on being chased
+      let nr = null, nd = 2.6; for (const r of rec) { const dd = hyp(r.g.lx - g.lx, r.g.ly - g.ly); if (dd < nd && Math.abs(r.g.sT - g.sT) < 0.3 && g.sT > 0.3) { nd = dd; nr = r; } }
       if (nr) { const [x, y] = routeAhead(nr.g, t - nr.g.sT); g.x = x + g.lx - nr.g.lx; g.y = y + g.ly - nr.g.ly; } else { const m = Math.min(age, memT); g.x = g.lx + g.vx * m; g.y = g.ly + g.vy * m; } return g; }
     const spotOf = (r, ft) => routeAhead(r.g, ageOf(r) + ft);
     // how open he thinks a man is: the same question openness asks, but only with the men where he pictures them
@@ -491,7 +493,7 @@
     function lookRun() { if (t < lookT) return false; lookT = t + QBI.look; const Q = O.QB, v0 = Math.max(0, hyp(Q.vx, Q.vy)) * 0.7, kT = Q.tau * (1 - v0 / Q.top); let best = -9;
       for (const dx of [-13, -8, -4.5, -2, 0, 2, 4.5, 8, 13]) { const lx = Q.x + dx; if (lx < 1 || lx > W - 1) continue; const L0 = hyp(dx, 0.5 - Q.y), ux = dx / L0, uy = (0.5 - Q.y) / L0; let y = Q.y;
         for (let n = 1; n < 11; n++) { const s0 = n * 1.8, x1 = s0 < L0 ? Q.x + ux * s0 : clamp(lx + (s0 - L0) * ux * 0.35, 0.5, W - 0.5), y1 = s0 < L0 ? Q.y + uy * s0 : 0.5 + (s0 - L0) * 0.93, tt = s0 / Q.top + kT * (1 - Math.exp(-s0 / (Q.top * 0.7))); let hit = 0;
-          for (const d0 of DEF) { const d = pic(d0); if (d.down > 0) continue; const dd = hyp(d.x - x1, d.y - y1); if (d.vs && !d.shed) { if (dd < 1.25 + Math.max(0, tt - QBI.offT - 0.15) * QBI.comeOff) { hit = 1; break; } continue; } /* (12/25) he knows blocked men come off once he leaves the pocket */
+          for (const d0 of DEF) { const d = pic(d0); if (d.down > 0) continue; const dd = hyp(d.x - x1, d.y - y1); if (d.vs && !d.shed) { if (dd < 1.25 + Math.max(0, tt - Math.max(0, QBI.offT + 0.15 - (moveT == null ? 0 : t - moveT))) * QBI.comeOff) { hit = 1; break; } continue; } /* (12/25) he knows blocked men come off once he leaves the pocket */
             const tm = tt - (rushers.includes(d.id) || d0.spy ? 0.05 : (I.rd ? I.rd.man > 0.5 : d0.man) && d0.id[0] !== 'D' ? QBI.man : (d.react || 0.25) + 0.25); if (dd - 0.9 < (tm > 0 ? d.top * (tm - d.tau * (1 - Math.exp(-tm / d.tau))) + hyp(d.vx, d.vy) * 0.5 * Math.min(tm, 0.6) : 0)) { hit = 1; break; } }
           if (hit) break; y = y1; }
         y += Math.abs(dx) * QBI.wide; /* outside he can get to the sideline */ if (y > best) { best = y; runX = lx; } }
@@ -519,7 +521,8 @@
     function evWait(bv, pk, side) { const hz = (hot ? 0.9 : QV.haz) + QV.hazT * Math.max(0, t - 2.2) + (feelT != null ? 0.45 : 0); let f = Math.max(QV.loose * Math.exp(-hz * 0.6) - Math.max(0, t - 3.6) * 2, bv * QV.second * Math.exp(-hz * 0.3));
       SEQ.slice().sort((a, b) => Math.abs(brk(a) - t) - Math.abs(brk(b) - t)).slice(0, nOpt).forEach(r => { const tau = brk(r) - t; if (tau < 0.05 || (side && (r.g.x - O.QB.x) * side < -4)) return; f = Math.max(f, prior.get(r) * (r.hidN ? 0.6 : 1) * Math.exp(-hz * (tau + 0.15))); });
       const tH = pk < 99 ? Math.max(0, pk - 0.9) / 5.5 : 9, ps = clamp(1 - (tH - QV.last) / 0.5, 0, 1) * (1 - escP); return (1 - ps) * f - ps * SACK; }
-    const evRun = () => Ug(runE < 2 ? runE - (2 - runE) * 0.6 : runE) /* the tight ones end up behind the line more often than they look */ - QV.run + ins * QV.ins, inBox = () => O.QB.x > OLX[0] - 0.6 && O.QB.x < OLX[4] + 0.6;
+    // (measured: a run he thinks is good for 0 / 2 / 4 yards is caught behind the line about 65 / 37 / 17% of the time.) His urge to run only counts for the part that gets going
+    const evRun = () => { const pl = clamp(0.65 - 0.13 * runE, 0.06, 0.95); return (1 - pl) * (Ug(Math.max(runE, 1) + 1.5) + ins * QV.ins + 1) + pl * (Ug(-3) - QV.strip) - QV.run; }, inBox = () => O.QB.x > OLX[0] - 0.6 && O.QB.x < OLX[4] + 0.6;
     const evAway = () => dn === 4 ? -99 : -QV.aw - (inBox() && !SEQ.some(r => ageOf(r) < 0.9 && hyp(r.g.x - O.QB.x, r.g.y - O.QB.y) < 30) ? QV.ground : 0);
     let decT = -1;
     // how far he'd get along the way out before a rusher he knows about cuts him off (his own speed against theirs; men still blocked come off once he leaves)
