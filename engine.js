@@ -541,8 +541,7 @@
       const late = st.q >= 4 && st.clock != null && st.clock < 240, val = id => { const T = FILM[id][sit]; let v = 0; for (let i = 0; i < 6; i++) v += (rd.w[i] - AU.plan * rd.w0[i]) * T[i]; return v + gauss(R) * clamp(AU.err - (iq - 64) * AU.errK, 0.6, 6); };
       const L = pool.filter(id => id !== play.id && PLAY[id] && FILM[id] && persOf(PLAY[id].f) === pc && !(late && st.lead < 0 && PLAY[id].c.indexOf('run') === 0) && !(late && st.lead > 0 && PLAY[id].c.indexOf('run') !== 0 && call.indexOf('run') === 0))
         .map(id => [id, hashS((side.tag || '') + id + st.down) + ((side.recent || []).includes(id) ? 0.5 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, clamp(Math.round(AU.n0 + (iq - 64) * AU.nK), 1, 8)); // the ones he has in his head this down
-      const qs = side.qst || { sh: 0, legs: 0 }, suit = id => { const t = PLAY[id].t || ''; return qs.sh * (BOOTS[id] || OPTS[id] ? 3 * qs.legs : t.includes('v') ? -5 : t.includes('q') ? 1.5 : 0); }; // he checks to things he likes to run
-      const v0 = val(play.id) + suit(play.id); let b = null, bv = v0 + Math.max(1, AU.cut - (iq - 64) * AU.cutK); for (const [id] of L) { const v = val(id) + suit(id); if (v > bv) { bv = v; b = id; } } if (!b) return null;
+      const v0 = val(play.id); let b = null, bv = v0 + Math.max(1, AU.cut - (iq - 64) * AU.cutK); for (const [id] of L) { const v = val(id); if (v > bv) { bv = v; b = id; } } if (!b) return null;
       const p = side.mod && side.mod[b] ? side.mod[b] : PLAY[b]; if (side.recent) { side.recent.push(b); if (side.recent.length > 8) side.recent.shift(); } return { play: p, from: play, gain: bv - v0 }; }
     const LANE = { lo: 1.2, hi: 3.8, avg: 2.8 }; // yards of daylight at the line: tight / wide open / average (tools/run_trace.js)
     function simIn(LU, play, off, dCov, dRun, call, st, ctx, box, card, blitz, dt0, sx, fire) {
