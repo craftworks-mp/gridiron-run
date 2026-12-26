@@ -236,7 +236,7 @@ export class Tackle extends Rec{
 //   the tackler: his own stride, a real low drive (127_23), down on his hands and knees over him, and up off him from there (140_02)
 export class Duet extends Rec{
   constructor(a,b,S0,ballArm,t0,len,pa,pb){super();this.S0=S0;this.ids=[a,b].map(twin);this.real=[a,b];this.t0=t0;this.t=0;this.len=len;this.rec=[];this.pa=pa;this.pb=pb;const L=a.L;
-    let c=.30;for(;c<.62;c+=1/120){const p=pa(t0+c),q=pb(t0+c);if(hypot(p[0]-q[0],p[1]-q[1])<this.reach_*S0)break}const C=this.C=c,p=pa(t0+c),q=pb(t0+c),q0=pb(t0+c-.1),p0=pa(t0+c-.1),d=[p[0]-q[0],p[1]-q[1]],v=[(q[0]-q0[0])/.1,(q[1]-q0[1])/.1],dl=hypot(...d)||1,vl=hypot(...v)||1;
+    let c=this.soon_;for(;c<this.late_;c+=1/120){const p=pa(t0+c),q=pb(t0+c);if(hypot(p[0]-q[0],p[1]-q[1])<this.reach_*S0)break}const C=this.C=c,p=pa(t0+c),q=pb(t0+c),q0=pb(t0+c-.1),p0=pa(t0+c-.1),d=[p[0]-q[0],p[1]-q[1]],v=[(q[0]-q0[0])/.1,(q[1]-q0[1])/.1],dl=hypot(...d)||1,vl=hypot(...v)||1;
     const vw=.7*ss(.6,1.8,vl/S0);let D=[d[0]/dl+v[0]/vl*vw,d[1]/dl+v[1]/vl*vw];const l=hypot(...D);D=this.D=D.map(x=>x/l);this.left=[D[1],-D[0]];this.sd=(-d[0]*this.left[0]-d[1]*this.left[1])>=0?1:-1;this.v0=[(p[0]-p0[0])/.1,(p[1]-p0[1])/.1];
     // the two weights and speeds: how fast they go on together
     const wa=a.wt,wb=b.wt,al=v[0]*D[0]+v[1]*D[1],av=this.v0[0]*D[0]+this.v0[1]*D[1];this.back=cl((al*wb+av*wa)/(wa+wb)/S0+1.6,1.5,2.3);
@@ -244,6 +244,11 @@ export class Duet extends Rec{
     this.F=this.ids.map((m,i)=>{const R=new Ref(L,this.pl[i]),k=m.kin(t0),y=k.yaw;const w=m.wq,lv={q:new Float32Array(NB*4),hy:m.wp[1]/m.S};lv.q.set(w.subarray(0,4));for(let j=1;j<NB;j++)qcm(lv.q,j*4,w,L.par[j]*4,w,j*4);m.own=null;return{man:m,ref:R,live:lv,x:m.wp[0],z:m.wp[2],yaw:y,plan:{name:this.pl[i].map(q=>q.n+(q.mir?'m':'')).join('+'),kind:'duet'},t2:i?X:U,down:i?this.db||C+.66:N-.04,weak:1,force:1}});
     this.P={grab:[],b:this.F[1]};this.dn=null;this.save(t0)}
   get reach_(){return .72}
+  get soon_(){return .30}
+  get late_(){return .62}
+  // turning eases in and out: he never starts to spin in a single frame
+  spin(f,y,dt,mx=7){const w=cl(wrap(y-f.yaw)*9,-mx,mx);f.wy=(f.wy||0)+(w-(f.wy||0))*(1-exp(-dt/.05));f.yaw+=f.wy*dt}
+  get car_(){return 0}// which of the two has the ball
   // head-on: he is driven back, falls on his back, the tackler comes down over him
   script(a,b){
     const C=this.C,F=C+.17,N=this.N=C+.76,U=this.U=N+.36,X=this.X=N+.24;this.fs=F;
@@ -259,7 +264,7 @@ export class Duet extends Rec{
   to(t,most,G,Man){let n=0;while(this.end<t&&!this.done&&n++<most){const T=this.end+TICK;
       // what his running would be doing now, until the recording has him
       for(const f of this.F)if(this.t<this.C+.2){const m=f.man;if(f.aw){m.wq.set(f.aw[0]);m.wp.set(f.aw[1])}const o=m.own;m.own=null;Man.left=1;m.step(T,TICK,G);f.aw=[m.wq.slice(),m.wp.slice()];const w=m.wq,l=f.live;l.q.set(w.subarray(0,4));for(let j=1;j<NB;j++)qcm(l.q,j*4,w,m.L.par[j]*4,w,j*4);l.hy=m.wp[1]/m.S;f.hx=m.wp[0];f.hz=m.wp[2];f.keep=o}
-      this.t+=TICK;this.move(TICK);for(let i=0;i<2;i++)this.put(i,T,G);if(!this.dn&&this.t>=this.N){const w=this.ids[0].wp;this.dn=[w[B.chest*3],w[B.chest*3+1],w[B.chest*3+2]]}this.save(T)}}
+      this.t+=TICK;this.move(TICK);for(let i=0;i<2;i++)this.put(i,T,G);if(!this.dn&&this.t>=this.N){const w=this.ids[this.car_].wp;this.dn=[w[B.chest*3],w[B.chest*3+1],w[B.chest*3+2]]}this.save(T)}}
   // where the two of them go
   move(dt){const t=this.t,{C,N,X,S0,D,left:Lf,sd}=this,[a,b]=this.F,Ta=this.t0+t;
     if(t<C){a.x=a.hx;a.z=a.hz}else{const w=ss(C-.02,C+.13,t),v=this.back*S0*(1-ss(this.fs+.02,N+.22,t));a.x+=(this.v0[0]*(1-w)+D[0]*v*w)*dt;a.z+=(this.v0[1]*(1-w)+D[1]*v*w)*dt}
@@ -270,9 +275,9 @@ export class Duet extends Rec{
     // he gives the man room to get up: a step or two back once he is on his feet
     if(b.man.own&&b.man.own.up){const v=1.15*S0*ss(0,.25,t-b.upt)*(1-ss(.70,1.15,t-b.upt))*dt;b.x+=(-D[0]*.8+Lf[0]*sd*.6)*v;b.z+=(-D[1]*.8+Lf[1]*sd*.6)*v}
     // which way each faces: the runner has come round to meet him, the tackler points through him
-    const turn=(f,y,r)=>{f.yaw+=cl(wrap(y-f.yaw),-9*dt,9*dt)*(t>C-.1?1:0)*r},fy=atan2(D[0],D[1]);turn(a,fy+PI+(this.short||0),t<N?1:0);turn(b,fy-sd*.20*ss(C,N,t),t<X?1:0)}
+    const turn=(f,y,r)=>{if(this.soft){if(t>C-.05)this.spin(f,r?y:f.yaw,dt);return}f.yaw+=cl(wrap(y-f.yaw),-9*dt,9*dt)*(t>C-.1?1:0)*r},fy=atan2(D[0],D[1]);turn(a,fy+PI+(this.short||0),t<N?1:0);turn(b,fy-sd*.20*ss(C,N,t),t<X?1:0)}
   // the recording, straight on to his joints
-  put(i,T,G){const t=this.t,f=this.F[i],m=f.man;if(i===0&&t<this.C-.06){/* still running with it: exactly his own stride */m.wq.set(f.aw[0]);m.wp.set(f.aw[1]);f.last=f.aw[0].slice();const k=m.kin(T);f.yaw=k.yaw;f.t=t;m.own=null;f.kk={x:k.x,z:k.z,yaw:k.yaw,fall:1};return}f.kk=null;const R=f.ref,L=m.L,ends=R.parts[R.parts.length-1].keys,last=ends[ends.length-1][0];f.t=t;
+  put(i,T,G){const t=this.t,f=this.F[i],m=f.man;if(i===0&&t<this.C-.06){/* still running with it: exactly his own stride */m.wq.set(f.aw[0]);m.wp.set(f.aw[1]);f.last=f.aw[0].slice();const k=m.kin(T);f.yaw=k.yaw;f.t=t;m.own=null;f.kk={x:k.x,z:k.z,yaw:k.yaw,fall:1};if(this.soft&&(this.car_||this.C>.6))this.flow(f);/* not while he is still catching it: his hands stay on the ball */return}f.kk=null;const R=f.ref,L=m.L,ends=R.parts[R.parts.length-1].keys,last=ends[ends.length-1][0];f.t=t;
     if(i===0&&t>=f.t2||i===1&&t>=f.t2)f.up=1;
     R.to(t,f.live);// facing comes from the travel, the rest of him from the recording
     // which way his hips point, the same formula standing, bent over or on his back, so it never jumps
@@ -292,7 +297,8 @@ export class Duet extends Rec{
     for(let j=1;j<NB;j++){const k=j*4,u=1-exp(-TICK/LAG[j]),l=[0,0,0,1];qcm(l,0,w,par[j]*4,w,k);const e=(s,v)=>{const g=mixq([s[k],s[k+1],s[k+2],s[k+3]],v,u);s.set(g,k);return g};const z=e(f.s2,e(f.s1,l));qm(n,k,n,par[j]*4,z,0)}
     w.set(n);const p=m.wp,off=m.off,T3=[0,0,0];for(let j=1;j<NB;j++){qv(T3,0,w,par[j]*4,off[j*3],off[j*3+1],off[j*3+2]);for(let c=0;c<3;c++)p[j*3+c]=p[par[j]*3+c]+T3[c]*m.S}
     // nothing goes under the grass: a hand that would is held on top of it, a foot comes up until its toes clear
-    for(const sd of[1,-1]){const h=(sd>0?B.lh:B.rh)*3;if(p[h+1]<.06*m.S)m.pin(sd,[p[h],.06*m.S,p[h+2]]);const f=(sd>0?B.lf:B.rf),y=max(.07*m.S,p[f*3+1]-p[f*3+4]+.03*m.S);if(p[f*3+1]<y-.002)m.leg(f-2,sd,p[f*3],y,p[f*3+2])}level(m)}
+    if(this.soft){/* a toe under the grass lifts all of him a hair, instead of snapping one knee */let e=0;for(const j of[B.lf,B.rf])e=max(e,max(.07*m.S,p[j*3+1]-p[j*3+4]+.03*m.S)-p[j*3+1]);f.up_=(f.up_||0)+(min(e,.09*m.S)-(f.up_||0))*(1-exp(-TICK/.02));for(let j=0;j<NB;j++)p[j*3+1]+=f.up_}
+    for(const sd of[1,-1]){const h=(sd>0?B.lh:B.rh)*3;if(p[h+1]<.06*m.S)m.pin(sd,[p[h],.06*m.S,p[h+2]]);const f=(sd>0?B.lf:B.rf),y=max(.07*m.S,p[f*3+1]-p[f*3+4]+.03*m.S)-(this.soft?.03*m.S:0);if(p[f*3+1]<y-(this.soft?0:.002))m.leg(f-2,sd,p[f*3],y,p[f*3+2])}level(m)}
   give(i,g,g2){return i?[-.10*g,this.sd*.20*g,0]:[.62*g2,-this.sd*.22*g2,0]}
   // both hands locked round him, his free hand on the tackler's shoulder
   grips(i,o,t){const{C,N,X,D,left:Lf,sd}=this,A=this.ids[0],Z=this.ids[1],S=A.S;
@@ -329,4 +335,43 @@ export class Trip extends Duet{
   // one arm across his thighs, one behind them; they pull free as he goes over
   grips(i,o,t){if(i===0)return;const{C,aim}=this,A=this.ids[0],S=A.S,w=ss(C-.14,C+.02,t)*(1-ss(C+.26,C+.44,t)),lf=[aim[1],-aim[0]];if(w<=0)return;const at=(j,k)=>[0,1,2].map(m=>A.wp[B.hip*3+m]*(1-k)+A.wp[j*3+m]*k);
     for(const s of[1,-1]){const L=at(B.ll,.55),R=at(B.rl,.55),p=[0,1,2].map(m=>(L[m]+R[m])/2);o.hands.push({s,p:[p[0]+lf[0]*s*.15*S+aim[0]*.08*S,max(.10*S,p[1]),p[2]+lf[1]*s*.15*S+aim[1]*.08*S],w,ease:34,pole:[.8,-.5,-.2],curl:-.9})}}
+}
+// Grabbed from behind, hardly moving (Hitch, Tight): the push sends him forward, he goes down over his own feet on to his hands and knees (the real
+// going down of 128_09) with the tackler hanging on round his hips, down on a knee behind him. The tackler lets go and gets up off him (140_01), then
+// he gets up from his hands and knees (140_02)
+export class Behind extends Duet{
+  get reach_(){return .62}
+  get soft(){return 1}
+  get soon_(){return .36}
+  get late_(){return .78}
+  script(a,b){const C=this.C;this.fs=C;const N=this.N=C+.56,X=this.X=C+.86,U=this.U=C+1.12;this.db=C+.55;this.lead=C>.6?.62:.30;
+    const c=book(a.L)['128_09'];let mr=0,u0=.45,bd=9e9;/* the way round and the moment his legs fit best */for(const mir of[0,1])for(let u=.37;u<.60;u+=1/30){const e=this.dist(a,c.s+Math.round((u-c.t0)*a.L.fps),mir);if(e<bd){bd=e;mr=mir;u0=u}}
+    this.pl=[[{n:'128_09',mir:mr,x:.24,keys:[[C-.08,u0],[C+.46,.96]]},{n:'140_02',mir:mr,x:.34,keys:[[C+.30,2.60],[C+.75,2.85],[U,3.15],[U+.45,3.95],[U+.85,4.70],[U+1.18,5.15]]}],
+      [{n:'127_23',x:.32,keys:[[max(.02,C-.40),.0],[C,.34],[C+.26,.48]]},{n:'140_01',x:.40,keys:[[C+.20,2.95],[C+.70,3.10],[X,3.25],[X+.40,3.75],[X+.78,4.20],[X+1.10,4.62]]}]];
+    const mir=this.side(b,'127_23',.12);for(const q of this.pl[1])q.mir=mir}
+  give(i,g,g2){return i?[-.08*g,this.sd*.12*g,0]:[-.26*g2,this.sd*.10*g2,0]}
+  trip(f,dt,ps){const t=this.t,p=ps||f.ref.parts[f.ref.parts.length-1],c=f.ref.b[p.n],L=f.man.L,k=p.mir?-1:1,u=Ref.key(p.keys,t),i=(c.s+Math.floor(cl((u-c.t0)*L.fps,0,c.l-1)))*3,r=(u-Ref.key(p.keys,t-dt))/dt*f.man.S,s=sin(f.yaw),q=cos(f.yaw),vx=L.v[i]*k,vz=L.v[i+1];return[(vx*q+vz*s)*r,(-vx*s+vz*q)*r]}
+  move(dt){const t=this.t,{C,N,X,U,S0,D,left:Lf,sd}=this,[a,b]=this.F;
+    if(t<C){a.x=a.hx;a.z=a.hz}else{const k=exp(-(t-C)/.10),v=this.trip(a,dt,a.ref.parts[0]),m=.62*(1-ss(C+.30,N,t));a.x+=(this.v0[0]*k+v[0]*(1-k)*m)*dt;a.z+=(this.v0[1]*k+v[1]*(1-k)*m)*dt;if(t>U){const g=this.trip(a,dt);a.x+=g[0]*dt;a.z+=g[1]*dt}}
+    const A=(.55+.11*ss(C+.05,N,t))*S0,W=(.23+.07*ss(C,N,t))*S0*sd,gx=a.x-D[0]*A+Lf[0]*W,gz=a.z-D[1]*A+Lf[1]*W,w=ss(C-this.lead,C+.02,t);
+    if(t<X){b.x=b.hx+(gx-b.hx)*w;b.z=b.hz+(gz-b.hz)*w;if(t>C+.02){b.x=gx;b.z=gz}}else{const g=this.trip(b,dt);b.x+=g[0]*dt;b.z+=g[1]*dt}
+    if(b.man.own&&b.man.own.up){const v=1.35*S0*ss(0,.25,t-b.upt)*(1-ss(.80,1.2,t-b.upt))*dt;b.x+=(-D[0]*.75+Lf[0]*sd*.65)*v;b.z+=(-D[1]*.75+Lf[1]*sd*.65)*v}
+    const fy=atan2(D[0],D[1]),turn=(f,y)=>this.spin(f,y,dt);if(t>C-.05)turn(a,t<N?fy:a.yaw);if(t>C-this.lead)turn(b,t<X?fy-sd*.16*ss(C,N,t):b.yaw)}
+  // both arms round his waist from behind
+  grips(i,o,t){if(!i)return;const{C,N,X,D,left:Lf}=this,A=this.ids[0],S=A.S,w=ss(C-.14,C+.03,t)*(1-ss(X-.10,X+.12,t));if(w<=0)return;const u=ss(C+.1,N,t);
+    for(const s of[1,-1])o.hands.push({s,p:[A.wp[0]+Lf[0]*s*(.13+.06*u)*S+D[0]*.17*S,max(.10*S,A.wp[1]+(.04-.06*u)*S),A.wp[2]+Lf[1]*s*(.13+.06*u)*S+D[1]*.17*S],w,ease:30,pole:[.8,-.5,-.2],curl:-.9})}
+}
+// He runs straight through a man who is standing still (Deep): his weight wins. The tackler holds on, is driven back and goes over on his back
+// (35_01, 90_18, up with 140_08); the runner drops his shoulder (127_24), comes down over him on his hands and knees and gets up first (140_02)
+export class Through extends Duet{
+  constructor(a,b,S0,ballArm,t0,len,pa,pb){super(b,a,S0,ballArm,t0,len,pb,pa)}// the one who goes back comes first
+  get reach_(){return .80}
+  get car_(){return 1}
+  get soft(){return 1}
+  script(a,b){this.back=min(this.back,1.9);this.wide=.09;super.script(a,b);const{C,N,X,U}=this,[A,Z]=this.pl;A[2]={n:'140_08',mir:0,x:.46,keys:[[U-.10,1.35],[U+.40,1.85],[U+.75,2.35],[U+1.10,3.10],[U+1.50,3.75],[U+1.95,4.40],[U+2.45,4.95],[U+2.80,5.45]]};
+    Z[0]={...Z[0],n:'127_24'};const m=this.side(b,'127_24',.12);for(const q of Z)q.mir=m}
+  give(i,g,g2){return i?[-.10*g,this.sd*.12*g,0]:[.50*g2,-this.sd*.18*g2,0]}
+  // the tackler has him round the ribs all the way down; the runner has the ball, not him
+  grips(i,o,t){if(i)return;const{C,N,D,left:Lf}=this,R=this.ids[1],S=R.S,w=ss(C-.12,C+.05,t)*(1-ss(N+.10,N+.34,t));if(w<=0)return;const c=B.ribs*3;
+    for(const s of[1,-1])o.hands.push({s:-s,p:[R.wp[c]+Lf[0]*s*.19*S-D[0]*.08*S,R.wp[c+1]+.04*S,R.wp[c+2]+Lf[1]*s*.19*S-D[1]*.08*S],w,ease:30,pole:[.8,-.4,-.2],curl:-.8})}
 }
