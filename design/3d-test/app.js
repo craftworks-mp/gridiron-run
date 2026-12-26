@@ -2,6 +2,7 @@
 import * as T from './three.module.min.js';
 import{Library,Man,B,curve}from'./moves.js';
 import{GEO,loadBodies,Body,ballMesh,frozen,kitMaterial}from'./players.js';
+import{Tackle,FK,TICK}from'./fall.js';
 import{buildField,envScene,blobTex,X,Z,KX}from'./field.js';
 const $=s=>document.querySelector(s),cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{const t=cl((v-a)/(b-a),0,1);return t*t*(3-2*t)},hyp=Math.hypot,PI=Math.PI;
 const S0=1.4,HOLD=1.4,TAIL=1.3;
@@ -22,10 +23,10 @@ async function boot(){
   buildField(sc,{ez:'#7d1a2a',name:'HOUSTON',los:play.los,togo:play.togo});
 
   // ---- the men ---------------------------------------------------------------------------------------------------------------------
-  const men={},list=[],MEN=play.men;let FT=null,JMP={},N,SN,THR,ARR,CAR,END,paths,stay,GUN,CP,turnIn,HAND,b0,q0,AIM,CX,CY,mvs,LEN;
+  const men={},list=[],MEN=play.men;let FT=null,JMP={},N,SN,THR,ARR,CAR,END,paths,stay,GUN,CP,turnIn,HAND,b0,q0,AIM,CX,CY,mvs,LEN,TC,SWING=0;const RUNS={};
   const pathOf=id=>{const a=play.p[id],n=a.length/2,sn=SN;return t=>{const u=cl(Math.max(t,sn)*30,0,n-1.001),i=Math.floor(u),f=u-i;return[X(a[i*2]+(a[i*2+2]-a[i*2])*f),Z(a[i*2+1]+(a[i*2+3]-a[i*2+1])*f)]}};
   // everything that depends on which play is on: where each man goes, how the ball is thrown and where it is caught
-  function readPlay(){N=play.dur;SN=play.pre;THR=play.thr;ARR=play.arr;CAR=play.car;END=SN+play.end;LEN=HOLD+(N-SN)+TAIL;
+  function readPlay(){N=play.dur;SN=play.pre;THR=play.thr;ARR=play.arr;CAR=play.car;END=SN+play.end;TC=null;SWING=0;LEN=HOLD+(N-SN)+TAIL;
   paths={};for(const m of MEN)paths[m.id]=pathOf(m.id);
   // who stays in to protect: a back or tight end who is still where he started when the ball leaves. A quarterback well off the ball is in the shotgun
   stay={};for(const id of['RB','TE']){const a=paths[id](SN),b=paths[id](THR);stay[id]=hyp(b[0]-a[0],b[1]-a[1])<1.5}GUN=paths.QB(SN)[1]-Z(play.los)>3;
@@ -42,8 +43,16 @@ async function boot(){
   // back where the sim had him as the ball got there (so the ball is as far from him as it really was), and let the half step happen after the catch
   if(play.catch){const c=play.catch.man,f=paths[CAR],A=ARR,x=X(c[0]),z=Z(play.los+c[1]),vx=(X(c[0]+c[2]*.05)-X(c[0]-c[2]*.05))/.1,vz=-c[3],e=f(A),D=[x-e[0],z-e[1]];
     paths[CAR]=t=>{const q=f(t);if(t<=A-.3||t>=A+.5)return q;if(t<=A){const w=ss(A-.3,A-.05,t);return[q[0]+(x+vx*(t-A)-q[0])*w,q[1]+(z+vz*(t-A)-q[1])*w]}const k=1-ss(A,A+.5,t);return[q[0]+D[0]*k,q[1]+D[1]*k]}
-    // the sim's last spot is where the ball is down, and falling carries a man this size almost a yard and a half past his feet: the tackle slows him that much
-    const a=f(END-.3),b=f(END-.05),l=hyp(b[0]-a[0],b[1]-a[1])||1,ux=(b[0]-a[0])/l,uz=(b[1]-a[1])/l;for(const id of[CAR,play.by].filter(Boolean)){const g=paths[id],E=END;paths[id]=t=>{const q=g(t),k=play.loose?0:1.4*ss(E-.55,E+.35,t);return[q[0]-ux*k,q[1]-uz*k]}}}
+  }
+  // the hit: the moment the tackler is close enough to get his hands on him (once the ball is put away)
+  if(play.by&&!play.loose){const p=paths[CAR],q=paths[play.by];TC=END;for(let t=Math.max(ARR+.42,END-.8);t<END+.4;t+=1/60){const a=p(t),b=q(t);if(hyp(a[0]-b[0],a[1]-b[1])<.95*S0){TC=t;break}}
+    // falling carries him on past the hit. The sim has him down at its own spot, so the hit comes up to a yard and a bit sooner, against the way the two of them are moving together: he lands near it and slides
+    const vel=f=>{const u=f(TC-.16),v=f(TC-.03);return[(v[0]-u[0])/.13,(v[1]-u[1])/.13]},v=vel(p),w=vel(q),cx=(v[0]+w[0])/2,cz=(v[1]+w[1])/2,s=hyp(cx,cz)||1,k=cl(s*(.55-(END-TC)*.8),0,1.3),ux=cx/s*k,uz=cz/s*k,W=Math.max(TC-1.3,ARR+.1),c0=TC;for(const id of[CAR,play.by]){const g=paths[id];paths[id]=t=>{const q=g(t),w=ss(W,c0,t);return[q[0]-ux*w,q[1]-uz*w]}}
+    LEN=Math.max(LEN,HOLD+TC-SN+5.0);
+    // nobody else runs through the pile: they pull up a couple of yards short of it, each on his own side
+    const e=p(TC),PX=e[0]+cx*.3,PZ=e[1]+cz*.3;for(const m of MEN)if(m.id!==CAR&&m.id!==play.by){const g=paths[m.id];paths[m.id]=t=>{const q=g(t),w=ss(TC-.9,TC+.5,t);if(w<=0)return q;const dx=q[0]-PX,dz=q[1]-PZ,l=hyp(dx,dz)||.01,n=2.0*S0;if(l<n){const k=(n-l)/l*w;q[0]+=dx*k;q[1]+=dz*k}return q}}
+    // the close camera swings round to the side with the clearest look at it
+    let bc=1e9;for(let i=0;i<13;i++){const o=(i%2?1:-1)*Math.ceil(i/2)*.42,y=.42+o,sx=Math.sin(y),sz=Math.cos(y);let c=Math.abs(o)*.35;for(const m of MEN)if(m.id!==CAR&&m.id!==play.by){const q=paths[m.id](TC+1.5),x=q[0]-PX,z=q[1]-PZ,al=x*sx+z*sz,la=Math.abs(x*sz-z*sx);if(al>-.5&&al<11)c+=Math.max(0,1.5+al*.05-la)*2}if(c<bc){bc=c;SWING=o}}}
   // two men at the ball: he is where the sim had him, so the man fighting him for it is the one who gets moved the width of a body, away from him
   FT=play.fight&&play.kind!=='beaten'?play.fight:null;JMP={};if(FT){const g=paths[FT.d],c=paths[CAR],A=ARR,m=.60*S0;let SD=0,bd=9;for(let t=SN+.5;t<A-.2;t+=.05){const a=g(t),b=c(t),d=hyp(a[0]-b[0],a[1]-b[1]);if(d<bd){bd=d;SD=a[0]>=b[0]?1:-1}}paths[FT.d]=t=>{const q=g(t),w=ss(A-.6,A-.15,t)*(1-ss(A+.3,A+.9,t)),p=c(t);if(t<A-.15&&t>SN+.3){const al=q[1]-p[1],m2=.82*S0,la=q[0]-p[0];if(Math.abs(al)<m2){const need=Math.sqrt(m2*m2-al*al),k=SD*la;if(k<need)q[0]+=SD*(need-k)*(1-w)}}if(w<=0)return q;const dx=q[0]-p[0],dz=q[1]-p[1],d=hyp(dx,dz)||.01;if(d>=m)return q;const u=(m-d)/d*w;return[q[0]+dx*u,q[1]+dz*u]}}
   }
@@ -74,7 +83,7 @@ async function boot(){
   const GLV={white:'#e4e6e8',black:'#14161b'},VIS={clear:'#39414c',smoke:'#0a0d12',gold:'#9a6a18'};
   const kitOf=m=>{const k=m.s==='o'?HOME:AWAY;return{...k,uSkin:m.skin,uGlv:role(m.id)==='qb'?m.skin:GLV[m.glv]||(m.s==='o'?'#4b92db':'#8e1527'),uShoe:m.cleat==='team'?k.uJer:m.cleat,uVisC:VIS[m.vis]||'#111111',uSlv:{short:0,bands:1,long:2}[m.slv]||0,uBand:m.bandW?1:0,uBeard:m.beard==='full'?1:0,uVisOn:m.vis&&m.vis!=='none'?1:0,num:m.num,name:m.key.includes('|')?'':m.key.split(' ').slice(1).join(' ').toUpperCase()}};
   const BLD={ol:'big',dl:'big',lb:'mid',rb:'mid',qb:'mid',wr:'skill',db:'skill'};
-  MEN.forEach((m,i)=>{const r=role(m.id),M=new Man(lib,{id:m.id,n:i,role:r,off_:m.s==='o',S:S0*m.bh,path:()=>[0,0],yaw:()=>0});M.off=lib.off;M.body=new Body(sc,M,kitOf(m),m.id==='TE'?'mid':BLD[r]);men[m.id]=M;list.push(M)});
+  MEN.forEach((m,i)=>{const r=role(m.id),M=new Man(lib,{id:m.id,n:i,wt:(m.bw||1)**2*(m.bh||1),role:r,off_:m.s==='o',S:S0*m.bh,path:()=>[0,0],yaw:()=>0});M.off=lib.off;M.body=new Body(sc,M,kitOf(m),m.id==='TE'?'mid':BLD[r]);men[m.id]=M;list.push(M)});
 
   // ---- football on top of the running: stances, blocks, the throw, the catch, the tackle --------------------------------------------------
   const P3={lean:1.28,hip:.70,lf:[.24,.10],rf:[.22,-.30],la:[.5,1.1,1.5],ra:[1.2,1.4,.1],nod:-.25},POSE={ol:P3,dl:{...P3,lean:1.4},wr:{lean:.42,hip:.95,lf:[.08,.33],rf:[.10,-.34],la:[.55,1.3,1.1],ra:[.35,1.3,1.2]},db:{lean:.55,hip:.89,lf:[.24,.10],rf:[.22,-.10],la:[.75,1.2,.8],ra:[.75,1.2,.8]},lb:{lean:.62,hip:.87,lf:[.28,.04],rf:[.28,-.06],la:[.8,1.2,.75],ra:[.8,1.2,.75]},qb:{lean:.42,hip:.93,back:.04,lf:[.19,.07],rf:[.19,-.12],la:[.95,1.35,.9],ra:[.95,1.35,.9]},rb:{lean:.72,hip:.92,lf:[.2,.05],rf:[.2,-.08],la:[.95,1.32,.25],ra:[.95,1.32,.25]}};
@@ -105,7 +114,7 @@ async function boot(){
     // how high each of the two has to go: what the sim says, or a little more if this body's arms are shorter than the sim's
     if(FT){const z=play.catch.at[2]*S0,f=(id,n)=>{const h=Math.max(n>0||z/men[id].S>2.3?n:0,z/men[id].S-2.20);if(h>.03)JMP[id]={T:ARR,h,air:Math.sqrt(h/5.35)}};f(CAR,FT.need);f(FT.d,FT.dneed);
       const q=paths[FT.d](ARR-.05),y=men[FT.d].yaw(ARR-.05),dx=CP.p[0]-q[0],dz=CP.p[2]-q[1];FT.s=dx*Math.cos(y)-dz*Math.sin(y)>=0?1:-1}}
-  Man.prototype.cues=function(t){const c={st:0,hands:[]},r=this.role,s=this.S,id=this.id;
+  Man.prototype.cues=function(t){if(this.own)return this.rising(t);const c={st:0,hands:[]},r=this.role,s=this.S,id=this.id;
     const line=r==='ol'||r==='dl',pre=t<=SN+(line?.03:r==='qb'?.30:.06+hsh(this.n,9)*.08);
     if(line){const run=t>THR+.45&&(this.sp>1.7||(this.mode==='move'||this.mode==='run')&&this.sp>1.0);// after the throw the rush turns and chases
       if(!run){c.line=mixP(mixP(POSE[r],SET[id],ss(SN+.03,SN+.40,t)),STAND,ss(THR+.7+hsh(this.n,3)*.7,THR+1.9+hsh(this.n,3)*.7,t));const g=1-ss(SN+.02,SN+.16,t);if(g>0){const fx=Math.sin(this.k.yaw),fz=Math.cos(this.k.yaw),q=[this.k.x+fx*.60*s+fz*-.10*s,.19*s,this.k.z+fz*.60*s-fx*-.10*s];c.hands.push({s:-1,p:q,w:g,pole:[.3,-.2,-.6]})}
@@ -129,7 +138,7 @@ async function boot(){
       if(e<T0+.1){const w=ss(SN+(GUN?.40:.16),SN+(GUN?.62:.40),t)*(1-ss(T0-.02,T0+.1,e));for(const h of[1,-1])c.hands.push({s:h,c:[.075,-.05,.31],w,pole:[.8,-.8,-.2]})}
       c.look=e<0?[X(b0[0]+(26-b0[0])*(1-ss(-1.1,-.75,e))*.8),2,Z(84-(84-b0[1])*ss(-1.1,-.75,e))]:[G.ball.x,G.ball.y,G.ball.z];c.lookW=.8}
     if(id===CAR&&CP){// caught in stride (or gone for and knocked away). One man, one rule: his hands meet the ball at the sim's spot, one each side of the way it is coming, palms to it
-      const y=this.k.yaw,cy=Math.cos(y),sy=Math.sin(y),[ol,oh,of]=CP.o,at=[this.k.x+ol*cy+of*sy,oh+lift(t),this.k.z-ol*sy+of*cy],w=ss(ARR-.36,ARR-.07,t)*(1-ss(ARR+.16,ARR+.44,t));
+      const y=this.k.yaw,cy=Math.cos(y),sy=Math.sin(y),[ol,oh,of]=CP.o,at=[this.k.x+ol*cy+of*sy,oh+lift(t),this.k.z-ol*sy+of*cy],w=ss(ARR-.36,ARR-.07,t)*(1-ss(ARR+.16,ARR+.44,t));if(this.pv&&t>ARR)for(let i=0;i<3;i++)at[i]+=this.pv[i];
       if(t>ARR-1.0&&t<ARR+.16){c.look=[G.ball.x,G.ball.y,G.ball.z];c.lookW=ss(ARR-1.0,ARR-.7,t);c.lookSide=CP.side}
       // his shoulders open to the ball as it comes, a step before his hands do: legs keep running, chest to the ball (up to 65 degrees)
       const tw=ss(ARR-.55,ARR-.15,t)*(1-ss(ARR+.12,ARR+.50,t));if(tw>0&&!turnIn){const bx=G.ball.x-this.k.x,bz=G.ball.z-this.k.z,a0=Math.atan2(bx,bz)-y,a=Math.atan2(Math.sin(a0),Math.cos(a0)),a9=t<ARR&&Math.abs(a)<2.2?cl(a,-1.13,1.13):this.tw9||0;this.tw9=t<ARR?a9:this.tw9;c.chest=[.10*tw,a9*tw,0]}
@@ -141,7 +150,7 @@ async function boot(){
       if(w>0)for(const h of[1,-1]){c.hands.push({s:h,c:[.09+CX*h,CY-.01,.40],w,pole:[.8,-.8,.1]})}
       if(!CP&&t>ARR-.8&&t<ARR+.3){c.hip=.99;c.tall=1}
       const k=play.loose?0:CP?ss(ARR+.16,ARR+.46,t):ss(ARR+.12,ARR+.42,t);if(k>0){c.arms=1;c.hands.push({s:cside,c:[.235,-.185,.215],w:k,pole:[.75,-.5,-1.1],fing:[-.35,.62,.70],palm:[-.25,.45,-.86]});for(const m of mvs){const by=men[(play.rx[0]||{}).id],u0=ss(m.t0-.05,m.t0+.13,t)*(1-ss(m.t1-.05,m.t1+.12,t));if(u0>0&&by){const p=v3(by,B.chest),me=v3(this,B.chest),fw=((p[0]-me[0])*Math.sin(this.k.yaw)+(p[2]-me[2])*Math.cos(this.k.yaw))/s,u=u0*ss(-.12,.2,fw);c.hands.push({s:-cside,p:[p[0],p[1]+.1,p[2]],w:u,pole:[.8,-.3,-.2],curl:-1})}}}}
-    else if(t>ARR&&!this.off_&&r!=='dl'){const q=men[CAR];c.look=v3(q,B.chest);c.lookW=.8;const d=hyp(q.wp[0]-this.k.x,q.wp[2]-this.k.z),w=(1-ss(1.3,2.2,d))*(id===play.by?ss(END-.4,END-.1,t):play.falls[id]!=null?ss(play.falls[id]-.35,play.falls[id]-.05,t):.0);if(w>0){const p=v3(q,B.belly);for(const h of[1,-1])c.hands.push({s:h,p:[p[0]+Math.cos(this.k.yaw)*h*.2*s,p[1]+.05,p[2]-Math.sin(this.k.yaw)*h*.2*s],w,pole:[.9,-.3,0]})}}
+    else if(t>ARR&&!this.off_&&r!=='dl'){const q=men[CAR];c.look=v3(q,B.chest);c.lookW=.8;const d=hyp(q.wp[0]-this.k.x,q.wp[2]-this.k.z),w=(1-ss(1.3,2.2,d))*(id===play.by?ss(TC-.38,TC-.04,t):play.falls[id]!=null?ss(play.falls[id]-.35,play.falls[id]-.05,t):.0);if(w>0){const p=v3(q,B.belly);for(const h of[1,-1])c.hands.push({s:h,p:[p[0]+Math.cos(this.k.yaw)*h*.2*s,p[1]+.05,p[2]-Math.sin(this.k.yaw)*h*.2*s],w,pole:[.9,-.3,0]})}}
     if(FT&&id===FT.d&&CP){// the other man at the ball: his near hand goes to the very spot, the other one to the receiver. A blow that lands carries on through it
       const w=ss(ARR-.34,ARR-.05,t)*(1-ss(ARR+.10,ARR+.40,t)),u=t>ARR?t-ARR:0,l=play.loose&&play.loose[1]?[X(play.loose[1][1])-X(play.loose[0][1]),0,Z(play.los+play.loose[1][2])-Z(play.los+play.loose[0][2])]:[0,0,0],n=hyp(l[0],l[2])||1,p=[CP.p[0]+(FT.won?l[0]/n*u*3:0),CP.p[1]-(FT.won?u*3.4:u*1.2),CP.p[2]+(FT.won?l[2]/n*u*3:0)],e=men[CAR];
       if(t>ARR-1.2&&t<ARR+.4){c.look=[G.ball.x,G.ball.y,G.ball.z];c.lookW=.9}
@@ -152,14 +161,20 @@ async function boot(){
       const V=Math.max(.45,k.v),L=.42+.4*V,e=(t-k.t+.04)/L;if(e>0&&e<1){const w=ss(0,.28,e)*(1-ss(.5,1,e));c.st=Math.max(c.st,w*(.55+.45*V));c.pose=SLIP;c.look=null;const y=this.k.yaw,h=k.h||(k.h=hsh(this.n,5)<.5?1:-1);c.hands.push({s:h,p:[this.k.x+Math.sin(y)*.42*s+Math.cos(y)*h*.34*s,.09*s+.35*s*(1-k.v),this.k.z+Math.cos(y)*.42*s-Math.sin(y)*h*.34*s],w:w*k.v,pole:[.8,.1,-.5]});c.hands.push({s:-h,c:[.42,.12,-.05],w:w*.8,pole:[.6,-.3,-.8]})}}
     if(this.off_)for(const k of play.fakes||[])if(k.r===id){// and the man who sold it: head and shoulders go one way just before his feet go the other
       const e=t-(k.t-.50),w=ss(0,.14,e)*(1-ss(.20,.42,e));if(w>0){const y=this.k.yaw,sd=k.d[0]*Math.cos(y)+k.d[1]*Math.sin(y);c.chest=[.10*w,.42*w*Math.max(-1,Math.min(1,sd)),-.16*w*Math.max(-1,Math.min(1,sd))]}}
-    // men on the ground: a missed tackle, or the tackle that ends it
-    const ft=play.loose?play.falls[id]:id===CAR?END-.12:id===play.by?END-.08:play.falls[id];if(ft!=null&&t>ft){const e=t-ft,u=cl(e/.52,0,1),a=1.46*u*u*(1.35-.35*u);if(!this.fd){const v=id===play.by?men[CAR].k:this.k,l=hyp(v.vx,v.vz);this.fd=l>.6?[v.vx/l,v.vz/l]:[Math.sin(this.k.yaw),Math.cos(this.k.yaw)]}const[dx,dz]=this.fd,bn=u>=1?Math.max(0,Math.sin(Math.min(1,(e-.52)/.24)*PI))*.05:0;
-      c.fall={ax:dz,az:-dx,a,u,up:bn};c.line=null;c.st=ss(0,.45,e);c.pose=DOWN;if(id!==CAR&&id!==play.by)c.hands=[1,-1].map(h=>({s:h,c:[.2,.38,.42],w:ss(0,.25,e),pole:[.8,.1,-.2]}))}
     return c};
+
+  // back on his feet: one of the two real get-ups, joined at the moment that looks most like how he is lying
+  const hb0=m=>m.id===CAR;
+  Man.prototype.rising=function(t){const o=this.own,c={st:0,hands:[],up:1};if(o.up){c.line=STAND;c.up=0}else{c.clip=o.f;const W=u=>1-ss(-.03,.80,u);c.keep=W(o.t)/Math.max(1e-4,W(o.t-TICK))}/* the way he lay turns into the recording over .8 s, slowly at first */
+    // and his free hands go to the grass by his shoulders to push up, whatever way they were flung
+    if(!o.up){const w=ss(0,.30,o.t)*(1-ss(.60,1.05,o.t)),c0=v3(this,B.belly),c1=v3(this,B.neck),ux=c1[0]-c0[0],uz=c1[2]-c0[2],l=Math.hypot(ux,uz)||1;if(w>0)for(const h of[1,-1]){if(hb0(this)&&h===cside)continue;const p=v3(this,h>0?B.la:B.ra);c.hands.push({s:h,p:[p[0]+ux/l*.12*this.S+uz/l*h*.10*this.S,.045*this.S,p[2]+uz/l*.12*this.S-ux/l*h*.10*this.S],w,ease:12,pole:[.8,.3,-.6]})}}const q=men[CAR],hb=this.id===CAR;if(!hb&&o.up){c.look=v3(q,B.head);c.lookW=.5}
+    if(hb&&!play.loose)c.hands.push({s:cside,c:[.235,-.185,.215],w:1,pole:[.75,-.5,-1.1],fing:[-.35,.62,.70],palm:[-.25,.45,-.86]});return c};
 
   // ---- ball ------------------------------------------------------------------------------------------------------------------------
   const ball=ballMesh();ball.scale.setScalar(S0*1.12);sc.add(ball);const Y=new T.Vector3(0,1,0),tv=new T.Vector3();let rel=null;
   const lift=t=>{const m=men[CAR],J=JMP[CAR];if(!J||t<ARR||play.loose)return 0;const e=t-J.T;return(Math.max(0,J.h-5.35*e*e)-J.h)*m.S};
+  // the ball is brought in past his helmet, not through it: whatever it would cut off is how far hands and ball swing round (steady, in his own size)
+  const past=(m,at,t)=>{const P=m.pv||(m.pv=[0,0,0]),h=v3(m,B.head),d=[at[0]-h[0],at[1]-h[1]-.13*m.S,at[2]-h[2]];const l=Math.hypot(...d)||1,n=t>ARR+.02&&t<ARR+.6?Math.max(0,.23*m.S-l):0,k=t>ARR?.35:1;for(let i=0;i<3;i++)P[i]+=(d[i]/l*n-P[i])*k;return P};
   function ballStep(t){const Q=men.QB,C=men[CAR],b=ball.position,sp=(x,y,z,r=0)=>{tv.set(x,y,z).normalize();ball.quaternion.setFromUnitVectors(Y,tv);if(r)ball.rotateY(r)};const mid=()=>[0,1,2].map(m=>(Q.wp[B.lh*3+m]+Q.wp[B.rh*3+m])/2);
     if(t<=SN){b.set(X(26.65),.13*S0,Z(play.los)+.05);sp(0,0,1);rel=null}
     else if(t<SN+(GUN?.40:.18)){const u=(t-SN)/(GUN?.40:.18),h=mid(),y0=.13*S0;b.set(X(26.65)+(h[0]-X(26.65))*u,y0+(h[1]-y0)*u+(GUN?.5*u*(1-u):0),Z(play.los)+(h[2]-Z(play.los))*u);sp(0,.15,1,t*30)}
@@ -171,7 +186,7 @@ async function boot(){
       // it leaves from the spot the hands met it
       const w=1-ss(0,.12,u),c=CP.p;b.set(X(x)*(1-w)+c[0]*w,Math.max(.11*S0,y*S0*(1-w)+c[1]*w),Z(play.los+z)*(1-w)+c[2]*w);const r=Math.exp(-Math.max(0,u-T9)*2.2);sp(Math.sin(t*9*r),.7*Math.cos(t*13)*r,Math.cos(t*9*r),t*8*r)}
     else if(CP){// in his hands, then tucked: the ball goes where the hands take it
-      const w=ss(ARR+.10,ARR+.46,t),y=C.k.yaw,[ol,oh,of]=CP.o,m=[C.k.x+ol*Math.cos(y)+of*Math.sin(y),oh+lift(t),C.k.z-ol*Math.sin(y)+of*Math.cos(y)],a=C.at(.225*cside,-.135,.125),n=C.at(.195*cside,-.09,.32),bw=play.kind&&play.fight&&!play.loose?Math.sin(PI*w)*.24*C.S:0;/* around his chest, not through it */b.set(...[0,1,2].map(i=>m[i]*(1-w)+a[i]*w+(i===0?Math.sin(y)*bw:i===2?Math.cos(y)*bw:0)));sp(...[0,1,2].map(i=>(n[i]-a[i])*w+CP.d[i]*.2*(1-w)))}
+      const w=ss(ARR+.10,ARR+.46,t),y=C.k.yaw,[ol,oh,of]=CP.o,m=[C.k.x+ol*Math.cos(y)+of*Math.sin(y),oh+lift(t),C.k.z-ol*Math.sin(y)+of*Math.cos(y)],a=C.at(.225*cside,-.135,.125),n=C.at(.195*cside,-.09,.32),bw=play.kind&&play.fight&&!play.loose?Math.sin(PI*w)*.24*C.S:0;/* around his chest, not through it */const raw=[0,1,2].map(i=>m[i]*(1-w)+a[i]*w+(i===0?Math.sin(y)*bw:i===2?Math.cos(y)*bw:0)),pv=past(C,raw,t);b.set(...raw.map((v,i)=>v+pv[i]));sp(...[0,1,2].map(i=>(n[i]-a[i])*w+CP.d[i]*.2*(1-w)))}
     else if(t<ARR){const ft=ARR-THR,u=(t-THR)/ft,r=rel||[Q.wp[B.rh*3],2.8,Q.wp[B.rh*3+2]],c=C.at(CX,CY,.43),h=10.7*ft*ft/8*1.25,dy=c[1]-r[1]+4*h*(1-2*u);b.set(r[0]+(c[0]-r[0])*u,r[1]+(c[1]-r[1])*u+4*h*u*(1-u),r[2]+(c[2]-r[2])*u);sp(c[0]-r[0],dy,c[2]-r[2],t*52)}
     else{const w=ss(ARR+.08,ARR+.42,t),m=C.at(CX,CY,.43),a=C.at(.225*cside,-.135,.125),n=C.at(.195*cside,-.09,.32);b.set(...[0,1,2].map(i=>m[i]*(1-w)+a[i]*w));sp(...[0,1,2].map(i=>(n[i]-a[i])*w+(i===1?.03:.1)*(1-w)))}
     G.ball.copy(b)}
@@ -191,7 +206,7 @@ async function boot(){
   const st={cam:'game',q:'high',rate:1,pl:'hitch',who:'',T:0,yaw:0,pit:0,play:true},C={p:new T.Vector3(),l:new T.Vector3(),f:40,yw:PI,init:true},focus=new T.Vector3();
   function camera(t,dt){const b=G.ball,asp=cam.aspect,car=men[st.who]||(t>(CP?THR+.35:ARR-.3)?men[CAR]:men.QB),k=(r)=>C.init?1:1-Math.exp(-dt*r);let p,l,f;
     if(st.cam==='game'){const az=Math.min(b.z,Z(play.los)+2.5),z=Math.max(az-3,Z(96));const g=ss(THR+.1,THR+1.1,t)*(asp<.75?1:.6),bx=CP&&t<ARR?b.x+(CP.p[0]-b.x)*.75*ss(THR+.05,THR+.5,t):b.x;focus.x+=(bx*(.18+.72*g)-focus.x)*k(2.6);focus.z+=(z-focus.z)*k(3.2);const w=(asp<.75?1:.72)*(1-.24*g);p=[focus.x*(.8+.15*g),25*w,focus.z+46*w];l=[focus.x,0,focus.z-13+4.5*g];f=asp<.75?46-4*g:36}
-    else if(st.cam==='close'){const tx=car.wp[0]||0,tz=car.wp[2]||0;focus.x+=(tx-focus.x)*k(7);focus.z+=(tz-focus.z)*k(7);const y=st.yaw+.42,e=.27+st.pit,d=10.5;const up=Math.max(0,((car.cue||{}).air||0)*car.S);C.up=(C.up||0)+(up-(C.up||0))*k(9);p=[focus.x+Math.sin(y)*Math.cos(e)*d,1.6+Math.sin(e)*d+C.up*.5,focus.z+Math.cos(y)*Math.cos(e)*d];l=[focus.x,1.75+C.up*.9,focus.z];f=38}
+    else if(st.cam==='close'){const tx=car.wp[0]||0,tz=car.wp[2]||0;focus.x+=(tx-focus.x)*k(7);focus.z+=(tz-focus.z)*k(7);const y=st.yaw+.42+(TC?SWING*ss(TC-.7,TC+.25,t):0),e=.27+st.pit,d=10.5;const up=Math.max(0,((car.cue||{}).air||0)*car.S);C.up=(C.up||0)+(up-(C.up||0))*k(9);p=[focus.x+Math.sin(y)*Math.cos(e)*d,1.6+Math.sin(e)*d+C.up*.5,focus.z+Math.cos(y)*Math.cos(e)*d];l=[focus.x,1.75+C.up*.9,focus.z];f=38}
     else{focus.x+=(b.x-focus.x)*k(3);focus.z+=(b.z-focus.z)*k(3);p=[-29,8.5,focus.z+5];l=[focus.x*.9,1.6,focus.z-.5];f=26}
     if(C.init||st.cam!=='game')C.p.set(...p),C.l.set(...l);else{C.p.set(...p);C.l.set(...l)}C.init=false;cam.position.copy(C.p);cam.lookAt(C.l);if(cam.fov!==f){cam.fov=f;cam.updateProjectionMatrix()}
     const F=st.cam==='game'?V1.set(focus.x*.5,0,focus.z-8):V1.set(focus.x,0,focus.z);key.target.position.copy(F);key.position.set(F.x-24,46,F.z+20);rim.target.position.copy(F);rim.position.set(F.x+20,26,F.z-42)}
@@ -211,10 +226,17 @@ async function boot(){
   // sharpness follows the phone: if frames run long it draws a little softer, if there is room it sharpens again
   let sharp=1,sN=0,sSum=0,sHold=0;function adapt(ms){if(ms>200)return;sSum+=ms;if(++sN<40)return;const a=sSum/sN;sN=0;sSum=0;if(sHold>0){sHold--;return}const q=QL[st.q],cap=Math.min(devicePixelRatio||1,q.dpr),old=sharp;if(a>19.5)sharp=Math.max(1.2/cap,sharp*(a>26?.82:.91));else if(a<14.2&&sharp<1)sharp=Math.min(1,sharp*1.07);if(Math.abs(sharp-old)>.01){R.setPixelRatio(cap*sharp);size();sHold=a<14.2?4:1}}
   const fr={a:[],slow:0,js:0};let lt=0,acc=0,T1=0,hid=0;
-  const restart=()=>{st.T=0;T1=0;rel=null;for(const m of list){m.reset();m.fd=null;m.la=m.lw=m.lx=m.lz=m.up_=0;m.k=m.kin(SN)}C.init=true;stepTo(0)};
-  function simStep(t,dt){Man.left=4;for(const m of list)m.k=m.kin(t);for(const m of list)m.step(t,dt,G);ballStep(t)}
+  const restart=()=>{st.T=0;T1=0;rel=null;for(const m of list){m.reset();m.down=0;m.pv=null;m.la=m.lw=m.lx=m.lz=m.up_=0;m.k=m.kin(SN)}C.init=true;stepTo(0)};
+  function simStep(t,dt){Man.left=4;const two=TC?[men[CAR],men[play.by]]:null,run=RUNS[st.pl];
+    // a man in a tackle is a body now, not a recording. The first time through it is worked out as it goes; after that a replay shows that same fall
+    if(run&&t>=run.t0){run.to(t,200,G,Man);for(const m of list)if(!two.includes(m)){m.k=m.kin(t);m.step(t,dt,G)}run.show(t);ballStep(t);return}
+    if(run)run.to(1e9,1,G,Man);// cut short last time: finish it quietly before he gets there
+    let was=null;if(two&&!run&&t>=TC&&dt>.004){was={};for(const m of two){const p=m.path(TC-.16),q=m.path(TC-.03);was[m.id]={wp:m.wp.slice(),wq:m.wq.slice(),dt,v:[(q[0]-p[0])/.13/S0,0,(q[1]-p[1])/.13/S0]}}}
+    for(const m of list)m.k=m.kin(t);for(const m of list)m.step(t,dt,G);
+    if(was)RUNS[st.pl]=new Tackle(two[0],two[1],S0,Math.round(1e4*(play.end+play.arr))*7+two[0].n*31+two[1].n,cside,was,t,LEN-(TC-SN+HOLD)+.6);
+    ballStep(t)}
   function stepTo(T_){const t=SN-HOLD+T_;let d=T_-T1;if(T_===0||d<=0){simStep(Math.max(t,SN-HOLD),.001);T1=T_;return}const n=Math.max(1,Math.ceil(d/.034));for(let i=1;i<=n;i++)simStep(SN-HOLD+T1+d*i/n,d/n);T1=T_}
-  const hud=(t)=>{const p=$('#now');p.textContent=t<SN?'At the line':t<THR?'In the pocket':t<ARR?'Ball in the air':play.loose?'Broken up':t<END?(FT?'Contested catch':'After the catch'):'Tackle'};
+  const hud=(t)=>{const p=$('#now');p.textContent=t<SN?'At the line':t<THR?'In the pocket':t<ARR?'Ball in the air':play.loose?'Broken up':t<END?(FT?'Contested catch':'After the catch'):RUNS[st.pl]&&(men[CAR].k.up||men[play.by].k.up)?'Getting up':'Tackle'};
   function frame(now,fixed){const dt=fixed!=null?fixed:Math.min(.1,(now-lt)/1000||0);const raw=now-lt;lt=now;if(fixed==null&&raw>0&&raw<1000){fr.a.push(raw);if(fr.a.length>240)fr.a.shift();adapt(raw)}
     const j0=performance.now();if(st.play){st.T+=dt*st.rate;if(st.T>=LEN+.5){if(test&&test.on){test.next();return}restart()}else stepTo(Math.min(st.T,LEN))}
     const t=SN-HOLD+Math.min(st.T,LEN);for(const m of list)m.body.sync();blobStep(!QL[st.q].sh);camera(t,dt);detail();const j1=performance.now();R.render(sc,cam);fr.js=fr.js*.92+(j1-j0)*.08;
@@ -233,6 +255,6 @@ async function boot(){
   say('Warming up…');await new Promise(r=>setTimeout(r,30));setPlay('hitch');for(const q of['low','medium','high']){st.q=q;quality();restart();for(const m of list)m.body.sync();camera(SN,.01);R.render(sc,cam)}
   {const t0=performance.now();for(let T_=0;T_<LEN&&performance.now()-t0<1800;T_+=1/30)stepTo(T_)}
   quality();marks();restart();$('#load').remove();document.body.classList.add('on');
-  window.__t={st,quality,restart,frame,stepTo,men,list,lib,R,C,sc,cam,HOLD,G,test,PLAYS,setPlay:k=>{st.pl=k;setPlay(k);marks();restart()},get LEN(){return LEN},get SN(){return SN},get play(){return play},get CP(){return CP},get FT(){return FT},get JMP(){return JMP}};
+  window.__t={st,quality,restart,frame,stepTo,men,list,lib,R,C,sc,cam,HOLD,G,test,PLAYS,setPlay:k=>{st.pl=k;setPlay(k);marks();restart()},get LEN(){return LEN},get SN(){return SN},get play(){return play},get CP(){return CP},get FT(){return FT},get TK(){const r=RUNS[st.pl];return r&&T1+SN-HOLD>=r.t0?r:null},get TC(){return TC},set TC(v){TC=v},RUNS,FK,get END(){return END},spot:t=>pathOf(CAR)(t),get JMP(){return JMP}};
   if(!window.__still)(function loop(n){requestAnimationFrame(loop);frame(n)})(performance.now())}
 boot().catch(e=>{console.error(e);const m=$('#msg');if(m)m.textContent='It stopped here: '+(e&&e.message||e);else{const d=document.createElement('p');d.textContent=String(e);document.body.append(d)}});

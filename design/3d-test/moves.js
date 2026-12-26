@@ -53,18 +53,21 @@ export class Library{
     for(let j=0;j<cand.length;j++){const i=cand[j],c=cost(i,best);if(c<best){best=c;bi=i}}return bi}
 }
 
+// how high the middle of each joint is when that part lies on the grass
+const GR=[.145,.13,.075,0,0,.13,.075,0,0,.14,.15,.17,.13,.13,.13,.06,.045,.13,.06,.045];
+const MIR=[0,5,6,7,8,1,2,3,4,9,10,11,12,13,17,18,19,14,15,16];// left and right swapped
 // ---- one man ----------------------------------------------------------------------------------------------------------------------
 const T4=new Float32Array(4),T3=new Float32Array(3),QF=new Float32Array(26);
 export class Man{
   constructor(lib,o){this.L=lib;Object.assign(this,o);/* id, side, S (size), path(t)->[x,z], yaw(t), role */
     this.lq=new Float32Array(NB*4);this.wq=new Float32Array(NB*4);this.wp=new Float32Array(NB*3);this.pq=new Float32Array(NB*4);this.oq=new Float32Array(NB*4);
     this.off=new Float32Array(lib.off);this.reset()}
-  reset(){this.f=-1;this.next=0;this.oh=0;this.lock=[null,null];this.foff=[[0,0,0],[0,0,0]];this.first=true;this.tkOn=false;this.spw=0;this.sa=this.sx=null;this.sxw=0;this.hp=[null,null];this.ht=[-9,-9];this.mate=null;this.pfw=null;this.ffOn=0;this.mode='';this.ft=null;this.swap=false;for(let i=0;i<NB;i++)this.oq.set([0,0,0,1],i*4)}
+  reset(){this.f=-1;this.next=0;this.oh=0;this.lock=[null,null];this.foff=[[0,0,0],[0,0,0]];this.first=true;this.own=null;this.mir=0;this.lift=0;this.tkOn=false;this.spw=0;this.sa=this.sx=null;this.sxw=0;this.hp=[null,null];this.ht=[-9,-9];this.mate=null;this.pfw=null;this.ffOn=0;this.mode='';this.ft=null;this.swap=false;for(let i=0;i<NB;i++)this.oq.set([0,0,0,1],i*4)}
   // where he is and how he moves, in his own size
-  kin(t){const p=this.path(t),a=this.path(t-.05),b=this.path(t+.05);return{x:p[0],z:p[1],vx:(b[0]-a[0])/.1/this.S,vz:(b[1]-a[1])/.1/this.S,yaw:this.yaw(t)}}
+  kin(t){if(this.own){const o=this.own;return{x:o.x,z:o.z,vx:0,vz:0,yaw:o.yaw}}const p=this.path(t),a=this.path(t-.05),b=this.path(t+.05);return{x:p[0],z:p[1],vx:(b[0]-a[0])/.1/this.S,vz:(b[1]-a[1])/.1/this.S,yaw:this.yaw(t)}}
   query(t,k){const L=this.L,q=QF,nf=L.nf,c=cos(k.yaw),s=sin(k.yaw),lx=(x,z)=>x*c-z*s,lz=(x,z)=>x*s+z*c;if(this.ffOn){this.ffOn=0;for(let i=0;i<12;i++)q[i]=this.ff[i]}else if(this.f>=0){const o=Math.round(this.f)*nf;for(let i=0;i<12;i++)q[i]=L.f[o+i]}else q.fill(0,0,12);
     q[12]=lx(k.vx,k.vz)*.16;q[13]=lz(k.vx,k.vz)*.16;const w=[1,.75,.45];[.2,.4,.7].forEach((d,i)=>{const p=this.path(t+d),X=(p[0]-k.x)/this.S,Z=(p[1]-k.z)/this.S,y=this.yaw(t+d)-k.yaw;q[14+i*2]=lx(X,Z)*w[i];q[15+i*2]=lz(X,Z)*w[i];q[20+i*2]=sin(y)*.45;q[21+i*2]=cos(y)*.45});return q}
-  sample(f){const L=this.L,i=Math.floor(f),e=L.end[i],j=Math.min(i+1,e),u=f-i,a=i*NB*4,b=j*NB*4,o=this.lq;for(let k=0;k<NB*4;k+=4){for(let m=0;m<4;m++)o[k+m]=L.q[a+k+m]*(1-u)+L.q[b+k+m]*u;qn(o,k)}return L.hy[i]*(1-u)+L.hy[j]*u}
+  sample(f){const L=this.L,i=Math.floor(f),e=L.end[i],j=Math.min(i+1,e),u=f-i,a=i*NB*4,b=j*NB*4,o=this.lq;for(let k=0;k<NB*4;k+=4){for(let m=0;m<4;m++)o[k+m]=L.q[a+k+m]*(1-u)+L.q[b+k+m]*u;qn(o,k)}if(this.mir){const c=o.slice();for(let j=0;j<NB;j++){const s=MIR[j]*4,k=j*4;o[k]=c[s];o[k+1]=-c[s+1];o[k+2]=-c[s+2];o[k+3]=c[s+3]}}return L.hy[i]*(1-u)+L.hy[j]*u}
   // switch to another moment of motion: remember the difference and let it fade, so nothing pops
   jump(nf){const old=this.pq,h0=this.ph;const h=this.sample(nf);for(let k=0;k<NB*4;k+=4){qcm(T4,0,this.lq,k,old,k);if(T4[3]<0)for(let m=0;m<4;m++)T4[m]*=-1;this.oq.set(T4,k)}this.oh=h0-h;this.f=nf}
   step(t,dt,G){const L=this.L,k=this.kin(t),sp=hypot(k.vx,k.vz);this.k=k;this.sp=sp;const c=this.cue=this.cues(t,G);
@@ -84,7 +87,7 @@ export class Man{
       const fi=Math.floor(this.f),vx=L.v[fi*3],vz=L.v[fi*3+1],cv=hypot(vx,vz),r=cv>1.1&&sp>.5?cl(sp/cv,.72,1.32):sp<.35&&cv<.6?.7:1;this.f=Math.min(this.f+dt*L.fps*r,L.end[fi]-.01)}
     let h=this.sample(this.f);
     // fade out what the last switch left behind
-    const d=exp(-dt*(this.mode==='clip'?9:13));for(let i=0;i<NB*4;i+=4){const o=this.oq;for(let m=0;m<3;m++)o[i+m]*=d;o[i+3]=sqrt(Math.max(0,1-o[i]*o[i]-o[i+1]*o[i+1]-o[i+2]*o[i+2]));qm(T4,0,this.lq,i,o,i);this.lq.set(T4,i)}this.oh*=d;h+=this.oh;
+    const d=c.keep!=null?c.keep:exp(-dt*(this.mode==='clip'?9:13));for(let i=0;i<NB*4;i+=4){const o=this.oq;for(let m=0;m<3;m++)o[i+m]*=d;o[i+3]=sqrt(Math.max(0,1-o[i]*o[i]-o[i+1]*o[i+1]-o[i+2]*o[i+2]));qm(T4,0,this.lq,i,o,i);this.lq.set(T4,i)}this.oh*=d;h+=this.oh;
     if(c.st>0)h=this.pose(c.pose,c.st,h);
     this.pq.set(this.lq);this.ph=h;
     this.fk(k,h,c,t,dt);this.first=false}
@@ -148,9 +151,14 @@ export class Man{
     if(c.grab)c.chest=this.stretch(c.grab,c.chest,dt);else if(this.sx&&this.sxw>.01){this.sxw*=exp(-dt*9);c.chest=[0,1,2].map(i=>((c.chest||[0,0,0])[i]||0)+this.sx[i]*this.sxw)}
     if(c.chest)for(const b of[B.belly,B.ribs,B.chest]){const q=qe(c.chest[0]/3,c.chest[1]/3,(c.chest[2]||0)/3);qm(T4,0,lq,b*4,q,0);lq.set(T4,b*4)}
     for(let j=1;j<NB;j++){const p=par[j];qm(wq,j*4,wq,p*4,lq,j*4);qv(T3,0,wq,p*4,off[j*3],off[j*3+1],off[j*3+2]);wp[j*3]=wp[p*3]+T3[0]*S;wp[j*3+1]=wp[p*3+1]+T3[1]*S;wp[j*3+2]=wp[p*3+2]+T3[2]*S}
-    if(c.line&&!c.fall)this.ft.forEach((q,i)=>{this.foff[i]=[0,0,0];this.lock[i]=null;this.leg(i?B.ru:B.lu,i?-1:1,q.x,.095*S+q.y,q.z);if(c.foot){const f=i?B.rf:B.lf;wq.set(mq(qa(0,1,0,c.foot.fy[i]),qa(1,0,0,c.foot.fp[i])),f*4);const n=(f+1)*3;qv(T3,0,wq,f*4,off[n],off[n+1],off[n+2]);for(let m=0;m<3;m++)wp[n+m]=wp[f*3+m]+T3[m]*S;wq.set(wq.subarray(f*4,f*4+4),(f+1)*4)}});else if(!c.fall&&!(c.air>.02))this.feet(c,dt);else{for(let s=0;s<2;s++){const f=s?B.rf:B.lf,o=this.foff[s],d=exp(-dt*10);o[0]*=d;o[1]*=d;o[2]*=d;this.lock[s]=null;this.leg(f-2,s?-1:1,wp[f*3]+o[0],wp[f*3+1]+o[1],wp[f*3+2]+o[2])}let lo=c.fall?1:0;if(c.fall)for(let j=0;j<NB;j++)lo=Math.min(lo,wp[j*3+1]-.1*S);if(lo<0)for(let j=0;j<NB;j++)wp[j*3+1]-=lo}
+    if(c.up){// getting up: whatever is lowest rests on the grass, not under it and not above it (the recording's own floor is a little off)
+      let n=-9,g=-9;for(let j=0;j<NB;j++){const e=GR[j]*S-wp[j*3+1];if(j===3||j===4||j===7||j===8)g=Math.max(g,(j===4||j===8?.035:.075)*S-wp[j*3+1]);else n=Math.max(n,e)}if(n<0){const u=cl((hyy-.70)/.2,0,1);n=Math.min(0,Math.max(n,g))*(1-u*u*(3-2*u))}
+      if(n>this.lift)this.lift=n>0&&this.lift>=0?n:this.lift+(n-this.lift)*(1-exp(-dt*25));else this.lift+=(n-this.lift)*(1-exp(-dt*14));for(let j=0;j<NB;j++)wp[j*3+1]+=this.lift}
+    if(c.up&&hyy<.62)this.lowFeet();else if(c.line&&!c.fall)this.ft.forEach((q,i)=>{this.foff[i]=[0,0,0];this.lock[i]=null;this.leg(i?B.ru:B.lu,i?-1:1,q.x,.095*S+q.y,q.z);if(c.foot){const f=i?B.rf:B.lf;wq.set(mq(qa(0,1,0,c.foot.fy[i]),qa(1,0,0,c.foot.fp[i])),f*4);const n=(f+1)*3;qv(T3,0,wq,f*4,off[n],off[n+1],off[n+2]);for(let m=0;m<3;m++)wp[n+m]=wp[f*3+m]+T3[m]*S;wq.set(wq.subarray(f*4,f*4+4),(f+1)*4)}});else if(!c.fall&&!(c.air>.02))this.feet(c,dt);else{for(let s=0;s<2;s++){const f=s?B.rf:B.lf,o=this.foff[s],d=exp(-dt*10);o[0]*=d;o[1]*=d;o[2]*=d;this.lock[s]=null;this.leg(f-2,s?-1:1,wp[f*3]+o[0],wp[f*3+1]+o[1],wp[f*3+2]+o[2])}let lo=c.fall?1:0;if(c.fall)for(let j=0;j<NB;j++)lo=Math.min(lo,wp[j*3+1]-.1*S);if(lo<0)for(let j=0;j<NB;j++)wp[j*3+1]-=lo}
     if(c.look)this.look(c.look,c.lookW==null?1:c.lookW,dt,c.lookSide);
-    if(c.hands)for(const H of c.hands){if(H.p&&H.ease){const i=H.s>0?0:1,q=this.hp[i];if(q&&t-this.ht[i]<.1){const u=1-exp(-dt*H.ease);for(let m=0;m<3;m++)q[m]+=(H.p[m]-q[m])*u;H.p=q}else this.hp[i]=H.p.slice();this.ht[i]=t}this.reach(H)}}
+    if(c.hands)for(const H of c.hands){if(H.p&&H.ease){const i=H.s>0?0:1,q=this.hp[i];if(q&&t-this.ht[i]<.1){const u=1-exp(-dt*H.ease);for(let m=0;m<3;m++)q[m]+=(H.p[m]-q[m])*u;H.p=q}else this.hp[i]=H.p.slice();this.ht[i]=t}this.reach(H)}if(c.up)level(this)}
+  // on his knees or his belly: the feet come up off the grass as far as his toes need, nothing is held in place
+  lowFeet(){const wp=this.wp,S=this.S;for(let s=0;s<2;s++){const f=s?B.rf:B.lf,i=f*3,y=Math.max(.075*S,wp[i+1]-wp[i+4]+.04*S);this.foff[s]=[0,0,0];this.lock[s]=null;if(wp[i+1]<y)this.leg(f-2,s?-1:1,wp[i],y,wp[i+2])}}
   // his arms are only so long: when the ball is farther than that he bends, turns and tips his back just enough for both hands to get there.
   // G={p: the ball, w: how much}. Finds the smallest bend that does it, starting from last frame's, so it moves smoothly
   stretch(G,had,dt){const S=this.S,wq=this.wq,wp=this.wp,lq=this.lq,off=this.off,L=.545,base=had||[0,0],o=(b,q,v)=>{qv(T3,0,q,0,off[b*3],off[b*3+1],off[b*3+2]);return[v[0]+T3[0]*S,v[1]+T3[1]*S,v[2]+T3[2]*S]};
@@ -159,8 +167,8 @@ export class Man{
     const a=this.sa||(this.sa=[0,0,0]),lim=[[-.45,1.05],[-1.0,1.0],[-.6,.6]];for(let n=0;n<7;n++){const c0=cost(a);let step=[0,0,0];for(let i=0;i<3;i++){const h=.02,b=a.slice();b[i]+=h;const c1=cost(b);b[i]-=2*h;const c2=cost(b),g=(c1-c2)/(2*h),k=(c1+c2-2*c0)/(h*h);step[i]=cl(-g/Math.max(k,.03),-.25,.25)}
       let f=.8;for(let m=0;m<4;m++,f*=.5){const b=a.map((v,i)=>cl(v+step[i]*f,...lim[i]));if(cost(b)<c0){for(let i=0;i<3;i++)a[i]=b[i];break}}}
     const s=this.sx||(this.sx=[0,0,0]);if(!(this.sxw>0)||this.sxw<.02){s[0]=a[0];s[1]=a[1];s[2]=a[2]}else{const u=1-exp(-dt*22);for(let i=0;i<3;i++)s[i]+=(a[i]-s[i])*u}this.sxw=G.w;return[base[0]+s[0]*G.w,base[1]+s[1]*G.w,s[2]*G.w]}
-  kin2(t){const e=.09,a=this.path(t-e),b=this.path(t),c=this.path(t+e);return[(a[0]-2*b[0]+c[0])/(e*e)/this.S,(a[1]-2*b[1]+c[1])/(e*e)/this.S]}
-  feet(c,dt){const wp=this.wp,wq=this.wq,S=this.S,run=this.mode==='run',ct=run?this.cf:this.mode==='clip'||c.st<=0?this.L.ct[Math.min(this.L.n-1,Math.round(this.f))]:3;
+  kin2(t){if(this.own)return[0,0];const e=.09,a=this.path(t-e),b=this.path(t),c=this.path(t+e);return[(a[0]-2*b[0]+c[0])/(e*e)/this.S,(a[1]-2*b[1]+c[1])/(e*e)/this.S]}
+  feet(c,dt){const wp=this.wp,wq=this.wq,S=this.S,run=this.mode==='run',ct=run?this.cf:this.mode==='clip'||c.st<=0?(x=>this.mir?(x&~3)|(x&1)<<1|(x&2)>>1:x)(this.L.ct[Math.min(this.L.n-1,Math.round(this.f))]):3;
     if(this.swap&&this.ft){this.swap=false;this.ft.forEach((q,s)=>{const i=(s?B.rf:B.lf)*3;this.foff[s]=[q.x-wp[i],0,q.z-wp[i+2]];this.lock[s]=null});this.ft=null}
     for(let s=0;s<2;s++){const f=s?B.rf:B.lf,u=f-2,i=f*3,fo=run?((wp[i]-wp[0])*sin(this.k.yaw)+(wp[i+2]-wp[2])*cos(this.k.yaw))*(this.sr-1):0,tx=wp[i]+sin(this.k.yaw)*fo,ty=Math.max(.075*S,wp[i+1]),tz=wp[i+2]+cos(this.k.yaw)*fo,on=ct&(1<<s),o=this.foff[s];let L=this.lock[s];if(this.pfw){o[0]=this.pfw[s*2]-tx;o[2]=this.pfw[s*2+1]-tz;this.lock[s]=L=null;if(s)this.pfw=null}
       if(on&&!L)L=this.lock[s]=[tx+o[0],tz+o[2]];
@@ -186,6 +194,8 @@ export class Man{
     const hq=new Float32Array(4);hq.set(wq.subarray(e*4,e*4+4));if(H.roll){qm(T4,0,hq,0,qa(1,0,0,H.roll*H.s),0);hq.set(T4)}if(H.curl){qm(T4,0,hq,0,qa(0,0,1,-H.curl*H.s),0);hq.set(T4)}if(H.wf){const x=nz(H.wf).map(v=>v*H.s);let p=H.wn;const d=p[0]*x[0]+p[1]*x[1]+p[2]*x[2];p=nz(p.map((v,i)=>v-d*x[i]));const y=p.map(v=>-v);hq.set(m2q(x,y,cr(x,y)))}if(H.fing){const x=nz(H.fing).map((v,i)=>(i?v:v*H.s)*H.s);let p=[H.palm[0]*H.s,H.palm[1],H.palm[2]];const d=p[0]*x[0]+p[1]*x[1]+p[2]*x[2];p=nz(p.map((v,i)=>v-d*x[i]));const y=p.map(v=>-v);qm(hq,0,wq,B.chest*4,m2q(x,y,cr(x,y)),0)}
     slerpTo(wq,h*4,hq,0,w)}
 }
+// a hand can't point into the ground: lay it flat on the grass instead
+export function level(m){for(const[h,sd]of[[B.lh,1],[B.rh,-1]]){const y=m.wp[h*3+1]/m.S;qv(T3,0,m.wq,h*4,sd,0,0);const lo=cl((.03-y)/.19,-1,1);if(T3[1]<lo){const c=sqrt(Math.max(0,1-lo*lo)),l=hypot(T3[0],T3[2])||1,q=qbt(T3[0],T3[1],T3[2],T3[0]/l*c,lo,T3[2]/l*c);qm(T4,0,q,0,m.wq,h*4);m.wq.set(T4,h*4)}}}
 // two-bone solve: root a, target b, bend toward the pole; returns both directions
 function solve(a,b,pole,l1,l2){let x=b[0]-a[0],y=b[1]-a[1],z=b[2]-a[2],d=hypot(x,y,z)||1e-6;const D=cl(d,Math.abs(l1-l2)+.01,(l1+l2)*.996);x/=d;y/=d;z/=d;let p=pole[0]*x+pole[1]*y+pole[2]*z,px=pole[0]-p*x,py=pole[1]-p*y,pz=pole[2]-p*z,l=hypot(px,py,pz);if(l<1e-4){px=0;py=0;pz=1;l=1}px/=l;py/=l;pz/=l;
   const c=(l1*l1+D*D-l2*l2)/(2*l1*D),s=sqrt(Math.max(0,1-c*c)),d1=[x*c+px*s,y*c+py*s,z*c+pz*s],e=[x*D-d1[0]*l1,y*D-d1[1]*l1,z*D-d1[2]*l1],m=hypot(...e)||1;return{d1,d2:[e[0]/m,e[1]/m,e[2]/m],pole:[px,py,pz]}}
