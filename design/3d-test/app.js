@@ -46,8 +46,8 @@ async function boot(){
   }
   // the hit: the moment the tackler is close enough to get his hands on him (once the ball is put away)
   if(play.by&&!play.loose){const p=paths[CAR],q=paths[play.by];TC=END;for(let t=Math.max(ARR+.42,END-.8);t<END+.4;t+=1/60){const a=p(t),b=q(t);if(hyp(a[0]-b[0],a[1]-b[1])<.95*S0){TC=t;break}}
-    // falling carries him on past the hit. The sim has him down at its own spot, so the hit comes up to a yard and a bit sooner, against the way the two of them are moving together: he lands near it and slides
-    const vel=f=>{const u=f(TC-.16),v=f(TC-.03);return[(v[0]-u[0])/.13,(v[1]-u[1])/.13]},v=vel(p),w=vel(q),cx=(v[0]+w[0])/2,cz=(v[1]+w[1])/2,s=hyp(cx,cz)||1,k=cl(s*(.55-(END-TC)*.8),0,1.3),ux=cx/s*k,uz=cz/s*k,W=Math.max(TC-1.3,ARR+.1),c0=TC;for(const id of[CAR,play.by]){const g=paths[id];paths[id]=t=>{const q=g(t),w=ss(W,c0,t);return[q[0]-ux*w,q[1]-uz*w]}}
+    // falling carries him on past the hit. The sim has him down at its own spot, so the hit happens about that much short of it, the way he is going to be knocked, and he lands near it
+    const vel=f=>{const u=f(TC-.16),v=f(TC-.03);return[(v[0]-u[0])/.13,(v[1]-u[1])/.13]},v=vel(p),w=vel(q),cx=(v[0]+w[0])/2,cz=(v[1]+w[1])/2,A=p(TC),Q=q(TC),l=hyp(A[0]-Q[0],A[1]-Q[1])||1,px=cx/S0+(A[0]-Q[0])/l*1.3,pz=cz/S0+(A[1]-Q[1])/l*1.3,pl=hyp(px,pz)||1,go=(.7+.45*Math.min(pl,3.4))*S0/pl,E_=p(END),sx=A[0]+px*go-E_[0],sz=A[1]+pz*go-E_[1],sl=hyp(sx,sz)||1,W=Math.max(TC-1.3,ARR+.1),c0=TC,k=Math.min(sl,1.1*S0,.75*S0*(c0-W))/sl,ux=sx*k,uz=sz*k;for(const id of[CAR,play.by]){const g=paths[id];paths[id]=t=>{const q=g(t),w=ss(W,c0,t);return[q[0]-ux*w,q[1]-uz*w]}}
     LEN=Math.max(LEN,HOLD+TC-SN+5.0);
     // nobody else runs through the pile: they pull up a couple of yards short of it, each on his own side
     const e=p(TC),PX=e[0]+cx*.3,PZ=e[1]+cz*.3;for(const m of MEN)if(m.id!==CAR&&m.id!==play.by){const g=paths[m.id];paths[m.id]=t=>{const q=g(t),w=ss(TC-.9,TC+.5,t);if(w<=0)return q;const dx=q[0]-PX,dz=q[1]-PZ,l=hyp(dx,dz)||.01,n=2.0*S0;if(l<n){const k=(n-l)/l*w;q[0]+=dx*k;q[1]+=dz*k}return q}}
@@ -165,9 +165,8 @@ async function boot(){
 
   // back on his feet: one of the two real get-ups, joined at the moment that looks most like how he is lying
   const hb0=m=>m.id===CAR;
-  Man.prototype.rising=function(t){const o=this.own,c={st:0,hands:[],up:1};if(o.up){c.line=STAND;c.up=0}else{c.clip=o.f;const W=u=>1-ss(-.03,.80,u);c.keep=W(o.t)/Math.max(1e-4,W(o.t-TICK))}/* the way he lay turns into the recording over .8 s, slowly at first */
-    // and his free hands go to the grass by his shoulders to push up, whatever way they were flung
-    if(!o.up){const w=ss(0,.30,o.t)*(1-ss(.60,1.05,o.t)),c0=v3(this,B.belly),c1=v3(this,B.neck),ux=c1[0]-c0[0],uz=c1[2]-c0[2],l=Math.hypot(ux,uz)||1;if(w>0)for(const h of[1,-1]){if(hb0(this)&&h===cside)continue;const p=v3(this,h>0?B.la:B.ra);c.hands.push({s:h,p:[p[0]+ux/l*.12*this.S+uz/l*h*.10*this.S,.045*this.S,p[2]+uz/l*.12*this.S-ux/l*h*.10*this.S],w,ease:12,pole:[.8,.3,-.6]})}}const q=men[CAR],hb=this.id===CAR;if(!hb&&o.up){c.look=v3(q,B.head);c.lookW=.5}
+  Man.prototype.rising=function(t){const o=this.own,c={st:0,hands:[],up:1};if(o.up){c.line=STAND;c.up=0}else{c.clip=o.f;const W=u=>1-ss(-.03,.55,u);c.keep=W(o.t)/Math.max(1e-4,W(o.t-TICK))}/* the way he lay turns into the recording over .55 s, slowly at first */
+    const q=men[CAR],hb=this.id===CAR;if(!hb&&o.up){c.look=v3(q,B.head);c.lookW=.5}
     if(hb&&!play.loose)c.hands.push({s:cside,c:[.235,-.185,.215],w:1,pole:[.75,-.5,-1.1],fing:[-.35,.62,.70],palm:[-.25,.45,-.86]});return c};
 
   // ---- ball ------------------------------------------------------------------------------------------------------------------------
@@ -233,7 +232,7 @@ async function boot(){
     if(run)run.to(1e9,1,G,Man);// cut short last time: finish it quietly before he gets there
     let was=null;if(two&&!run&&t>=TC&&dt>.004){was={};for(const m of two){const p=m.path(TC-.16),q=m.path(TC-.03);was[m.id]={wp:m.wp.slice(),wq:m.wq.slice(),dt,v:[(q[0]-p[0])/.13/S0,0,(q[1]-p[1])/.13/S0]}}}
     for(const m of list)m.k=m.kin(t);for(const m of list)m.step(t,dt,G);
-    if(was)RUNS[st.pl]=new Tackle(two[0],two[1],S0,Math.round(1e4*(play.end+play.arr))*7+two[0].n*31+two[1].n,cside,was,t,LEN-(TC-SN+HOLD)+.6);
+    if(was)RUNS[st.pl]=new Tackle(two[0],two[1],S0,Math.round(1e4*(play.end+play.arr))*7+two[0].n*31+two[1].n,cside,was,t,LEN-(TC-SN+HOLD)+.6,pathOf(CAR)(END));
     ballStep(t)}
   function stepTo(T_){const t=SN-HOLD+T_;let d=T_-T1;if(T_===0||d<=0){simStep(Math.max(t,SN-HOLD),.001);T1=T_;return}const n=Math.max(1,Math.ceil(d/.034));for(let i=1;i<=n;i++)simStep(SN-HOLD+T1+d*i/n,d/n);T1=T_}
   const hud=(t)=>{const p=$('#now');p.textContent=t<SN?'At the line':t<THR?'In the pocket':t<ARR?'Ball in the air':play.loose?'Broken up':t<END?(FT?'Contested catch':'After the catch'):RUNS[st.pl]&&(men[CAR].k.up||men[play.by].k.up)?'Getting up':'Tackle'};

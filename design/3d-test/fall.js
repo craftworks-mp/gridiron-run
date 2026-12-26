@@ -1,10 +1,10 @@
 // Falls: a real body for the length of a tackle. Every bone is a solid piece with its own weight, held to the next one by a joint that only bends the
-// way a real one does, on grass that grips. Nothing here is a pose or a timeline: he starts with the exact position and speed every part of him had,
-// the tackler's hands pull where they really are, his muscles do what they can, and where he ends up is whatever comes out of that.
+// way a real one does, on grass that grips. He starts with the exact position and speed every part of him had. From there a real recorded fall, dive,
+// roll or get-up leads: his muscles follow it at full strength the whole way (Ref, plan). The hit, the grass and the other man only push him off it.
 // Units: yards and seconds on a real-size man (the page draws everyone S0 times bigger, gravity included), one man's weight = about 1.
 import{B,NB,qm,qcm,qv,qa,solve,level}from'./moves.js';
 const{sin,cos,sqrt,atan2,hypot,exp,PI,abs,min,max}=Math,cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{const t=cl((v-a)/(b-a),0,1);return t*t*(3-2*t)};
-export const FK={g:10.7,h:1/240,it:2,mu:.62,cleat:.95,legJ:2.1,legT:1.2,grip:9,reach:3.2,drive:5.5,dep:.6};
+export const FK={g:10.7,h:1/240,it:2,mu:.62,cleat:.95,grip:9,reach:4.2,drive:3.8,dep:.6,mus:1.25,tilt:7,lift:.95,let:.25,shock:.3};
 // bone, share of his weight, radius, muscle group, how strong the joint above it is (torque for a man of weight 1)
 const D=[[B.hip,.125,.150,'',0],[B.belly,.055,.135,'t',4.2],[B.ribs,.080,.135,'t',4.2],[B.chest,.185,.150,'t',4.2],[B.neck,.022,.075,'n',.9],[B.head,.078,.140,'n',.8],
   [B.lu,.122,.088,'l',5.6],[B.ll,.047,.062,'l',4.6],[B.lf,.019,.036,'l',2.2],[B.ru,.122,.088,'l',5.6],[B.rl,.047,.062,'l',4.6],[B.rf,.019,.036,'l',2.2],
@@ -17,6 +17,25 @@ const HINGE={[B.ll]:[.02,2.45],[B.rl]:[.02,2.45],[B.le]:[.03,2.5],[B.re]:[.03,2.
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nz=a=>{const l=hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l]};
 const rot=(q,v)=>{const o=[0,0,0];qv(o,0,q,0,v[0],v[1],v[2]);return o},irot=(q,v)=>rot([-q[0],-q[1],-q[2],q[3]],v),mul=(a,b)=>{const o=[0,0,0,1];qm(o,0,a,0,b,0);return o},cmul=(a,b)=>{const o=[0,0,0,1];qcm(o,0,a,0,b,0);return o};
 const mixq=(a,b,t)=>{const d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3],s=d<0?-t:t,o=[0,1,2,3].map(i=>a[i]*(1-t)+b[i]*s),l=hypot(...o)||1;return o.map(v=>v/l)};
+
+const twistY=q=>{const a=2*atan2(q[1],q[3]);return a>PI?a-2*PI:a<-PI?a+2*PI:a},conj=q=>[-q[0],-q[1],-q[2],q[3]],yq=a=>[0,sin(a/2),0,cos(a/2)],wrap=a=>{while(a>PI)a-=2*PI;while(a<-PI)a+=2*PI;return a};
+// ---- the recordings he follows ----
+const BY=new WeakMap(),book=L=>{let b=BY.get(L);if(b)return b;b={};for(const[n,t,s,l,t0]of L.clips)if(t==='down'){const Y=new Float32Array(l),ms=new Float32Array(l);for(let i=1;i<l;i++){Y[i]=Y[i-1]+(L.v[(s+i)*3+2]+L.v[(s+i-1)*3+2])/2/L.fps;let e=0;for(let j=1;j<NB;j++)if(j!==B.lt&&j!==B.rt&&j!==B.lh&&j!==B.rh){let d=0;for(let m=0;m<4;m++)d+=L.q[((s+i)*NB+j)*4+m]*L.q[((s+i-1)*NB+j)*4+m];e+=2*Math.acos(min(1,abs(d)))*L.fps}ms[i]=e/15}
+    // how fast he plays a get-up: an athlete doesn't linger where the man in the recording did
+    const rate=new Float32Array(l);for(let i=0;i<l;i++){let e=0,k=0;for(let d=-6;d<=6;d++){const x=i+d;if(x>0&&x<l){e+=ms[x];k++}}rate[i]=cl(2.0/(e/k),1.2,2.7)}b[n]={s,l,t0:t0||0,Y,ms,rate}}BY.set(L,b);return b};
+// parts: [{n: recording, mir, keys: [[seconds after the hit, seconds into the recording], ...], x: seconds to flow into it}]
+class Ref{constructor(L,parts){this.L=L;this.b=book(L);this.parts=parts;this.yo=0;this.lq=new Float32Array(NB*4);this.root=[0,0,0,1];this.hy=1;this.t=0}
+  clip(p,ct,o){const L=this.L,c=this.b[p.n],q=this.tmp||(this.tmp=new Float32Array(NB*4)),mq_=this.tm2||(this.tm2=new Float32Array(NB*4));q.fill(0);let hy=0;const W=[.12,.23,.30,.23,.12],R=[0,0,0,0];for(let k=0;k<5;k++){const x=cl((ct[k]-c.t0)*L.fps,0,c.l-1.001),i=Math.floor(x),u=x-i,a=(c.s+i)*NB*4,d=a+NB*4;for(let j=0;j<NB*4;j+=4){let v;if(j===0){v=mul(yq(c.Y[i]+(c.Y[i+1]-c.Y[i])*u),mixq([L.q[a],L.q[a+1],L.q[a+2],L.q[a+3]],[L.q[d],L.q[d+1],L.q[d+2],L.q[d+3]],u))}else v=[0,1,2,3].map(m=>L.q[a+j+m]*(1-u)+L.q[d+j+m]*u);const g=v[0]*q[j]+v[1]*q[j+1]+v[2]*q[j+2]+v[3]*q[j+3]<0?-W[k]:W[k];for(let m=0;m<4;m++)q[j+m]+=v[m]*g}hy+=(L.hy[c.s+i]*(1-u)+L.hy[c.s+i+1]*u)*W[k]}
+    for(let j=0;j<NB*4;j+=4){const l=1/(hypot(q[j],q[j+1],q[j+2],q[j+3])||1);for(let m=0;m<4;m++)q[j+m]*=l}if(p.mir){mirrored(q,mq_);o.q.set(mq_)}else o.q.set(q);o.hy=hy;return o}
+  static key(K,t){if(t<=K[0][0])return K[0][1]+(t-K[0][0])*0;const n=K.length;for(let i=1;i<n;i++)if(t<K[i][0]){const u=(t-K[i-1][0])/(K[i][0]-K[i-1][0]);return K[i-1][1]+(K[i][1]-K[i-1][1])*u}return K[n-1][1]}
+  sample(p,t,o){return this.clip(p,[-.05,-.025,0,.025,.05].map(d=>Ref.key(p.keys,t+d)),o)}
+  // live: what the running animation would be doing now
+  to(t,live){this.t=t;if(live)this.live=live;const v=this.live,o=this.lq;o.set(v.q);let R=[v.q[0],v.q[1],v.q[2],v.q[3]],hy=v.hy;const S=this.S||(this.S={q:new Float32Array(NB*4),hy:1});for(const p of this.parts){const t0=p.keys[0][0],w=ss(t0,t0+p.x,t);if(w<=0)continue;this.sample(p,t,S);const r=[S.q[0],S.q[1],S.q[2],S.q[3]];if(p.yo==null)p.yo=twistY(mul(R,conj(r)));R=mixq(R,mul(yq(p.yo),r),w);for(let j=4;j<NB*4;j+=4){const m=mixq([o[j],o[j+1],o[j+2],o[j+3]],[S.q[j],S.q[j+1],S.q[j+2],S.q[j+3]],w);o[j]=m[0];o[j+1]=m[1];o[j+2]=m[2];o[j+3]=m[3]}hy+=(S.hy-hy)*w}
+    this.r0=R;this.hy=hy}
+  // he follows it the way he is really turned by now: only which way is up comes from the recording, not which way he faces
+  turn(f,dt,face){const Rw=mul(yq(this.yo),this.r0),H=f.b[0].q,u=rot(Rw,[0,1,0]),b=rot(H,[0,1,0]);let d=0;if(u[1]>.55&&b[1]>.3)d=twistY(mul(H,conj(Rw)));else if(u[1]>-.35&&hypot(u[0],u[2])>.6&&hypot(b[0],b[2])>.5)d=wrap(atan2(b[0],b[2])-atan2(u[0],u[2]));d=cl(d,-1.2,1.2);this.yo+=d*(1-exp(-dt/.06));
+    if(face!=null&&u[1]>.3){const g=rot(Rw,[0,0,1]);this.yo+=cl(wrap(face-atan2(g[0],g[2])),-.6,.6)*(1-exp(-dt/.05))*.8}this.root=mul(yq(this.yo),this.r0)}
+  chest(){let q=this.root;for(const j of[B.belly,B.ribs,B.chest])q=mul(q,[this.lq[j*4],this.lq[j*4+1],this.lq[j*4+2],this.lq[j*4+3]]);return q}}
 
 class Bone{// one solid piece
   constructor(m,j,mass,r,axis,L,ends,com){this.m=m;this.j=j;this.r=r;this.im=1/mass;this.mass=mass;this.ax=axis;this.com=com;this.ends=ends;
@@ -50,16 +69,13 @@ export class FallMan{
         const d1=rot(A.q,A.ax),d2=rot(C.q,C.ax),leg=g==='l',sd=j===B.ll||j===B.le?1:-1,df=leg?rot(A.q,[cos(PI/9),sd*sin(PI/9),0]):rot(A.q,[0,-sd,0]);let h=cross(d1,d2),k=ss(.12,.4,hypot(...h));h=nz(h);if(dot(h,df)<-.2&&leg)k=0;h=nz([0,1,2].map(i=>h[i]*k+df[i]*(1-k)));h=nz([0,1,2].map(i=>h[i]-d1[i]*dot(h,d1)));
         J.hg={a:irot(A.q,h),c:irot(C.q,h),r:HINGE[j]}}
       else{const L=LIM[j],mid=L[0]?nz(L[0]):irot(A.q,rot(C.q,cd)),now=irot(A.q,rot(C.q,cd)),sw=Math.acos(cl(dot(mid,now),-1,1)),tw=this.twist(J.rel,cd);const lat=dot(rot(A.q,[j===B.lu?1:-1,0,0]),rot(C.q,cd));J.lim={out:max(.50,Math.asin(cl(lat,-1,1))+.03),mid,sw:max(L[1],sw+.05),tw:max(L[2],abs(tw)+.08),cd}}
-      return J});
-    this.soft=this.relaxed()}
+      return J})}
   twist(q,d){const a=2*atan2(q[0]*d[0]+q[1]*d[1]+q[2]*d[2],q[3]);return a>PI?a-2*PI:a<-PI?a+2*PI:a}
-  // what his muscles settle toward once the fight is over: a loose, slightly curled body, different for every man and every fall
-  relaxed(){const m=this.man,r=this.rnd,keep=m.lq.slice(),L=r[0]<.5?1:-1;m.lq.fill(0);for(let i=0;i<NB;i++)m.lq[i*4+3]=1;m.pose({lean:.35+r[1]*.35,hip:.80+r[2]*.12,lf:[.12+r[3]*.12,L*(.10+r[4]*.22),.06],rf:[.12+r[4]*.12,-L*(.04+r[3]*.24),.04],la:[.7+r[5]*.8,.9+r[6]*.4,.8+r[7]*.7],ra:[.7+r[6]*.8,.9+r[5]*.4,.8+r[2]*.7],nod:.1},1,.9);const o=m.lq.slice();m.lq.set(keep);return o}
-  // what the running or tackling body would be doing this instant: his legs keep churning for as long as they have anything left
-  aim(wq,k){for(const J of this.jt){const pj=this.man.L.par[J.j]*4,j=J.j*4,s=this.soft,f=[s[j],s[j+1],s[j+2],s[j+3]];if(this.ballArm&&(J.j===(this.ballArm>0?B.la:B.ra)||J.j===(this.ballArm>0?B.le:B.re))){J.qt=J.rel;continue}
-      if(k>0&&wq){const p=[wq[pj],wq[pj+1],wq[pj+2],wq[pj+3]],c=[wq[j],wq[j+1],wq[j+2],wq[j+3]];J.qt=mixq(f,cmul(p,c),k)}else J.qt=f}}
-  // strength left in each part of him
-  power(J,T){if(J.g==='l')return this.legs;if(J.g==='a')return this.ballArm&&(J.j===(this.ballArm>0?B.la:B.ra)||J.j===(this.ballArm>0?B.le:B.re))?2.2:this.arm;if(J.g==='n')return .85;return this.trunk}
+  // his muscles follow the recording. The arm with the ball stays wrapped round it
+  mineBall(J){return this.ballArm&&(J.j===(this.ballArm>0?B.la:B.ra)||J.j===(this.ballArm>0?B.le:B.re))}
+  aim(){const q=this.ref.lq;for(const J of this.jt){const j=J.j*4;J.qt=this.mineBall(J)?J.rel:[q[j],q[j+1],q[j+2],q[j+3]]}}
+  // strength in each part of him: all of it, less a jolt right at the hit
+  power(J){const m=FK.mus*this.force;if(this.mineBall(J))return 2.2;if(J.g==='n')return 1.1*m;return(J.g==='a'?this.arm:J.g==='l'?this.leg:1)*m}
   mid(){let m=0,x=[0,0,0],v=[0,0,0];for(const b of this.b){m+=b.mass;for(let i=0;i<3;i++){x[i]+=b.x[i]*b.mass;v[i]+=b.v[i]*b.mass}}return{x:x.map(a=>a/m),v:v.map(a=>a/m),m}}
   face(){return rot(this.b[0].q,[0,0,1])[1]*.5+rot(this.b[3].q,[0,0,1])[1]*.5}// -1 face down, 1 on his back
   bone(j){return this.b[IX[j]]}
@@ -76,9 +92,11 @@ const segseg=(p,q,r,s)=>{const d1=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],d2=[s[0]-r[0],
 
 export class Pile{
   // a: the man with the ball. b: the man who brings him down (or null: he lost his feet on his own)
-  constructor(a,b,rnd){this.a=a;this.b=b;this.men=b?[a,b]:[a];this.acc=0;this.t=0;this.R=rnd;this.grab=[];this.log={hit:0,maxGrab:0};for(const m of this.men){m.legs=m.trunk=1;m.arm=1;m.up=0;m.pre=0}
-    if(b){// his hands go for what is in front of them: the nearest part of the man from each hand, a little lower the faster they come together
-      const va=a.mid().v,vb=b.mid().v,rel=hypot(va[0]-vb[0],va[2]-vb[2]);for(const j of[B.le,B.re]){const f=b.bone(j),h=f.pt(f.ends[1]),tg=[h[0],h[1]-.05-.05*min(rel,4)*(.5+rnd()),h[2]];this.grab.push({f,on:this.near(tg,a),held:false,F:0,off:0})}}}
+  constructor(a,b,rnd){this.a=a;this.b=b;this.men=b?[a,b]:[a];this.acc=0;this.t=0;this.R=rnd;this.grab=[];this.log={hit:0,maxGrab:0};for(const m of this.men){m.legs=m.force=m.arm=m.leg=1;m.up=0}
+}
+  // round him: how far below his hips the hands go, and how strong the hold is
+  wrap(low,grip=1){const{a,b}=this,rnd=this.R;this.low=low;this.gr=grip;this.grab=[];const o=a.bone(B.hip).x,s=b.bone(B.chest).x,l=hypot(o[0]-s[0],o[2]-s[2])||1,dx=(o[0]-s[0])/l,dz=(o[2]-s[2])/l;for(const j of[B.le,B.re]){// round him: one arm each side, hands past his far hip
+        const f=b.bone(j),sd=j===B.le?1:-1,tg=[o[0]+dx*.16+dz*sd*.20,o[1]-this.low-.05*rnd(),o[2]+dz*.16-dx*sd*.20];this.grab.push({f,on:this.near(tg,a),held:false,F:0,off:0})}}
   near(p,m){let bd=9,o=null;for(const j of[B.hip,B.belly,B.ribs,B.chest,B.lu,B.ru,B.ll,B.rl]){const b=m.bone(j),e0=b.pt(b.ends[0]),e1=b.pt(b.ends[1]),[c]=segseg(e0,e1,p,p),n=[p[0]-c[0],p[1]-c[1],p[2]-c[2]],d=hypot(...n)||1e-6,g=d-b.r;if(g<bd){bd=g;o={b,l:b.loc([0,1,2].map(i=>c[i]+n[i]/d*b.r)),d:g}}}return o}
   step(dt){this.acc+=dt;const h=FK.h;let n=0;while(this.acc>=h&&n++<60){this.acc-=h;this.sub(h)}}
   sub(h){this.t+=h;const G=FK.g;this.hit=[];this.net=[0,0,0];for(const m of this.men){m.t+=h;if(m.up)continue;this.mind(m,h);for(const b of m.b){b.axis();b.v[1]-=G*h;for(let i=0;i<3;i++){b.xp[i]=b.x[i];b.x[i]+=b.v[i]*h}for(let i=0;i<4;i++)b.qp[i]=b.q[i];b.turn(b.w,h);b.axis()}}
@@ -91,28 +109,24 @@ export class Pile{
     for(const m of this.men){if(m.up)continue;
       // flesh and muscle soak up motion between neighbours; lying still soaks up the rest
       for(const J of m.jt){const{A,C}=J,c=J.g==='t'?14:J.g==='n'?16:J.g==='l'?7:8,k=min(.5,c*h),d=[0,1,2].map(i=>C.w[i]-A.w[i]),wa=A.it,wc=C.it,f=k/(wa+wc);for(let i=0;i<3;i++){C.w[i]-=d[i]*f*wc;A.w[i]+=d[i]*f*wa}}
-      if(m.down!=null&&!m.roll){const k=exp(-h*(.9+2.2*ss(0,.5,m.t-m.down)));for(const b of m.b)if(b.x[1]<.45)for(let i=0;i<3;i++){b.w[i]*=k;if(i!==1)b.v[i]*=1-(1-k)*.35}}}}
-  // ---- what each man is trying to do: hold his feet, get a hand down, hang on, drive through him ----
-  mind(m,h){const c=m.mid(),hd=m.bone(B.hip),ch=m.bone(B.chest),mine=m===this.b,o=mine?this.a:this.b;
-    m.legs=max(.05,exp(-m.J/FK.legJ-m.t/FK.legT));m.trunk=.30+.70*exp(-m.J/3.2-m.t/1.3);
+      if(m.down!=null&&!m.tumble){const k=exp(-h*.9);for(const b of m.b)if(b.x[1]<.45)for(let i=0;i<3;i++){b.w[i]*=k;if(i!==1)b.v[i]*=1-(1-k)*.35}}}}
+  // ---- what each man adds to the recording: his weight is carried by his legs while they are under him, and both drive their feet ----
+  mind(m,h){const c=m.mid(),hd=m.bone(B.hip),ch=m.bone(B.chest),mine=m===this.b,o=mine?this.a:this.b,R=m.ref;
     const tall=rot(ch.q,[0,1,0])[1];if(m.down==null&&(min(hd.x[1],ch.x[1])<.34||tall<.4&&max(hd.x[1],ch.x[1])<.62))m.down=m.t;
-    const tone=m.down!=null?ss(.1,.7,m.t-m.down):0;m.trunk*=1-.55*tone;m.legs*=1-.4*tone;
-    // time until his chest is on the grass, the way he is moving now
-    const y=ch.x[1]-.22,v=-ch.v[1],T=y>0?(-v+sqrt(v*v+2*FK.g*y))/FK.g:0,fall=v>.15?1:0;m.brace=0;const bl=m.ballArm;
-    const held=mine&&this.grab.some(g=>g.on),lean=1-rot(ch.q,[0,1,0])[1];const want=fall*ss(.62,.22,T)*ss(.05,.30,lean)*(m.down!=null?1-ss(.0,.35,m.t-m.down):1);
-    if(!held&&want>0)m.brace=want;m.arm=(.55+.6*m.brace)*(1-.88*tone);if(mine&&held)m.arm=.35;
-    if(!m.go){const v=m.mid().v,l=hypot(v[0],v[2])||1;m.go=[v[0]/l,v[2]/l,min(1,l/3)]}
-    // the man with the ball keeps driving the way he was going, on the same terms
-    if(!mine&&o&&m.down==null){const f=ss(.45,.85,hd.x[1])*ss(.1,.6,tall)*m.legs,k=FK.drive*f*m.go[2]*h;for(const b of m.b){b.v[0]+=m.go[0]*k;b.v[2]+=m.go[1]*k}}
-    // the tackler runs his feet through the man for as long as they are under him: real push, limited by his grip on the grass
-    if(mine&&m.down==null&&o){const f=ss(.45,.85,hd.x[1])*ss(.1,.6,tall)*m.legs,ox=o.bone(B.hip).x,d=[ox[0]-hd.x[0],0,ox[2]-hd.x[2]],l=hypot(d[0],d[2])||1,k=FK.drive*f*h;for(const b of m.b){b.v[0]+=d[0]/l*k;b.v[2]+=d[2]/l*k}}
-    if(m.roll){// getting his belly under him, or off the man below: he turns about his own length
-      const up=nz([0,1,2].map(i=>ch.x[i]-hd.x[i])),w=m.roll.s*m.roll.w;for(const j of[B.hip,B.belly,B.ribs,B.chest,B.lu,B.ru]){const b=m.bone(j),r=dot(b.w,up),k=cl((w-r)*.5,-1,1)*h*(j===B.lu||j===B.ru?110:190);for(let i=0;i<3;i++)b.w[i]+=up[i]*k}
-      if(m.roll.p)for(const b of m.b){b.v[0]+=m.roll.p[0]*h;b.v[2]+=m.roll.p[1]*h}}}
+    m.force=1-FK.shock*exp(-((m.t-.07)**2)/.004);const held=mine&&this.grab.some(g=>g.on);m.arm=held?.35:1;
+    /* his feet stay under him on the way down: he doesn't pull his knees up while nothing is holding him */{let lo=9;for(const j of[B.lf,B.rf]){const b=m.bone(j);for(const e of b.ends)lo=min(lo,b.pt(e)[1]-b.r)}m.leg=m.t<.6&&m.down==null&&!m.free?1-.88*ss(.015,.05,lo):1}
+    {// his hips come down when the recording's do: legs, knees and hands take his weight, never more than a strong man can push
+      const y=hd.pt([0,0,0])[1],want=R.hy*m.s,vw=cl((want-(R.py==null?want:R.py))/h,-4,4);R.vy=(R.vy||0)+(vw-(R.vy||0))*min(1,h/.03);R.py=want;const f=cl(170*(want-y)+20*(R.vy-c.v[1])+FK.g*.9,-FK.g*.8,FK.g*(1+FK.lift))-(m.free||m.t<.12?0:30*max(0,c.v[1]-.15));/* going down, he doesn't bounce back up */for(const b of m.b)b.v[1]+=f*h}
+    // where the sim has him down: a nudge that way for the two of them, no more than a step's worth
+    if(this.spot&&this.a.down==null){const x=this.a.bone(B.chest).x,a=this.a.mid().v,T=max(.25,.75-this.t);let ex=(this.spot[0]-x[0]-a[0]*T*.7)*2/(T*T),ez=(this.spot[1]-x[2]-a[2]*T*.7)*2/(T*T);const l=hypot(ex,ez),k=l>2.6?2.6/l:1;for(const b of m.b){b.v[0]+=ex*k*h;b.v[2]+=ez*k*h}}
+    if(!m.go){const v=c.v,l=hypot(v[0],v[2])||1;m.go=[v[0]/l,v[2]/l,min(1,l/3)]}
+    const f=ss(.45,.85,hd.x[1])*ss(.1,.6,tall)*exp(-m.t/.45),k=FK.drive*f*h;
+    // the man with the ball keeps driving the way he was going, on the same terms as the tackler, who runs his feet through him
+    if(m.down==null&&o){let d;if(mine){const x=o.bone(B.hip).x,a=x[0]-hd.x[0],b=x[2]-hd.x[2],l=hypot(a,b)||1;d=[a/l,b/l]}else d=[m.go[0]*m.go[2],m.go[1]*m.go[2]];for(const b of m.b){b.v[0]+=d[0]*k;b.v[2]+=d[1]*k}}}
   joints(m,h,k){const h2=h*h,rev=k&1;for(let n=0;n<m.jt.length;n++){const J=m.jt[rev?m.jt.length-1-n:n],{A,C}=J;
-      if(k===0){// muscle: turn toward what he wants, with only so much torque
-        const T=J.tq*m.power(J)*h2*m.wt;let e=mul(mul(A.q,J.qt),[-C.q[0],-C.q[1],-C.q[2],C.q[3]]);if(e[3]<0)e=e.map(v=>-v);const l=hypot(e[0],e[1],e[2]);if(l>1e-5&&T>0){const th=2*atan2(l,e[3]),n_=[e[0]/l,e[1]/l,e[2]/l];this.ang(A,C,n_,th,.32/(T||1e-9),T)}
-        if(m.brace>0&&(J.j===B.la||J.j===B.ra||J.j===B.le||J.j===B.re)){const L=J.j===B.la||J.j===B.le,sd=L?1:-1;if(!(m.ballArm&&(m.ballArm>0)===L))this.catchFall(m,J,sd,h2)}}
+      if(k===0&&n===0&&m.ref){this.angW(m.b[0],m.ref.root,FK.tilt*.45*h2*m.wt);this.angW(m.b[3],m.QC,FK.tilt*.55*h2*m.wt)}
+      if(k===0){// muscle: turn toward the recording, with only so much torque
+        const T=J.tq*m.power(J)*h2*m.wt;let e=mul(mul(A.q,J.qt),[-C.q[0],-C.q[1],-C.q[2],C.q[3]]);if(e[3]<0)e=e.map(v=>-v);const l=hypot(e[0],e[1],e[2]);if(l>1e-5&&T>0){const th=2*atan2(l,e[3]),n_=[e[0]/l,e[1]/l,e[2]/l];this.ang(A,C,n_,th,.20/(T||1e-9),T)}}
       // the joint only bends so far
       if(J.hg){const a=rot(A.q,J.hg.a),c=rot(C.q,J.hg.c),x=cross(c,a),l=hypot(...x);if(l>1e-4)this.ang(A,C,[x[0]/l,x[1]/l,x[2]/l],Math.asin(min(1,l)),0,1e9,.6);const d1=rot(A.q,A.ax),d2=rot(C.q,C.ax),ax=rot(A.q,J.hg.a);let f=atan2(dot(cross(d1,d2),ax),dot(d1,d2));if(f<-1.9)f+=2*PI;const[lo,hi]=J.hg.r;if(f<lo)this.ang(A,C,ax,lo-f,0,1e9);else if(f>hi)this.ang(A,C,ax,hi-f,0,1e9)}
       else{const L=J.lim,d=rot(C.q,L.cd),mi=rot(A.q,L.mid),a=Math.acos(cl(dot(d,mi),-1,1));if(a>L.sw){const x=nz(cross(d,mi));this.ang(A,C,x,a-L.sw,0,1e9,.7)}
@@ -121,17 +135,16 @@ export class Pile{
       const pa=A.pt(J.la),pc=C.pt(J.lb),dx=[pa[0]-pc[0],pa[1]-pc[1],pa[2]-pc[2]],l=hypot(...dx);if(l>1e-7){const n_=[dx[0]/l,dx[1]/l,dx[2]/l],ra=[pa[0]-A.x[0],pa[1]-A.x[1],pa[2]-A.x[2]],rc=[pc[0]-C.x[0],pc[1]-C.x[1],pc[2]-C.x[2]],w=A.wAt(ra,n_)+C.wAt(rc,n_),s=l/w,p=[n_[0]*s,n_[1]*s,n_[2]*s];C.push(p,rc,1);A.push(p,ra,-1)}}}
   // turn C (and A the other way) by up to th about n
   ang(A,C,n,th,al,mx,f=1){const a=A.iI(n),c=C.iI(n),w=dot(n,a)+dot(n,c),l=cl(th*f/(w+al),-mx,mx);C.turn(c,l);A.turn(a,-l)}
+  // turn one piece toward where the recording has it in the world: which way is up, as he feels it
+  angW(C,Q,T){let e=mul(Q,conj(C.q));if(e[3]<0)e=e.map(v=>-v);const l=hypot(e[0],e[1],e[2]);if(l<1e-5||!(T>0))return;const th=2*atan2(l,e[3]),n=[e[0]/l,e[1]/l,e[2]/l],c=C.iI(n),w=dot(n,c);C.turn(c,cl(th/(w+.25/T),-T,T))}
   aimDir(A,C,to,h2,T){const d=C.a=rot(C.q,C.ax),x=cross(d,to),l=hypot(...x);if(l<1e-4)return;this.ang(A,C,[x[0]/l,x[1]/l,x[2]/l],atan2(l,dot(d,to)),.25/T,T)}
-  // a hand goes out to the grass he is about to land on
-  catchFall(m,J,sd,h2){const ch=m.bone(B.chest),sh=ch.pt(m.off(sd>0?B.la:B.ra)),v=ch.v,vl=hypot(v[0],v[2]),lat=rot(ch.q,[sd,0,0]),up=rot(ch.q,[0,1,0]),ul=hypot(up[0],up[2])||1,r=m.rnd[sd>0?5:6],g=[sh[0]+cl(v[0]*.10,-.3,.3)+up[0]/ul*(.10+.16*r)+lat[0]*(.10+.12*m.rnd[7]),.04,sh[2]+cl(v[2]*.10,-.3,.3)+up[2]/ul*(.10+.16*r)+lat[2]*(.10+.12*m.rnd[7])],l1=.325*m.s,l2=.285*m.s,s=solve(sh,g,[lat[0]*.7+up[0]*-.3,.5,lat[2]*.7+up[2]*-.3],l1,l2);
-    this.aimDir(J.A,J.C,J.j===B.la||J.j===B.ra?s.d1:s.d2,h2,(J.j===B.la||J.j===B.ra?2.6:2.0)*m.brace*h2*m.wt)}
   // arms out to the spot he is going for, on their own strength
   reachFor(g,q,h2){const m=this.b,L=g.f.j===B.le,u=m.bone(L?B.la:B.ra),ch=m.bone(B.chest),sd=L?1:-1,sh=ch.pt(m.off(L?B.la:B.ra)),lat=rot(ch.q,[sd,0,0]),s=solve(sh,q,[lat[0],-.6,lat[2]],.325*m.s,.285*m.s),T=2.0*h2*m.wt;this.aimDir(ch,u,s.d1,h2,T);this.aimDir(u,g.f,s.d2,h2,T)}
   // ---- the tackler's hands: they go to him, take hold, and hold on until it is more than a grip can take. Then they slide down him to the next thing ----
-  hands(h,k){const h2=h*h;for(const g of this.grab){if(!g.on)continue;const f=g.f,p=f.pt(f.ends[1]),b=g.on.b,q=b.pt(g.on.l),d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],l=hypot(...d);if(!g.held&&l<.11)g.held=true;if(!g.held){if(k===0)this.reachFor(g,q,h2);if(l>.24){if(k===0&&this.t>.12){const r=this.near(p,this.a);g.on=r.d<.75?r:null}continue}}if(l<1e-5)continue;const n=[d[0]/l,d[1]/l,d[2]/l],rf=[p[0]-f.x[0],p[1]-f.x[1],p[2]-f.x[2]],rb=[q[0]-b.x[0],q[1]-b.x[1],q[2]-b.x[2]],w=f.wAt(rf,n)+b.wAt(rb,n),mx=(g.held?FK.grip:FK.reach)*this.b.wt*h2/FK.it,al=(g.held?.03:.16)/mx,s=min(l/(w+al),mx),v=[n[0]*s,n[1]*s,n[2]*s];f.push(v,rf,1);b.push(v,rb,-1);
+  hands(h,k){const h2=h*h;for(const g of this.grab){if(!g.on)continue;const f=g.f,p=f.pt(f.ends[1]),b=g.on.b,q=b.pt(g.on.l),d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],l=hypot(...d);if(!g.held&&l<.11)g.held=true;if(!g.held){if(k===0)this.reachFor(g,q,h2);if(l>.24){if(k===0&&this.t>.12){const r=this.near(p,this.a);g.on=r.d<.75?r:null}continue}}if(l<1e-5)continue;const n=[d[0]/l,d[1]/l,d[2]/l],rf=[p[0]-f.x[0],p[1]-f.x[1],p[2]-f.x[2]],rb=[q[0]-b.x[0],q[1]-b.x[1],q[2]-b.x[2]],w=f.wAt(rf,n)+b.wAt(rb,n),mx=(g.held?FK.grip*this.gr:FK.reach)*this.b.wt*h2/FK.it,al=(g.held?.03:.16)/mx,s=min(l/(w+al),mx),v=[n[0]*s,n[1]*s,n[2]*s];f.push(v,rf,1);b.push(v,rb,-1);
       {if(k===0)g.F=0;g.F+=s/h2;for(let i=0;i<3;i++)this.net[i]-=v[i]/h;if(g.held)this.log.maxGrab=max(this.log.maxGrab,g.F);if(k)continue;if(g.held&&l>.17){const r=this.near(p,this.a);if(r.d<.10){g.on=r;g.slid=(g.slid||0)+1}else if(l>.42){g.on=null;g.held=false}}}
-      // he lets go once they are both down and it is over
-      const dn=this.a.down;if(g.on&&dn!=null&&this.b.down!=null&&this.t-max(dn,this.b.down)>.2+.35*this.b.rnd[3]){g.on=null;g.held=false}}}
+      // he lets go as soon as his man is down
+      const dn=this.a.down;if(g.on&&dn!=null&&this.t-dn>FK.let+(g===this.grab[0]?.05:0)){g.on=null;g.held=false;g.done=1}}}
   // ---- two bodies can't be in the same place ----
   pairs(){const o=[],add=(x,y)=>{const R=x.r+y.r,d=hypot(x.x[0]-y.x[0],x.x[1]-y.x[1],x.x[2]-y.x[2]);if(d<R+.75)o.push([x,y])};if(this.b&&!this.a.up&&!this.b.up)for(const x of this.a.b)for(const y of this.b.b){if((x.j===B.neck||y.j===B.neck))continue;const g=this.grab.find(g=>g.f===y&&g.on);if(g&&(x===g.on.b))continue;add(x,y)}
     for(const m of this.men){if(m.up)continue;const p=(a,b)=>add(m.bone(a),m.bone(b));p(B.lu,B.ru);p(B.ll,B.rl);p(B.ll,B.ru);p(B.rl,B.lu);p(B.lf,B.rl);p(B.rf,B.ll);for(const[f,u,s]of[[B.le,B.la,1],[B.re,B.ra,-1]]){if(m.ballArm===s)continue;p(f,B.hip);p(f,B.ribs);p(f,B.chest);p(f,B.head);p(f,B.lu);p(f,B.ru);p(u,B.ribs)}p(B.lu,B.ribs);p(B.ru,B.ribs)}return o}
@@ -149,8 +162,22 @@ export class Pile{
 }
 
 // ---- one tackle from the hit to both men on their feet ----------------------------------------------------------------------------
-const RU=[];// the recorded get-ups, face down to standing: every moment he could join one, as it is and mirrored
-const ups=lib=>{if(RU.length)return RU;for(const[n,t,s,l]of lib.clips)if(t==='down'){let e=s;while(e<s+l-1&&!(lib.hy[e]>.94&&lib.hy[Math.min(s+l-1,e+4)]>.93))e++;for(let f=s+24;f<e;f+=2)if(lib.hy[f]<.22)for(const mir of[0,1])RU.push({f,mir,end:Math.min(s+l-2,e+10)})}return RU};
+const RU=[];// the recorded get-ups, from the belly, either side or the back, and the end of a roll: every moment he could join one, as it is and mirrored
+const ups=lib=>{if(RU.length)return RU;const bk=book(lib);for(const n in bk){const{s,l,rate}=bk[n];let e=s+l-1;for(let f=s;f<s+l;f++)if(lib.hy[f]>.94&&f>s+l*.45){e=min(s+l-1,f+4);break}if(lib.hy[e]<.86)continue;let i0=s,lo=9;for(let f=s;f<e;f++)if(lib.hy[f]<lo-.01){lo=lib.hy[f];i0=f}if(lib.hy[s]<.4)i0=s;let T=0;const left=[];for(let f=e;f>=i0;f--){T+=1/lib.fps/rate[f-s];left[f]=T}
+  for(let f=i0;f<e-8;f++)if(lib.hy[f]<.80)for(const mir of[0,1])RU.push({f,mir,end:e,n,left:left[f],b:bk[n]})}return RU};
+// The falls. Each is a recording on the clock of a tackle: [seconds after the hit, seconds into the recording]. Falling forward and sideways without a
+// roll has no recording at speed, so there he goes down through the same places a man passes getting up, the other way round and as fast as he falls.
+// Hips only ever come down, so a stretch where he pushes back up is stepped over: the second part of a fall picks the recording up again past it.
+const two=(n,a,b)=>[{n,x:.24,keys:a},{n,x:.20,keys:b}];
+const FALLS={
+  knee:[two('77_16',[[.04,3.6],[.30,3.2]],[[.24,2.45],[.44,2.1],[.58,1.85],[.76,1.55],[.95,1.1]]),two('77_17',[[.04,5.0],[.30,4.5]],[[.24,2.8],[.44,2.4],[.60,2.0],[.78,1.6],[.95,1.2]])],// slow: a knee, a hand, then his chest
+  belly:[two('77_16',[[.06,3.55],[.28,3.2]],[[.22,2.45],[.42,2.1],[.56,1.85],[.74,1.5],[.92,1.1]]),two('140_01',[[.06,4.3],[.30,3.75]],[[.22,2.95],[.42,2.5],[.58,2.15],[.74,1.75],[.92,1.2]]),two('140_02',[[.06,4.9],[.30,4.45]],[[.22,3.1],[.42,2.65],[.58,2.3],[.74,1.85],[.92,1.4]])],
+  side:[two('77_18',[[.05,4.5],[.26,4.3]],[[.16,3.4],[.36,3.14],[.47,2.95],[.58,2.7],[.78,1.6],[.96,.95]])],
+  back:[[{n:'90_18',x:.20,keys:[[.04,.56],[.86,1.38],[1.5,1.7]]}]],
+  roll:[[{n:'128_11',x:.24,keys:[[.04,.32],[.90,1.16],[2,2.2]]}],[{n:'127_24',x:.24,keys:[[.04,.24],[.92,1.10],[2,2.1]]}],[{n:'128_10',x:.24,keys:[[.04,.30],[.95,1.18],[2,2.1]]}]],
+  // the tackler: a dive off a running step, or his level dropped where he stands
+  dive:[[{n:'127_23',x:.16,keys:[[0,.12],[.42,.54]]},{n:'140_02',x:.20,keys:[[.34,3.35],[.52,2.45],[.70,1.8],[.92,1.4]]}],[{n:'127_24',x:.16,keys:[[0,.12],[.42,.52]]},{n:'140_01',x:.20,keys:[[.34,3.05],[.52,2.4],[.70,1.75],[.92,1.2]]}]],
+  drop:[two('140_02',[[0,5.1],[.32,4.4]],[[.26,3.1],[.46,2.7],[.62,2.3],[.80,1.8],[.98,1.45]]),two('140_01',[[0,4.4],[.32,3.7]],[[.26,2.95],[.46,2.5],[.62,2.15],[.80,1.7],[.98,1.25]])]};
 const MIR=[0,5,6,7,8,1,2,3,4,9,10,11,12,13,17,18,19,14,15,16];
 export const mirrored=(q,o)=>{for(let j=0;j<NB;j++){const a=MIR[j]*4,b=j*4;o[b]=q[a];o[b+1]=-q[a+1];o[b+2]=-q[a+2];o[b+3]=q[a+3]}return o};
 const lay=(m,o)=>{const q=[m.wq[0],m.wq[1],m.wq[2],m.wq[3]],u=rot(q,[0,1,0]),f=rot(q,[0,0,1]);return hypot(u[0],u[2])>.35?atan2(u[0],u[2]):atan2(f[0],f[2])};
@@ -158,31 +185,40 @@ const lay=(m,o)=>{const q=[m.wq[0],m.wq[1],m.wq[2],m.wq[3]],u=rot(q,[0,1,0]),f=r
 const twin=m=>{const o=Object.assign(Object.create(Object.getPrototypeOf(m)),m);for(const k in o)if(ArrayBuffer.isView(o[k]))o[k]=o[k].slice();o.lock=m.lock.map(v=>v&&v.slice());o.foff=m.foff.map(v=>v.slice());o.hp=m.hp.map(v=>v&&v.slice());o.ht=m.ht.slice();if(m.st3)o.st3=m.st3.slice();if(m.ft)o.ft=m.ft.map(v=>({...v}));o.body=null;o.real=m;return o};
 export const TICK=1/60;
 export class Tackle{
-  constructor(a,b,S0,seed,ballArm,was,t0,len){let s=seed||1;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};for(let i=0;i<4;i++)rnd();this.S0=S0;this.ids=[a,b].filter(Boolean).map(twin);this.real=[a,b].filter(Boolean);for(const m of this.ids)m.wq0=m.wq.slice();const[A,Z]=this.ids;
-    this.P=new Pile(new FallMan(A,was[a.id],S0,rnd,ballArm),b?new FallMan(Z,was[b.id],S0,rnd,0):null,rnd);this.F=this.P.men;this.F.forEach(f=>{f.wait=.15+rnd()*.55;f.pace=1.45+rnd()*.35;f.side=rnd()<.5?-1:1;f.ph='fall'});this.rec=[];this.t=0;this.t0=t0;this.len=len;this.save(t0)}
+  constructor(a,b,S0,seed,ballArm,was,t0,len,spot){let s=seed||1;const rnd=()=>{s=(s*16807)%2147483647;return s/2147483647};for(let i=0;i<4;i++)rnd();this.S0=S0;this.ids=[a,b].filter(Boolean).map(twin);this.real=[a,b].filter(Boolean);for(const m of this.ids)m.wq0=m.wq.slice();const[A,Z]=this.ids;
+    this.P=new Pile(new FallMan(A,was[a.id],S0,rnd,ballArm),b?new FallMan(Z,was[b.id],S0,rnd,0):null,rnd);this.F=this.P.men;this.F.forEach((f,i)=>{f.wait=rnd();f.pace=.95+rnd()*.2;f.ph='fall';f.plan=this.pick(f,this.F[1-i],i,rnd);f.ref=new Ref(f.man.L,f.plan.parts);f.free=/dive|roll|back/.test(f.plan.kind)});if(b){const roll=this.F[0].plan.kind==='roll';this.P.wrap(roll?.34+.12*rnd():.03+.17*rnd(),roll?.45:1);if(roll)for(const p of this.F[1].ref.parts)p.keys=p.keys.map(k=>[k[0]*.82,k[1]])}this.P.spot=spot&&[spot[0]/S0,spot[1]/S0];this.rec=[];this.t=0;this.t0=t0;this.len=len;this.save(t0)}
   get end(){return this.t0+this.t}
   get done(){return this.t>=this.len}
   // on to time t. anim: what the running animation would be doing now, for the muscles to follow while they still can
-  to(t,most,G,Man){let n=0;while(this.end<t&&!this.done&&n++<most){const T=this.end+TICK;this.carry(TICK);let aw=null;for(const m of this.ids){if(!m.own&&this.t>.8)continue;if(m.aw&&!m.own){m.wq.set(m.aw[0]);m.wp.set(m.aw[1])}Man.left=1;m.step(T,TICK,G);if(!m.own){m.aw=[m.wq.slice(),m.wp.slice()];(aw||(aw={}))[m.id]=m.aw[0]}}this.step(TICK,aw);this.save(T)}}
-  // one frame: aw = what the running animation would be doing now, for the muscles to follow while they still can
-  step(dt,aw){this.t+=dt;for(const f of this.F)if(!f.up)f.aim(aw&&aw[f.man.id],aw?.75*exp(-f.J/1.6-f.t/.35):0);this.P.step(dt);for(const f of this.F)this.next(f,dt);if(!this.dn&&this.F[0].down!=null)this.dn=this.F[0].bone(B.chest).x.map(v=>v*this.S0);for(const f of this.F)if(!f.up)f.write(this.P.acc)}
+  to(t,most,G,Man){let n=0;while(this.end<t&&!this.done&&n++<most){const T=this.end+TICK;this.carry(TICK);let aw=null;for(const m of this.ids){if(!m.own&&this.t>.45)continue;if(m.aw&&!m.own){m.wq.set(m.aw[0]);m.wp.set(m.aw[1])}Man.left=1;m.step(T,TICK,G);if(!m.own){m.aw=[m.wq.slice(),m.wp.slice()];(aw||(aw={}))[m.id]=m.aw[0]}}this.step(TICK,aw);this.save(T)}}
+  // which way he goes down: from the speed the two of them share, the way the tackler drives, and the way he faces
+  pick(f,o,i,rnd){const L=f.man.L,fw=rot(f.b[3].q,[0,0,1]),fa=atan2(fw[0],fw[2]),v=f.mid().v,sp=hypot(v[0],v[2]);let name,parts;const cp=P=>P.map(p=>({...p}));
+    if(i===1){const a=o.b[0].x,b=f.b[0].x,og=rot(o.b[3].q,[0,0,1]);if(sp<2.6&&o.plan.kind!=='back'&&hypot(a[0]-b[0],a[2]-b[2])<.75){/* chest to chest already: he hugs him and pulls him down with him, the way his man is headed */name='pull';parts=cp(FALLS.side[0]);const m=wrap(atan2(og[0],og[2])-fa)>0?1:0;for(const p of parts)p.mir=m}
+      else{name=sp>2.4?'dive':'drop';parts=cp(FALLS[name][rnd()<.5?0:1])}}
+    else{let V=[v[0],v[2]];if(o){const w=o.mid().v,a=f.b[0].x,b=o.b[0].x,l=hypot(a[0]-b[0],a[2]-b[2])||1;V=[(v[0]*f.wt+w[0]*o.wt)/(f.wt+o.wt)+(a[0]-b[0])/l*1.3,(v[2]*f.wt+w[2]*o.wt)/(f.wt+o.wt)+(a[2]-b[2])/l*1.3]}
+      const d=wrap(atan2(V[0],V[1])-fa),ad=abs(d);this.push=[d,hypot(...V)];name=ad<.75?(sp>4.2&&o&&rnd()<.5?'roll':sp<2.5?'knee':'belly'):ad>2.2?'back':'side';const P=FALLS[name];parts=cp(P[Math.floor(rnd()*P.length)]);
+      if(name==='side'){/* 77_18 goes down to his right */const m=d>0?1:0;for(const p of parts)p.mir=m}}
+    // the way round (as recorded, or mirrored) that fits where his legs are now
+    if(parts[0].mir==null){const q=new Float32Array(NB*4),wq=f.man.wq,par=L.par;let bd=9e9,bm=0;const R=new Ref(L,[]);for(const mir of[0,1]){const p={...parts[0],mir},S=R.sample(p,p.keys[0][0]+p.x*.6,{q,hy:1});let e=0;for(const j of[B.lu,B.ll,B.ru,B.rl]){const c=cmul([0,1,2,3].map(k=>wq[par[j]*4+k]),[0,1,2,3].map(k=>wq[j*4+k]));let g=0;for(let k=0;k<4;k++)g+=c[k]*S.q[j*4+k];e+=1-g*g}if(e<bd){bd=e;bm=mir}}for(const p of parts)p.mir=bm}
+    return{push:this.push&&this.push.map(v=>+v.toFixed(2)),name:name+' '+parts.map(p=>p.n).join('+')+(parts[0].mir?'m':''),kind:name,parts}}
+  // one frame: aw = what the running animation would be doing now, until the recording has taken over
+  step(dt,aw){this.t+=dt;for(const f of this.F)if(!f.up){const q=aw&&aw[f.man.id];let live=null;if(q||!f.ref.live){const m=f.man,w=q||m.wq,l={q:new Float32Array(NB*4),hy:(q?m.aw[1][1]:m.wp[1])/m.S};l.q.set(w.subarray(0,4));for(let j=1;j<NB;j++)qcm(l.q,j*4,w,m.L.par[j]*4,w,j*4);live=l}
+      const o=this.other(f);/* the recording waits for him: if the other man holds him up, he doesn't lie down in the air */{const y=f.b[0].pt([0,0,0])[1]/f.s,up=rot(f.b[3].q,[0,1,0])[1],ru=f.QC?rot(f.QC,[0,1,0])[1]:up,lag=max(0,y-f.ref.hy-.03)*((f.clk||0)<.34?8:3.2)+max(0,up-ru-.15)*1.3;f.clk=(f.clk||0)+dt*(f.tumble?1:cl(1-lag,.25,1)*(o&&f===this.F[1]&&o.down==null&&!o.tumble&&!o.up?cl(1-(o.b[0].x[1]-f.b[0].x[1]-.05)*3,.45,1):1))}f.ref.to(f.clk,live);let face=null;if(o&&f===this.F[1]&&f.down==null&&this.t<.45){const a=f.b[3].x,b=o.b[0].x;face=atan2(b[0]-a[0],b[2]-a[2])}f.ref.turn(f,dt,face);f.QC=f.ref.chest();f.tumble=f.plan.kind==='roll';f.aim()}
+    this.P.step(dt);for(const f of this.F)this.next(f,dt);if(!this.dn&&this.F[0].down!=null)this.dn=this.F[0].bone(B.chest).x.map(v=>v*this.S0);for(const f of this.F)if(!f.up)f.write(this.P.acc)}
   other(f){return this.F.find(g=>g!==f)}
-  // how close the two trunks are, seen from above
-  over(f,o){const p=f.bone(B.hip).x,q=f.bone(B.chest).x,r=o.bone(B.hip).x,s=o.bone(B.chest).x,flat=v=>[v[0],0,v[2]],[a,b]=segseg(flat(p),flat(q),flat(r),flat(s));return{d:hypot(a[0]-b[0],a[2]-b[2]),v:[a[0]-b[0],a[2]-b[2]]}}
-  next(f,dt){const o=this.other(f),P=this.P;if(f.up||f.down==null)return;const lying=f.t-f.down,calm=P.still(f)<.55;f.rest=calm?f.rest+dt:max(0,f.rest-dt);
-    const ov=o&&!o.up?this.over(f,o):null,close=ov&&ov.d<.46,hi=g=>g.bone(B.hip).x[1]+g.bone(B.chest).x[1],top=close&&hi(f)>hi(o)+.02;
-    if(f.ph==='fall'){if((f.rest>.05+f.wait*.3||lying>.45+f.wait*.6)&&(!close||top||lying>1.25)&&!(P.grab.some(g=>g.on&&g.held)&&f.man===this.ids[1]&&lying<.9))f.ph='turn',f.t1=f.t;else return}
-    if(f.ph==='turn'){const y=f.face(),want=1-ss(-.80,-.5,y)<1&&y>-.78;const fw=rot(f.bone(B.chest).q,[1,0,0])[1];// roll toward the side that is already lower
-      if(!f.rs){f.rs=abs(fw)>.12?(fw>0?-1:1):f.side;if(close&&top){const up=nz([0,1,2].map(i=>f.bone(B.chest).x[i]-f.bone(B.hip).x[i]));f.rs=(up[2]*ov.v[0]-up[0]*ov.v[1])>0?1:-1}}
-      const e=ss(0,.22,f.t-f.t1);let l=1;if(close)l=hypot(...ov.v)||1;f.roll=want||close?{s:f.rs,w:want?6.2*e:close?1.2*e:0,p:close?[ov.v[0]/l*4.2*e,ov.v[1]/l*4.2*e]:null}:null;
-      if((!want&&(!close||f.t-f.t1>.9))||f.t-f.t1>1.15){f.roll=null;this.rise(f)}}}
-  rise(f){const m=f.man,L=m.L;f.write(0);f.up=1;f.ph='rise';let best=1e9,c=null;const q=new Float32Array(NB*4),W=[0,1,.6,.2,0,1,.6,.2,0,.8,.8,.8,.3,.3,.9,.7,.1,.9,.7,.1],lq=new Float32Array(NB*4),T=new Float32Array(4);
+  // he is down: as soon as the slide is about over he gets up, and never later than half a second after he lands. Out of a roll he comes straight up
+  next(f,dt){if(f.up)return;
+    // his man is down and he is still over him: he lets go and straightens up from there
+    if(f.down==null){const o=this.other(f);if(o&&f===this.F[1]&&o.down!=null&&this.t-o.down>.32&&f.b[0].x[1]>.42)this.rise(f);return}
+    const P=this.P,lying=f.t-f.down;if(f.plan.kind==='roll'){if(f.clk>f.plan.parts[0].keys[1][0]+.04)this.rise(f);return}
+    const held=P.grab.some(g=>g.on&&g.held);if(lying>.52||f.clk>.72&&(lying>.40+.08*f.wait||lying>.15+.2*f.wait&&!held&&P.still(f)<1))this.rise(f)}
+  rise(f){const m=f.man,L=m.L;f.write(0);f.up=1;f.ph='rise';let best=1e9,c=null;const mv=f.mid().v,q=new Float32Array(NB*4),W=[0,1,.6,.2,0,1,.6,.2,0,.8,.8,.8,.3,.3,.9,.7,.1,.9,.7,.1],lq=new Float32Array(NB*4),T=new Float32Array(4);
     for(let j=1;j<NB;j++)qcm(lq,j*4,m.wq,L.par[j]*4,m.wq,j*4);const Q0=[m.wq[0],m.wq[1],m.wq[2],m.wq[3]],y0=lay(m);
-    for(const u of ups(L)){const s=L.q.subarray(u.f*NB*4,(u.f+1)*NB*4);if(u.mir)mirrored(s,q);else q.set(s);const r=[q[0],q[1],q[2],q[3]],up=rot(r,[0,1,0]),fw=rot(r,[0,0,1]),yc=hypot(up[0],up[2])>.35?atan2(up[0],up[2]):atan2(fw[0],fw[2]),yaw=y0-yc,g=mul(qa(0,1,0,yaw),r),an=(a,b)=>{const d=abs(a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]);return 2*Math.acos(min(1,d))};let e=1.6*an(g,Q0)**2;for(let j=1;j<NB&&e<best;j++)if(W[j]){const k=j*4;e+=W[j]*an([lq[k],lq[k+1],lq[k+2],lq[k+3]],[q[k],q[k+1],q[k+2],q[k+3]])**2}if(e<best){best=e;c={...u,yaw}}}
+    for(const u of ups(L)){const s=L.q.subarray(u.f*NB*4,(u.f+1)*NB*4);if(u.mir)mirrored(s,q);else q.set(s);const r=[q[0],q[1],q[2],q[3]],up=rot(r,[0,1,0]),fw=rot(r,[0,0,1]),yc=hypot(up[0],up[2])>.35?atan2(up[0],up[2]):atan2(fw[0],fw[2]),yaw=y0-yc,g=mul(qa(0,1,0,yaw),r),an=(a,b)=>{const d=abs(a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]);return 2*Math.acos(min(1,d))};const vi=u.f*3,mk=u.mir?-1:1,rt=u.b.rate[u.f-u.b.s],vx=(L.v[vi]*mk*cos(yaw)+L.v[vi+1]*sin(yaw))*rt,vz=(-L.v[vi]*mk*sin(yaw)+L.v[vi+1]*cos(yaw))*rt;let e=1.6*an(g,Q0)**2+.25*u.left+.10*((vx-mv[0])**2+(vz-mv[2])**2)+30*(L.hy[u.f]*f.s-m.wp[1]/this.S0)**2;for(let j=1;j<NB&&e<best;j++)if(W[j]){const k=j*4;e+=W[j]*an([lq[k],lq[k+1],lq[k+2],lq[k+3]],[q[k],q[k+1],q[k+2],q[k+3]])**2}if(e<best){best=e;c={...u,yaw,vx,vz}}}
     const Y=qa(0,1,0,-c.yaw),r=mul(Y,Q0);lq.set(r,0);m.pq.set(lq);m.ph=m.wp[1]/m.S;m.mode='fall';m.first=false;m.f=c.f;m.mir=c.mir;m.lock=[null,null];m.foff=[[0,0,0],[0,0,0]];m.ft=null;m.swap=false;m.pfw=null;m.lx=m.lz=0;m.spw=0;m.tkOn=false;m.lift=0;
-    f.t2=f.t;m.own={x:m.wp[0],z:m.wp[2],yaw:c.yaw,f:c.f,end:c.end,pace:f.pace,up:0,t:0,cost:best}}
+    f.t2=f.t;m.own={x:m.wp[0],z:m.wp[2],yaw:c.yaw,f:c.f,end:c.end,pace:f.pace,up:0,t:0,cost:best,src:c.n+(c.mir?'m':'')+' '+(c.b.t0+(c.f-c.b.s)/L.fps).toFixed(1),b:c.b,vx:mv[0]-c.vx,vz:mv[2]-c.vz}}
   // carries a rising man along his recording, and a step clear of the other one
-  carry(dt){for(const f of this.F){const m=f.man,o=m.own;if(!o)continue;o.t+=dt;if(!o.up){const i=Math.floor(o.f)*3,L=m.L,k=m.mir?-1:1,c=cos(o.yaw),s=sin(o.yaw),a=L.v[i]*k,b=L.v[i+1],r=o.pace*dt*m.S*ss(0,.4,o.t);o.x+=(a*c+b*s)*r;o.z+=(-a*s+b*c)*r;o.yaw+=L.v[i+2]*k*o.pace*dt;o.f=min(o.f+dt*L.fps*o.pace,o.end);if(o.f>=o.end-.01){o.up=1;o.upAt=o.t}}
+  carry(dt){for(const f of this.F){const m=f.man,o=m.own;if(!o)continue;o.t+=dt;if(!o.up){const i=Math.floor(o.f)*3,L=m.L,k=m.mir?-1:1,c=cos(o.yaw),s=sin(o.yaw),a=L.v[i]*k,b=L.v[i+1],pc=o.pace*(o.b?o.b.rate[Math.floor(o.f)-o.b.s]:1),r=pc*dt*m.S,g=exp(-o.t/.16)*dt*this.S0;/* what is left of his slide runs out */o.x+=(a*c+b*s)*r+o.vx*g;o.z+=(-a*s+b*c)*r+o.vz*g;o.yaw+=L.v[i+2]*k*pc*dt;o.f=min(o.f+dt*L.fps*pc,o.end);if(o.f>=o.end-.01){o.up=1;o.upAt=o.t}}
       // he keeps out of the other man's way: off whatever part of him is nearest
       const g=this.other(f);if(g){const w=g.man.wp,both=o.up&&g.man.own&&g.man.own.up;let b=9e9,dx=0,dz=0;for(const j of[B.hip,B.chest,B.head,B.ll,B.rl,B.lf,B.rf])for(const i of[B.hip,B.ll,B.rl,B.chest]){const x=m.wp[i*3]-w[j*3],z=m.wp[i*3+2]-w[j*3+2],l=hypot(x,z);if(l<b){b=l;dx=x;dz=z}}const n=.48*this.S0;if(b<n&&!both){const seg=(a,c)=>[w[a*3+c],w[B.chest*3+c]],[ax,bx]=seg(0,0),[az,bz]=seg(0,2),ex=bx-ax,ez=bz-az,u=cl(((o.x-ax)*ex+(o.z-az)*ez)/(ex*ex+ez*ez||1),0,1);dx=o.x-ax-ex*u;dz=o.z-az-ez*u;b=min(b,n);const v=min(3,(n-b)*10)*dt*ss(0,.15,o.t),l=hypot(dx,dz)||1;o.x+=dx/l*v;o.z+=dz/l*v}}}}
   // what everyone saw the first time is what a replay shows

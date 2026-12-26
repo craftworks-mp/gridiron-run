@@ -26,7 +26,9 @@ CLIPS = {
  'walk': '35_01 16_15 16_33',
  'back': '35_17 35_18 35_19 35_20 35_21 35_22 09_01 09_02 16_35 16_36 02_03 35_01 16_15 104_56',
  'throw': '33_01:8.6:11.6',
- 'down': '77_16:0:9 77_17:0:9',
+ # men on the ground, cut to the part that moves: get-ups from the belly, the side and the back, then real falls, dives and rolls at a run
+ 'down': '77_16:.9:4.4 77_17:.9:5.6 140_01:1.1:4.7 140_02:1.3:5.6 140_03:1.2:6.4 140_04:1.6:7.0 77_18:.8:5.0 140_08:1.1:5.6 140_09:.8:5.1 113_08:9.2:13.8'
+         ' 90_18:.4:2.0 128_09:.2:1.4 128_10:0:3.1 128_11:0:2.7 127_23:0:2.6 127_24:0:2.6',
 }
 BONES = [('Hips', 'Hips', -1), ('LUp', 'LeftUpLeg', 0), ('LLeg', 'LeftLeg', 1), ('LFoot', 'LeftFoot', 2), ('LToe', 'LeftToeBase', 3),
  ('RUp', 'RightUpLeg', 0), ('RLeg', 'RightLeg', 5), ('RFoot', 'RightFoot', 6), ('RToe', 'RightToeBase', 7),
@@ -38,6 +40,7 @@ OFF = np.array([[0, 0, 0], [.105, -.05, 0], [.48 * s20, -.48 * c20, 0], [.47 * s
  [0, .02, 0], [0, .17, 0], [0, .19, 0], [0, .24, 0], [0, .11, .01],
  [.215, .165, -.015], [.325, 0, 0], [.285, 0, 0], [-.215, .165, -.015], [-.325, 0, 0], [-.285, 0, 0]])
 FPS = 30
+LIE = [.145, .09, .075, .09, .035, .09, .075, .09, .035, .14, .15, .17, .10, .15, .09, .06, .045, .09, .06, .045]  # how high each joint sits when that part lies on the grass
 
 
 def load(c):
@@ -80,6 +83,8 @@ def add(name, tag, W, root):
     n = len(root); P = fk(W, root)
     low = np.minimum.reduce([P[3][:, 1] - .09, P[7][:, 1] - .09, P[4][:, 1] - .035, P[8][:, 1] - .035])
     root = root.copy(); root[:, 1] -= np.percentile(low, 12 if tag != 'down' else 50) if tag != 'down' else np.percentile(low, 90); P = fk(W, root)
+    if tag == 'down':  # whatever is lowest rests on the grass, all the way through
+        low = np.minimum.reduce([P[j][:, 1] - r for j, r in enumerate(LIE)]); root[:, 1] -= gf(low, 1.5, mode='nearest'); P = fk(W, root)
     if tag == 'back':  # a jog leaves the ground, a backpedal hugs it
         low = np.minimum.reduce([P[3][:, 1] - .09, P[7][:, 1] - .09, P[4][:, 1] - .035, P[8][:, 1] - .035]); root[:, 1] -= gf(np.maximum(0, low - .01), 1.2) * .9 + .02; P = fk(W, root)
     # which way he faces: across the hips and shoulders, smoothed
@@ -106,12 +111,13 @@ def add(name, tag, W, root):
         for i in range(1, n):
             if (q[i] * q[i - 1]).sum() < 0: q[i] *= -1
         lq.append(q)
-    s = sum(len(h) for h in HY); clips.append([name, tag, s, n]); Q.append(np.stack(lq, 1)); HY.append(root[:, 1]); CT.append(ct[0] + 2 * ct[1] + 4 * (P[13][:, 1] - P[0][:, 1] < .47) + 8 * (np.maximum(P[16][:, 1], P[19][:, 1]) > P[12][:, 1] - .02)); FT.append(F); VL.append(np.c_[vl, np.gradient(yaw) * FPS])
+    s = sum(len(h) for h in HY); clips.append([name, tag, s, n, T0]); Q.append(np.stack(lq, 1)); HY.append(root[:, 1]); CT.append(ct[0] + 2 * ct[1] + 4 * (P[13][:, 1] - P[0][:, 1] < .47) + 8 * (np.maximum(P[16][:, 1], P[19][:, 1]) > P[12][:, 1] - .02)); FT.append(F); VL.append(np.c_[vl, np.gradient(yaw) * FPS])
 
 
 for tag, L in CLIPS.items():
     for c in L.split():
         c, *cut = c.split(':'); W, root = load(c)
+        T0 = float(cut[0]) if cut else 0  # where the cut starts, seconds into the recording
         if cut: a, b = [int(float(v) * FPS) for v in cut]; W = [w[a:b] for w in W]; root = root[a:b]
         if tag == 'back': W = [w[::-1] for w in W]; root = root[::-1]
         if len(root) < 12: continue
