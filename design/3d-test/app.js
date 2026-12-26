@@ -2,7 +2,7 @@
 import * as T from './three.module.min.js';
 import{Library,Man,B,curve}from'./moves.js';
 import{GEO,loadBodies,Body,ballMesh,frozen,kitMaterial}from'./players.js';
-import{Tackle,FK,TICK}from'./fall.js';
+import{Duet,Tackle,FK,TICK}from'./fall.js';
 import{buildField,envScene,blobTex,X,Z,KX}from'./field.js';
 const $=s=>document.querySelector(s),cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{const t=cl((v-a)/(b-a),0,1);return t*t*(3-2*t)},hyp=Math.hypot,PI=Math.PI;
 const S0=1.4,HOLD=1.4,TAIL=1.3;
@@ -170,8 +170,8 @@ async function boot(){
 
   // back on his feet: one of the two real get-ups, joined at the moment that looks most like how he is lying
   const hb0=m=>m.id===CAR;
-  Man.prototype.rising=function(t){const o=this.own,c={st:0,hands:[],up:1};if(o.up){c.line=STAND;c.up=0}else{c.clip=o.f;const W=u=>1-ss(-.03,.55,u);c.keep=W(o.t)/Math.max(1e-4,W(o.t-TICK))}/* the way he lay turns into the recording over .55 s, slowly at first */
-    const q=men[CAR],hb=this.id===CAR;if(!hb&&o.up){c.look=v3(q,B.head);c.lookW=.5}
+  Man.prototype.rising=function(t){const o=this.own,c={st:0,hands:[],up:1};if(o.give){c.chest=o.give;for(const h of o.hands)c.hands.push({...h,p:h.p.slice()})}if(o.up){c.line=STAND;c.up=0}else if(o.raw)c.raw=o.raw;else{c.clip=o.f;const W=u=>1-ss(-.03,.55,u);c.keep=W(o.t)/Math.max(1e-4,W(o.t-TICK))}/* the way he lay turns into the recording over .55 s, slowly at first */
+    const q=men[CAR],hb=this.id===CAR;if(!hb&&o.up){c.look=v3(q,B.head);c.lookW=.5;if(o.give){o.lw=(o.lw||0)+TICK;c.lookW*=ss(0,.6,o.lw)}}
     if(hb&&!play.loose)c.hands.push({s:cside,c:[.235,-.185,.215],w:1,pole:[.75,-.5,-1.1],fing:[-.35,.62,.70],palm:[-.25,.45,-.86]});return c};
 
   // ---- ball ------------------------------------------------------------------------------------------------------------------------
@@ -235,9 +235,9 @@ async function boot(){
     // a man in a tackle is a body now, not a recording. The first time through it is worked out as it goes; after that a replay shows that same fall
     if(run&&t>=run.t0){run.to(t,200,G,Man);for(const m of list)if(!two.includes(m)){m.k=m.kin(t);m.step(t,dt,G)}run.show(t);ballStep(t);return}
     if(run)run.to(1e9,1,G,Man);// cut short last time: finish it quietly before he gets there
-    let was=null;if(two&&!run&&t>=TC&&dt>.004){was={};for(const m of two){const p=m.path(TC-.16),q=m.path(TC-.03);was[m.id]={wp:m.wp.slice(),wq:m.wq.slice(),dt,v:[(q[0]-p[0])/.13/S0,0,(q[1]-p[1])/.13/S0]}}}
+    const duet=play.kind==='beaten';let was=null;if(two&&!run&&t>=TC-(duet?.40:0)&&dt>.004){was={};for(const m of two){const p=m.path(TC-.16),q=m.path(TC-.03);was[m.id]={wp:m.wp.slice(),wq:m.wq.slice(),dt,v:[(q[0]-p[0])/.13/S0,0,(q[1]-p[1])/.13/S0]}}}
     for(const m of list)m.k=m.kin(t);for(const m of list)m.step(t,dt,G);
-    if(was)RUNS[st.pl]=new Tackle(two[0],two[1],S0,Math.round(1e4*(play.end+play.arr))*7+two[0].n*31+two[1].n,cside,was,t,LEN-(TC-SN+HOLD)+.6,pathOf(CAR)(END));
+    if(was)RUNS[st.pl]=duet?new Duet(two[0],two[1],S0,cside,t,LEN-(TC-SN+HOLD)+.8,pathOf(CAR),pathOf(play.by)):new Tackle(two[0],two[1],S0,Math.round(1e4*(play.end+play.arr))*7+two[0].n*31+two[1].n,cside,was,t,LEN-(TC-SN+HOLD)+.6,pathOf(CAR)(END));
     ballStep(t)}
   function stepTo(T_){const t=SN-HOLD+T_;let d=T_-T1;if(T_===0||d<=0){simStep(Math.max(t,SN-HOLD),.001);T1=T_;return}const n=Math.max(1,Math.ceil(d/.034));for(let i=1;i<=n;i++)simStep(SN-HOLD+T1+d*i/n,d/n);T1=T_}
   const hud=(t)=>{const p=$('#now');p.textContent=t<SN?'At the line':t<THR?'In the pocket':t<ARR?'Ball in the air':play.loose?'Broken up':t<END?(FT?'Contested catch':'After the catch'):RUNS[st.pl]&&(men[CAR].k.up||men[play.by].k.up)?'Getting up':'Tackle'};
