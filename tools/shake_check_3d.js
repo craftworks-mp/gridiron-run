@@ -1,0 +1,13 @@
+(()=>{const t=__t,o=[],D=180/Math.PI,ang=(a,i,b,k)=>2*Math.acos(Math.min(1,Math.abs(a[i]*b[k]+a[i+1]*b[k+1]+a[i+2]*b[k+2]+a[i+3]*b[k+3])))*D,H=Math.hypot;
+const rel=(w,j,p)=>{const P=p[j]*4,c=j*4,ax=-w[P],ay=-w[P+1],az=-w[P+2],aw=w[P+3],bx=w[c],by=w[c+1],bz=w[c+2],bw=w[c+3];return[aw*bx+ax*bw+ay*bz-az*by,aw*by-ax*bz+ay*bw+az*bx,aw*bz+ax*by-ay*bx+az*bw,aw*bw-ax*bx-ay*by-az*bz]};
+const JS=[1,2,5,6,9,10,11,14,15,17,18];const vec=(a,b)=>{/* angular velocity vector between two local rotations */let x=[-a[0],-a[1],-a[2],a[3]],q=[x[3]*b[0]+x[0]*b[3]+x[1]*b[2]-x[2]*b[1],x[3]*b[1]-x[0]*b[2]+x[1]*b[3]+x[2]*b[0],x[3]*b[2]+x[0]*b[1]-x[1]*b[0]+x[2]*b[3],x[3]*b[3]-x[0]*b[0]-x[1]*b[1]-x[2]*b[2]];const s=q[3]<0?-2:2;return q.slice(0,3).map(v=>v*s*60*D)};
+// shake: how much a joint's turning changes from one 1/60 s to the next, and how often it reverses
+const shake=S=>{let e=0,n=0,rv=0,tm=0;for(let k=0;k<JS.length;k++){let pv=null;for(let i=1;i<S.length;i++){const v=vec(S[i-1][k],S[i][k]);if(pv){const d=H(v[0]-pv[0],v[1]-pv[1],v[2]-pv[2]);e+=d*d;n++;const l=H(...v),m=H(...pv);if(l>60&&m>60&&(v[0]*pv[0]+v[1]*pv[1]+v[2]*pv[2])<0)rv++;tm+=1/60}pv=v}}return[Math.round(Math.sqrt(e/n)*60),+(rv/tm*11).toFixed(1)]};
+const L=t.lib,F=(s,n)=>{const A=[];for(let i=0;i<n;i++){const f=s+i/2,a=Math.floor(f),u=f-a;A.push(JS.map(j=>[0,1,2,3].map(m=>L.q[(a*20+j)*4+m]*(1-u)+L.q[((a+1)*20+j)*4+m]*u)).map(q=>{const l=H(...q);return q.map(v=>v/l)}))}return A};
+for(const[n,tg,s,l]of L.clips)if(tg==='down'&&/^(90_18|128_10|127_24|77_18)$/.test(n)){const r=shake(F(s,Math.min(2*l-4,120)));o.push('RECORDING '+n+': shake '+r[0]+' deg/s2, reversals '+r[1]+'/s')}
+for(const[k]of t.PLAYS){t.setPlay(k);if(!t.TC)continue;for(let T=1/60;T<t.LEN;T+=1/60)t.stepTo(T);const R=t.RUNS[k];R.F.forEach((f,i)=>{const id=f.man.id,par=L.par,end=f.t2,S=[],W=[];for(const e of R.rec){const u=e.t-R.t0;if(u<.05||u>end)continue;S.push(JS.map(j=>rel(e[id][1],j,par)));W.push([u,e[id][0]])}
+ // feet while he is still up: how far a foot that is on the grass slides, and how many real steps he takes
+ let slide=0,step=0,on=[0,0],upT=0,air=[0,0];for(let n=1;n<W.length;n++){const p=W[n-1][1],q=W[n][1];if(q[1]/1.4<.55)break;upT=W[n][0];[3,7].forEach((j,s)=>{const y=q[j*3+1]/1.4;if(y<.125){slide+=H(q[j*3]-p[j*3],q[j*3+2]-p[j*3+2])/1.4;if(air[s]>.08)step++;air[s]=0}else air[s]+=1/60})}
+ // how far his body travels while up
+ const a=W[0][1],b=W.find(w=>w[0]>=upT)[1],tr=H(b[0]-a[0],b[2]-a[2])/1.4,r=shake(S);o.push((i?'   tackler ':k+': runner ')+'shake '+r[0]+', reversals '+r[1]+'/s | on his feet '+upT.toFixed(2)+'s, travels '+tr.toFixed(2)+' yd, feet slide '+slide.toFixed(2)+' yd on the grass, steps '+step)})}
+return o.join('\n')})()
