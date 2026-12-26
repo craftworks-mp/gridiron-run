@@ -56,9 +56,9 @@
   const VS = { cone: 0.5, edge: 1.05, eye: 4.5, set: 0.92, setN: 0.012, turn: 6, turnK: 0.09, hear: 1.9, hearK: 0.03, unk: 1.8, unkK: 0.05, mem: 0.45, memK: 0.015 };
   // What each choice is worth to him, in yards (12/25): his own experience of what a throw to a man this open at this depth does (measured from the sim with
   // tools/qb_brain.js), what a first down, a sack and a pick are worth on this down, and what he expects if he waits. The best one wins; nothing is a set chance.
-  // a / c / i / y: throws by depth (3, 8, 16, 25 yd), completion = c0 + c1 x how open he thought the man was (cap c2), picked = i0 x exp(-i1 x open), yards after = y0 + y1 x open.
+  // a / c / i / y: throws by depth (3, 8, 16, 25, 45 yd), completion = c0 + c1 x how open he thought the man was (cap c2), picked = i0 x exp(-i1 x open), yards after = y0 + y1 x open.
   // K: what keeping the drive alive is worth (yd). sack: yards lost + the strip risk. haz: how fast a pocket goes bad per second, hazT: more so after 2.2 s.
-  const QV = { a: [3, 8, 16, 25], c0: [0.4, 0.23, 0.23, 0.17], c1: [0.085, 0.115, 0.075, 0.045], c2: [0.79, 0.72, 0.62, 0.33], i0: [0.12, 0.15, 0.15, 0.12], i1: [0.58, 0.42, 0.3, 0.07], y0: [0.4, 2.5, 3, 3], y1: [1.3, 1, 1, 1.8],
+  const QV = { a: [3, 8, 16, 25, 45], c0: [0.4, 0.26, 0.23, 0.2, 0.02], c1: [0.085, 0.115, 0.08, 0.055, 0.02], c2: [0.77, 0.74, 0.64, 0.46, 0.12], i0: [0.12, 0.15, 0.18, 0.18, 0.15], i1: [0.58, 0.42, 0.32, 0.18, 0.05], y0: [0.4, 2.5, 3, 3, 2], y1: [1.3, 1, 1, 1.8, 1],
     K: 28, td: 25, last: 0.38, int: 300, punt: 0.008, care: 0.003, sack: 7, strip: 3, haz: 0.1, hazT: 0.12, second: 0.95, loose: 8, tick: 0.1, run: 1.5, ins: 1.8, aw: 6, ground: 9 };
   // chance a drive picks up its first down from here (rough NFL averages: 2nd and 10 about 54%, 3rd and 5 about 45%)
   const serP = (d, togo) => togo <= 0 ? 1 : d <= 1 ? 0.67 : d === 2 ? 0.85 * Math.exp(-0.045 * togo) : d === 3 ? 0.75 * Math.exp(-0.1 * togo) : 0;
@@ -468,7 +468,10 @@
     function pic(d) { const g = d.g; if (g.at === t) return g; g.at = t; const age = t - g.sT; if (age < 0.12) return g;
       if (rushers.includes(d.id)) { const off0 = moveT == null ? 9 : moveT + QBI.offT + 0.2, from = !g.vs || g.shed ? g.sT : Math.max(off0, g.sT); if (t > from) { const Q = O.QB, L = Math.max(0.1, hyp(Q.x - g.lx, Q.y - g.ly)), go = Math.min(Math.max(0, L - hearD), g.top * 0.8 * (t - from)); g.x = g.lx + (Q.x - g.lx) / L * go; g.y = g.ly + (Q.y - g.ly) / L * go; g.vx = (Q.x - g.lx) / L * g.top * 0.8; g.vy = (Q.y - g.ly) / L * g.top * 0.8; if (g.vs) g.shed = 1; } return g; } // a rusher he can't see is still coming: he counts on being chased
       let nr = null, nd = 2.6; for (const r of rec) { const dd = hyp(r.g.lx - g.lx, r.g.ly - g.ly); if (dd < nd && Math.abs(r.g.sT - g.sT) < 0.3 && g.sT > 0.3) { nd = dd; nr = r; } }
-      if (nr) { const [x, y] = routeAhead(nr.g, t - nr.g.sT); g.x = x + g.lx - nr.g.lx; g.y = y + g.ly - nr.g.ly; } else { const m = Math.min(age, memT); g.x = g.lx + g.vx * m; g.y = g.ly + g.vy * m; } return g; }
+      if (nr) { const [x, y] = routeAhead(nr.g, t - nr.g.sT); g.x = x + g.lx - nr.g.lx; g.y = y + g.ly - nr.g.ly; } else { const m = Math.min(age, memT); g.x = g.lx + g.vx * m; g.y = g.ly + g.vy * m;
+        if (g.ly > 7.5) { let th = null, ty = 9; for (const r of rec) { const [x, y] = routeAhead(r.g, t - r.g.sT + 0.5); if (y > ty && Math.abs(x - g.lx) < 15) { ty = y; th = [x, y]; } } // a deep man out of sight: he counts on him getting over to the deepest route on his side, a smart quarterback more so
+          if (th) { const dx = th[0] - g.x, dy = Math.max(0, th[1] + 1 - g.y), L = Math.max(0.1, hyp(dx, dy)), go = Math.min(L, g.top * clamp(0.45 + (iq0 - 64) * 0.012, 0.2, 0.8) * Math.max(0, age - 0.15)); g.x += dx / L * go; g.y += dy / L * go; g.vx = dx / L * g.top * 0.6; g.vy = dy / L * g.top * 0.6; } } }
+      return g; }
     const spotOf = (r, ft) => routeAhead(r.g, ageOf(r) + ft);
     // how open he thinks a man is: the same question openness asks, but only with the men where he pictures them
     function bGap(r) { const Q = O.QB, [gx, gy] = spotOf(r, 0), dq = hyp(gx - Q.x, gy - Q.y), ft = 0.12 + dq / armV, [ax, ay] = spotOf(r, ft); let best = 9, bd = null;
@@ -503,7 +506,7 @@
     const dn = clamp(I.down || 1, 1, 4), lead = I.lead || 0, late4 = I.q >= 4 && I.clock != null && I.clock < 300, chase0 = late4 && lead < 0, sit0 = late4 && lead > 0;
     const p0 = serP(dn + 1, I.togo), Ug = y => { const S = z => z >= I.togo ? 1 : serP(dn + 1, I.togo - z); return Math.min(y, goal) + QV.K * ((S(y - 2.5) + S(y) + S(y + 2.5)) / 3 - p0) + clamp((y - goal) / 3 + 0.5, 0, 1) * QV.td; }; // against an incompletion = 0
     const intC = a => dn === 4 ? Math.max(3, 12 - a * 0.5) : Math.max(8, (QV.int + QV.K * p0) * (chase0 ? 0.6 : sit0 ? 1.35 : 1) * clamp(1 + (iq - 66) * QV.care, 0.55, 1.6) * (1 - clamp(a, 0, 30) * QV.punt)) /* picked off 30 yards downfield is closer to a punt */, SACK = QV.sack + QV.strip + QV.K * (p0 - serP(dn + 1, I.togo + 7)) + (I.yl < 8 ? 15 : 0), accK = ((qb.acc || 64) - 64) * 0.004, armK2 = ((qb.arm || 64) - 70) * 0.005;
-    function evThrow(ay, v, tough) { const a = clamp(ay, 3, 25), w = clamp(v, -1.5, 5), k = a < 8 ? 0 : a < 16 ? 1 : 2, f = (a - QV.a[k]) / (QV.a[k + 1] - QV.a[k]), L = q => q[k] + (q[k + 1] - q[k]) * f;
+    function evThrow(ay, v, tough) { const a = clamp(ay, 3, 45), w = clamp(v, -1.5, 5), k = a < 8 ? 0 : a < 16 ? 1 : a < 25 ? 2 : 3, f = (a - QV.a[k]) / (QV.a[k + 1] - QV.a[k]), L = q => q[k] + (q[k + 1] - q[k]) * f;
       const pc = clamp(Math.min(L(QV.c2), L(QV.c0) + L(QV.c1) * w) + accK + (a > 18 ? armK2 : 0) - (tough || 0), 0.03, 0.9), pi = Math.min(0.35, L(QV.i0) * Math.exp(-L(QV.i1) * w)); return pc * Ug(ay + Math.max(0.5, L(QV.y0) + L(QV.y1) * w)) - pi * intC(ay); }
     const nOpt = clamp(Math.round(3 + (iq - 64) / 7), 2, 5), SEQ = order.map(x => O[x]).filter(r => r && rec.includes(r)); // how many men he can keep in his head at once
     const prior = new Map(SEQ.map((r, i) => { const w = r.wps[r.wps.length - 1], dep = r.deep ? Math.max(20, w[1]) : w[1]; return [r, Math.max(0.5, evThrow(Math.min(dep, back - 1), 2.2, 0)) * (i < prim.length ? 0.95 : 0.72)]; }));
