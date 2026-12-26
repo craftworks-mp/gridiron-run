@@ -131,6 +131,8 @@ async function boot(){
     if(id===CAR&&CP){// caught in stride (or gone for and knocked away). One man, one rule: his hands meet the ball at the sim's spot, one each side of the way it is coming, palms to it
       const y=this.k.yaw,cy=Math.cos(y),sy=Math.sin(y),[ol,oh,of]=CP.o,at=[this.k.x+ol*cy+of*sy,oh+lift(t),this.k.z-ol*sy+of*cy],w=ss(ARR-.36,ARR-.07,t)*(1-ss(ARR+.16,ARR+.44,t));
       if(t>ARR-1.0&&t<ARR+.16){c.look=[G.ball.x,G.ball.y,G.ball.z];c.lookW=ss(ARR-1.0,ARR-.7,t);c.lookSide=CP.side}
+      // his shoulders open to the ball as it comes, a step before his hands do: legs keep running, chest to the ball (up to 65 degrees)
+      const tw=ss(ARR-.55,ARR-.15,t)*(1-ss(ARR+.12,ARR+.50,t));if(tw>0&&!turnIn){const bx=G.ball.x-this.k.x,bz=G.ball.z-this.k.z,a0=Math.atan2(bx,bz)-y,a=Math.atan2(Math.sin(a0),Math.cos(a0)),a9=t<ARR&&Math.abs(a)<2.2?cl(a,-1.13,1.13):this.tw9||0;this.tw9=t<ARR?a9:this.tw9;c.chest=[.10*tw,a9*tw,0]}
       if(w>0){const[dx,dy,dz]=CP.d,l=hyp(dx,dz)||1;let lx=dz/l,lz=-dx/l;if(lx*cy-lz*sy<0){lx=-lx;lz=-lz}// sideways to the ball's path, toward his left hand
         // fingers up for a ball at the chest or higher, down for a low one: square to the way the ball flies
         const up=oh/s>1.12?1:-1,fd=-dy*up,fx=dx*fd,fy=up+dy*fd,fz=dz*fd;c.grab={p:at,w};
@@ -146,8 +148,8 @@ async function boot(){
       if(w>0){c.grab={p,w:w*.9,s:FT.s};c.hands.push({s:FT.s,p,w,pole:[.8,-.5,-.2]});const b=v3(e,B.chest);c.hands.push({s:-FT.s,p:[b[0]+(this.k.x-b[0])*.35,b[1]-.02*s,b[2]+(this.k.z-b[2])*.35],w:w*.75,pole:[.8,-.6,-.2],curl:-.5})}}
     const J=JMP[id];if(J){// a real jump: he gathers, goes up on the same gravity as everything else, and is at the top as the ball gets there
       const e=t-J.T,g=ss(-J.air-.30,-J.air-.10,e)*(1-ss(J.air+.12,J.air+.42,e));if(g>0&&!(id===CAR&&t>END-.12)){c.air=Math.max(0,J.h-5.35*e*e);c.st=g;c.pose=mixP(GATHER,mixP(LEAP,GATHER,ss(J.air-.06,J.air+.12,e)),ss(-J.air-.06,-J.air+.10,e));c.tall=0}}
-    for(const k of play.stum||[])if(k.id===id&&k.v>.3&&play.falls[id]==null){// the cut he needed was more than his feet could hold: a foot goes, he drops, a hand goes down, he fights back up
-      const L=.42+.4*k.v,e=(t-k.t+.04)/L;if(e>0&&e<1){const w=ss(0,.28,e)*(1-ss(.5,1,e));c.st=Math.max(c.st,w*(.55+.45*k.v));c.pose=SLIP;c.look=null;const y=this.k.yaw,h=k.h||(k.h=hsh(this.n,5)<.5?1:-1);c.hands.push({s:h,p:[this.k.x+Math.sin(y)*.42*s+Math.cos(y)*h*.34*s,.09*s+.35*s*(1-k.v),this.k.z+Math.cos(y)*.42*s-Math.sin(y)*h*.34*s],w:w*k.v,pole:[.8,.1,-.5]});c.hands.push({s:-h,c:[.42,.12,-.05],w:w*.8,pole:[.6,-.3,-.8]})}}
+    for(const k of play.stum||[])if(k.id===id&&k.v>.2&&play.falls[id]==null){// the cut he needed was more than his feet could hold: a foot goes, he drops, a hand goes down, he fights back up
+      const V=Math.max(.45,k.v),L=.42+.4*V,e=(t-k.t+.04)/L;if(e>0&&e<1){const w=ss(0,.28,e)*(1-ss(.5,1,e));c.st=Math.max(c.st,w*(.55+.45*V));c.pose=SLIP;c.look=null;const y=this.k.yaw,h=k.h||(k.h=hsh(this.n,5)<.5?1:-1);c.hands.push({s:h,p:[this.k.x+Math.sin(y)*.42*s+Math.cos(y)*h*.34*s,.09*s+.35*s*(1-k.v),this.k.z+Math.cos(y)*.42*s-Math.sin(y)*h*.34*s],w:w*k.v,pole:[.8,.1,-.5]});c.hands.push({s:-h,c:[.42,.12,-.05],w:w*.8,pole:[.6,-.3,-.8]})}}
     if(this.off_)for(const k of play.fakes||[])if(k.r===id){// and the man who sold it: head and shoulders go one way just before his feet go the other
       const e=t-(k.t-.50),w=ss(0,.14,e)*(1-ss(.20,.42,e));if(w>0){const y=this.k.yaw,sd=k.d[0]*Math.cos(y)+k.d[1]*Math.sin(y);c.chest=[.10*w,.42*w*Math.max(-1,Math.min(1,sd)),-.16*w*Math.max(-1,Math.min(1,sd))]}}
     // men on the ground: a missed tackle, or the tackle that ends it

@@ -55,7 +55,7 @@
   // The fight for the ball (12/25, Nick: 'the defender lets it happen, receivers should fight for the catch'). Physical inputs only: who gets it comes
   // from where both men are, how fast, which way they face, how high they get and how good they are. bite / biteK: seconds a fooled man follows the
   // fake; bal: how much too fast (yd/s) for the cut an average man's feet still hold; foot: small differences from step to step. body: a man's half width.
-  const FT = { turnT: 0, bite: -0.05, biteK: 0.3, biteN: 0.09, biteMax: 0.6, lean: 0.5, tstep: 1.5, bal: 5.5, foot: 0.12, stum: 0.8, fall: 1.25, body: 0.3, dOff: 0, rOff: 0, fkOff: 0, hips: 1 };
+  const FT = { turnT: 0, bite: -0.05, biteK: 0.3, biteN: 0.09, biteMax: 0.6, lean: 0.5, tstep: 1.5, bal: 5.5, foot: 0.12, stum: 0.8, fall: 1.25, body: 0.3, dOff: 0, rOff: 0, fkOff: 0, hips: 1, front: 0.38, stride: 0.14 };
   const reachOf = h => (PHYS.reachK * (h || 73) + PHYS.reachB) / 36; // arm reach from the body (yd): half a wingspan plus the hands
   // ---------- ball height + jumping (12/14 Chat 7, Nick: no ball is catchable just because it's near a man) ----------
   // Every pass flies in 3D under gravity. Standing reach 1.33 x height (an assumption). Max vertical from the nflverse combine fit
@@ -348,13 +348,16 @@
     function goGet(r) {
       if (r.gT == null || t >= r.gT) { r.gT = t + 0.1; const L = Math.max(0.5, hyp(ball.tx - ball.sx, ball.ty - ball.sy)), ux = (ball.tx - ball.sx) / L, uy = (ball.ty - ball.sy) / L, h = r.ht || 73, cz = ceilOf(r) * 0.98, sr = standOf(r), rr = reachOf(h), ch = h * 0.72 / 36, now = ball.vh * ball.t;
         let nd = null, nq = 99; for (const d of cover) { if (d.down > 0.3) continue; const q = hyp(d.x - r.x, d.y - r.y); if (q < nq) { nq = q; nd = d; } }
-        const w = clamp((4.5 - nq) / 3, 0, 1), lo = Math.max(now + 0.4, L - 7); let bu = -1e9;
+        const w = clamp((4.5 - nq) / 3, 0, 1), lo = Math.max(now + 0.4, L - 7), s0 = hyp(r.vx, r.vy), f0 = FT.front * clamp((s0 - 2) / 3, 0, 1) / Math.max(0.1, s0), ox = r.vx * f0, oy = r.vy * f0; let bu = -1e9;
         for (let s = lo; s < L + 6; s += 0.5) { const z = ballZ(s); if (z < 0.05) break; if (z > cz) continue; const x = ball.sx + ux * s, y = ball.sy + uy * s, tb = s / ball.vh - ball.t; if (x < 0.4 || x > W - 0.4 || y > back - 0.4) continue;
-          const g = Math.max(0, gapTo(r, x, y, tb, 1) - rr * 0.35), hz = z > sr ? 0.3 + (z - sr) * 0.6 : z > ch + 0.45 ? 0.12 : z < ch - 0.2 ? (ch - 0.2 - z) * 0.4 : 0, dv = hyp((x - r.x) / Math.max(0.1, tb) - r.vx, (y - r.y) / Math.max(0.1, tb) - r.vy);
-          const u = -g * 4 - hz * 1.6 - (0.03 + 0.2 * w) * (s - lo) - dv * 0.06 * (1 - 0.6 * w); if (u > bu) { bu = u; ball.sP = s; ball.px = x; ball.py = y; } }
+          const g = Math.max(0, gapTo(r, x - ox, y - oy, tb, 1) - rr * 0.35), hz = z > sr ? 0.3 + (z - sr) * 0.6 : z > ch + 0.45 ? 0.12 : z < ch - 0.2 ? (ch - 0.2 - z) * 0.4 : 0, dv = hyp((x - ox - r.x) / Math.max(0.1, tb) - r.vx, (y - oy - r.y) / Math.max(0.1, tb) - r.vy);
+          const u = -g * 4 - hz * 1.6 - (0.03 + 0.2 * w) * (s - lo) - dv * FT.stride * (1 - 0.6 * w); if (u > bu) { bu = u; ball.sP = s; ball.px = x; ball.py = y; } }
         r.shN = nd && nq < 2.5 ? nd : null; }
       let tx = ball.px == null ? ball.tx : ball.px, ty = ball.py == null ? ball.ty : ball.py; if (r.shN) { const q = Math.max(0.2, hyp(r.shN.x - tx, r.shN.y - ty)); tx += (r.shN.x - tx) / q * 0.28; ty += (r.shN.y - ty) / q * 0.28; }
-      const need = hyp(tx - r.x, ty - r.y), tb = Math.max(0.05, flyT() - ball.t); r.tx = tx; r.ty = ty; r.cap = clamp(need / tb * 1.25, 2.5, r.top); r.thru = need > tb * 2.2 ? 2 : 0; }
+      // (12/25, Nick: 'still catching from behind their back') his hands get there, not his hips: on the move he times his run so the ball meets him out in front, an
+      // arm's bend ahead of his chest, and he gathers or stretches his stride to stay on time instead of getting there early and reaching back for it
+      const tb = Math.max(0.05, flyT() - ball.t), sp = hyp(r.vx, r.vy), fr = FT.front * clamp((sp - 2) / 3, 0, 1); if (fr > 0) { tx -= r.vx / sp * fr; ty -= r.vy / sp * fr; }
+      const need = hyp(tx - r.x, ty - r.y), al = sp > 0.5 ? ((tx - r.x) * r.vx + (ty - r.y) * r.vy) / sp : need; r.tx = tx; r.ty = ty; r.cap = clamp((FT.front && sp > 3 ? Math.max(al, need * 0.6) : need) / tb * (1 + 0.25 * (FT.front ? clamp((tb - 0.35) / 0.4, 0, 1) : 1)), 2.5, r.top); r.thru = need > tb * 2.2 ? 2 : 0; }
     // selling the break (12/25, Nick: jukes, wrong turns, stumbles, now and then a fall). The receiver sells it with his route running, his speed and how
     // sharp the cut is; the man on him reads it with his coverage, his head, the cushion he has and the side he's playing. What's left is how long
     // he goes with the fake. Then his own body has to get him back (step), and if the turn he needs is more than his feet can hold at the speed he's
@@ -542,6 +545,8 @@
     // a body in the way (12/25): with the other man's body between him and the ball he has to reach around it, and that costs him arm
     function around(x, y, bx, by, o) { const dx = bx - x, dy = by - y, l = hyp(dx, dy); if (l < 0.25) return 0; const u = ((o.x - x) * dx + (o.y - y) * dy) / (l * l); if (u < 0.05 || u > 1) return 0;
       const c = Math.abs((o.x - x) * dy - (o.y - y) * dx) / l; if (c >= FT.body) return 0; const h = FT.body - c; return 2 * (hyp(u * l, h) + hyp((1 - u) * l, h) - l); }
+    // of the places he could play it, a runner takes the one in front of him over the one he'd have to reach back for
+    const bh = (p, x, y, bx, by) => { if (!FT.front || p !== ball.to || !(p.sp > 3)) return 0; return clamp(0.2 - ((bx - x) * p.vx + (by - y) * p.vy) / p.sp, 0, 1) * 0.8; };
     function pathBest(p, sMax) { const L = Math.max(0.5, hyp(ball.tx - ball.sx, ball.ty - ball.sy)), ux = (ball.tx - ball.sx) / L, uy = (ball.ty - ball.sy) / L;
       const cz = ceilOf(p), sr = standOf(p), isD = !O[p.id], sPl = ball.sP == null ? L : ball.sP, ot = FT.dOff ? null : isD ? ball.to : ball.nr; let rr = reachOf(p.ht || (p.p && p.p.ht) || 72); const qx = ball.sx, qy = ball.sy, dq = Math.max(0.1, hyp(p.x - qx, p.y - qy)), away = (p.vx * (p.x - qx) + p.vy * (p.y - qy)) / dq;
       // a defender running away from the throw with his back to it (a trail man, not a backpedaling or zone man) can't play it before it gets to his man: only through the hands
@@ -554,7 +559,7 @@
         const dt = ball.sP == null ? (s - L) / Math.max(1, ball.vh) : s / Math.max(1, ball.vh) - ball.t, bx = ball.sx + ux * s, by = ball.sy + uy * s; let px = p.x, py = p.y, mv = 0;
         if (dt < 0) { if (isD && (!sees || s / Math.max(1, ball.vh) + PHYS.wind < (p.react || 0.25))) continue; /* a man facing the QB breaks on the throwing motion, not the release */ [px, py] = lag(p, Math.round(-dt / DT)); } else { px += p.vx * dt; py += p.vy * dt; mv = 0.5 * (p.grip || 12) * dt * dt; }
         const m = rr - Math.max(0, hyp(px - bx, py - by) - mv) - (ot && ot !== p && !(ot.down > 0) ? around(px, py, bx, by, ot) : 0) - (z < 0.3 ? (0.3 - z) * 1.5 : 0);
-        if (m > best.m) best = { m, need: Math.max(0, z - sr), x: bx, y: by, z, s, blind: best.blind }; }
+        const mm = m - bh(p, px, py, bx, by), bb = best.mm == null ? best.m : best.mm; if (mm > bb) best = { mm, m, need: Math.max(0, z - sr), x: bx, y: by, z, s, blind: best.blind }; }
       return best; }
     // where the ball meets his body (Chat 8, Nick 12/14): chest/palms in stride is the easy one; arms out, behind him, at his
     // shoe tops, at the top of a jump and a dive each get harder; past a dive nobody gets it (pathBest). Same for defenders.
