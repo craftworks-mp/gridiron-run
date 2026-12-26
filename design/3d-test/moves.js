@@ -186,10 +186,12 @@ export class Man{
   // a point held against his chest, in the world
   grip(hand){const b=hand>0?B.rh:B.lh,sd=hand>0?-1:1,S=this.S;qv(T3,0,this.wq,b*4,sd*.105,-.075,0);const p=[0,1,2].map(m=>this.wp[b*3+m]+T3[m]*S);qv(T3,0,this.wq,b*4,0,0,1);return[p,[T3[0],T3[1],T3[2]]]}
   at(x,y,z){const c=B.chest,S=this.S;qv(T3,0,this.wq,c*4,x,y,z);return[this.wp[c*3]+T3[0]*S,this.wp[c*3+1]+T3[1]*S,this.wp[c*3+2]+T3[2]*S]}
+  // on its way there a hand goes round his body, never through it: pushed out to his own side of the trunk
+  round(p,sd){const c=B.chest*4,S=this.S,q=this.wq,b=B.chest*3,iq=[-q[c],-q[c+1],-q[c+2],q[c+3]];qv(T3,0,iq,0,(p[0]-this.wp[b])/S,(p[1]-this.wp[b+1])/S,(p[2]-this.wp[b+2])/S);const y=T3[1],k=cl((y+.72)/.12,0,1)*cl((.24-y)/.12,0,1);if(k<=0)return;const x=T3[0]+sd*.10,z=T3[2]-.02,l=hypot(x/.33,z/.19);if(l>=1)return;const f=1+(1/Math.max(l,.05)-1)*k;qv(T3,0,q,c,x*f-sd*.10,y,z*f+.02);for(let m=0;m<3;m++)p[m]=this.wp[b+m]+T3[m]*S}
   // a hand goes to a point: H={s:side 1 left/-1 right, p:[x,y,z] world or c:[x,y,z] from the chest, w, pole, palm}
   reach(H){if(H.w<=.01)return;const wp=this.wp,wq=this.wq,S=this.S,a=H.s>0?B.la:B.ra,e=a+1,h=a+2,A=[wp[a*3],wp[a*3+1],wp[a*3+2]];let P=H.p;if(!P){qv(T3,0,wq,B.chest*4,H.c[0]*H.s,H.c[1],H.c[2]);P=[wp[B.chest*3]+T3[0]*S,wp[B.chest*3+1]+T3[1]*S,wp[B.chest*3+2]+T3[2]*S]}
-    const w=H.w,g=m=>wp[h*3+m]+(P[m]-wp[h*3+m])*w,pl=H.pole||[.7,-.7,-.35];qv(T3,0,wq,B.chest*4,pl[0]*H.s,pl[1],pl[2]);const kn=[wp[e*3]-A[0],wp[e*3+1]-A[1],wp[e*3+2]-A[2]],kl=hypot(...kn)||1;for(let m=0;m<3;m++)kn[m]=kn[m]/kl*(1-w)+T3[m]*w;
-    const r=solve(A,[g(0),g(1),g(2)],kn,.325*S,.285*S),turn=(b,d)=>{qv(T3,0,wq,b*4,H.s,0,0);const t=qbt(T3[0],T3[1],T3[2],d[0],d[1],d[2]);qm(T4,0,t,0,wq,b*4);wq.set(T4,b*4)};turn(a,r.d1);turn(e,r.d2);
+    const w=H.w,go=[0,1,2].map(m=>wp[h*3+m]+(P[m]-wp[h*3+m])*w),g=m=>go[m],pl=H.pole||[.7,-.7,-.35];qv(T3,0,wq,B.chest*4,pl[0]*H.s,pl[1],pl[2]);const kn=[wp[e*3]-A[0],wp[e*3+1]-A[1],wp[e*3+2]-A[2]],kl=hypot(...kn)||1;for(let m=0;m<3;m++)kn[m]=kn[m]/kl*(1-w)+T3[m]*w;
+    this.round(go,H.s);const r=solve(A,[g(0),g(1),g(2)],kn,.325*S,.285*S),turn=(b,d)=>{qv(T3,0,wq,b*4,H.s,0,0);const t=qbt(T3[0],T3[1],T3[2],d[0],d[1],d[2]);qm(T4,0,t,0,wq,b*4);wq.set(T4,b*4)};turn(a,r.d1);turn(e,r.d2);
     for(let m=0;m<3;m++){wp[e*3+m]=A[m]+r.d1[m]*.325*S;wp[h*3+m]=wp[e*3+m]+r.d2[m]*.285*S}
     const hq=new Float32Array(4);hq.set(wq.subarray(e*4,e*4+4));if(H.roll){qm(T4,0,hq,0,qa(1,0,0,H.roll*H.s),0);hq.set(T4)}if(H.curl){qm(T4,0,hq,0,qa(0,0,1,-H.curl*H.s),0);hq.set(T4)}if(H.wf){const x=nz(H.wf).map(v=>v*H.s);let p=H.wn;const d=p[0]*x[0]+p[1]*x[1]+p[2]*x[2];p=nz(p.map((v,i)=>v-d*x[i]));const y=p.map(v=>-v);hq.set(m2q(x,y,cr(x,y)))}if(H.fing){const x=nz(H.fing).map((v,i)=>(i?v:v*H.s)*H.s);let p=[H.palm[0]*H.s,H.palm[1],H.palm[2]];const d=p[0]*x[0]+p[1]*x[1]+p[2]*x[2];p=nz(p.map((v,i)=>v-d*x[i]));const y=p.map(v=>-v);qm(hq,0,wq,B.chest*4,m2q(x,y,cr(x,y)),0)}
     slerpTo(wq,h*4,hq,0,w)}
