@@ -2,7 +2,7 @@
 import * as T from './three.module.min.js';
 import{Library,Man,B,curve}from'./moves.js';
 import{GEO,loadBodies,Body,ballMesh,frozen,kitMaterial}from'./players.js';
-import{Duet,Tackle,FK,TICK}from'./fall.js';
+import{Duet,SideHit,Trip,Tackle,FK,TICK}from'./fall.js';
 import{buildField,envScene,blobTex,X,Z,KX}from'./field.js';
 const $=s=>document.querySelector(s),cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{const t=cl((v-a)/(b-a),0,1);return t*t*(3-2*t)},hyp=Math.hypot,PI=Math.PI;
 const S0=1.4,HOLD=1.4,TAIL=1.3;
@@ -235,9 +235,9 @@ async function boot(){
     // a man in a tackle is a body now, not a recording. The first time through it is worked out as it goes; after that a replay shows that same fall
     if(run&&t>=run.t0){run.to(t,200,G,Man);for(const m of list)if(!two.includes(m)){m.k=m.kin(t);m.step(t,dt,G)}run.show(t);ballStep(t);return}
     if(run)run.to(1e9,1,G,Man);// cut short last time: finish it quietly before he gets there
-    const duet=play.kind==='beaten';let was=null;if(two&&!run&&t>=TC-(duet?.40:0)&&dt>.004){was={};for(const m of two){const p=m.path(TC-.16),q=m.path(TC-.03);was[m.id]={wp:m.wp.slice(),wq:m.wq.slice(),dt,v:[(q[0]-p[0])/.13/S0,0,(q[1]-p[1])/.13/S0]}}}
+    const duet={beaten:Duet,contested:SideHit,lead:Trip}[play.kind];let was=null;if(two&&!run&&t>=TC-(duet?.40:0)&&dt>.004){was={};for(const m of two){const p=m.path(TC-.16),q=m.path(TC-.03);was[m.id]={wp:m.wp.slice(),wq:m.wq.slice(),dt,v:[(q[0]-p[0])/.13/S0,0,(q[1]-p[1])/.13/S0]}}}
     for(const m of list)m.k=m.kin(t);for(const m of list)m.step(t,dt,G);
-    if(was)RUNS[st.pl]=duet?new Duet(two[0],two[1],S0,cside,t,LEN-(TC-SN+HOLD)+.8,pathOf(CAR),pathOf(play.by)):new Tackle(two[0],two[1],S0,Math.round(1e4*(play.end+play.arr))*7+two[0].n*31+two[1].n,cside,was,t,LEN-(TC-SN+HOLD)+.6,pathOf(CAR)(END));
+    if(was)RUNS[st.pl]=duet?new duet(two[0],two[1],S0,cside,t,LEN-(TC-SN+HOLD)+.8,pathOf(CAR),pathOf(play.by)):new Tackle(two[0],two[1],S0,Math.round(1e4*(play.end+play.arr))*7+two[0].n*31+two[1].n,cside,was,t,LEN-(TC-SN+HOLD)+.6,pathOf(CAR)(END));
     ballStep(t)}
   function stepTo(T_){const t=SN-HOLD+T_;let d=T_-T1;if(T_===0||d<=0){simStep(Math.max(t,SN-HOLD),.001);T1=T_;return}const n=Math.max(1,Math.ceil(d/.034));for(let i=1;i<=n;i++)simStep(SN-HOLD+T1+d*i/n,d/n);T1=T_}
   const hud=(t)=>{const p=$('#now');p.textContent=t<SN?'At the line':t<THR?'In the pocket':t<ARR?'Ball in the air':play.loose?'Broken up':t<END?(FT?'Contested catch':'After the catch'):RUNS[st.pl]&&(men[CAR].k.up||men[play.by].k.up)?'Getting up':'Tackle'};

@@ -236,17 +236,21 @@ export class Tackle extends Rec{
 //   the tackler: his own stride, a real low drive (127_23), down on his hands and knees over him, and up off him from there (140_02)
 export class Duet extends Rec{
   constructor(a,b,S0,ballArm,t0,len,pa,pb){super();this.S0=S0;this.ids=[a,b].map(twin);this.real=[a,b];this.t0=t0;this.t=0;this.len=len;this.rec=[];this.pa=pa;this.pb=pb;const L=a.L;
-    let c=.30;for(;c<.62;c+=1/120){const p=pa(t0+c),q=pb(t0+c);if(hypot(p[0]-q[0],p[1]-q[1])<.72*S0)break}const C=this.C=c,p=pa(t0+c),q=pb(t0+c),q0=pb(t0+c-.1),p0=pa(t0+c-.1),d=[p[0]-q[0],p[1]-q[1]],v=[(q[0]-q0[0])/.1,(q[1]-q0[1])/.1],dl=hypot(...d)||1,vl=hypot(...v)||1;
-    let D=[d[0]/dl+v[0]/vl*.7,d[1]/dl+v[1]/vl*.7];const l=hypot(...D);D=this.D=D.map(x=>x/l);this.left=[D[1],-D[0]];this.sd=(-d[0]*this.left[0]-d[1]*this.left[1])>=0?1:-1;this.v0=[(p[0]-p0[0])/.1,(p[1]-p0[1])/.1];
+    let c=.30;for(;c<.62;c+=1/120){const p=pa(t0+c),q=pb(t0+c);if(hypot(p[0]-q[0],p[1]-q[1])<this.reach_*S0)break}const C=this.C=c,p=pa(t0+c),q=pb(t0+c),q0=pb(t0+c-.1),p0=pa(t0+c-.1),d=[p[0]-q[0],p[1]-q[1]],v=[(q[0]-q0[0])/.1,(q[1]-q0[1])/.1],dl=hypot(...d)||1,vl=hypot(...v)||1;
+    const vw=.7*ss(.6,1.8,vl/S0);let D=[d[0]/dl+v[0]/vl*vw,d[1]/dl+v[1]/vl*vw];const l=hypot(...D);D=this.D=D.map(x=>x/l);this.left=[D[1],-D[0]];this.sd=(-d[0]*this.left[0]-d[1]*this.left[1])>=0?1:-1;this.v0=[(p[0]-p0[0])/.1,(p[1]-p0[1])/.1];
     // the two weights and speeds: how fast they go on together
     const wa=a.wt,wb=b.wt,al=v[0]*D[0]+v[1]*D[1],av=this.v0[0]*D[0]+this.v0[1]*D[1];this.back=cl((al*wb+av*wa)/(wa+wb)/S0+1.6,1.5,2.3);
-    const F=this.C+.17,N=this.N=C+.76,U=N+.36,X=this.X=N+.24;this.fs=F;
+    this.script(a,b);const{N,U,X}=this;
+    this.F=this.ids.map((m,i)=>{const R=new Ref(L,this.pl[i]),k=m.kin(t0),y=k.yaw;const w=m.wq,lv={q:new Float32Array(NB*4),hy:m.wp[1]/m.S};lv.q.set(w.subarray(0,4));for(let j=1;j<NB;j++)qcm(lv.q,j*4,w,L.par[j]*4,w,j*4);m.own=null;return{man:m,ref:R,live:lv,x:m.wp[0],z:m.wp[2],yaw:y,plan:{name:this.pl[i].map(q=>q.n+(q.mir?'m':'')).join('+'),kind:'duet'},t2:i?X:U,down:i?this.db||C+.66:N-.04,weak:1,force:1}});
+    this.P={grab:[],b:this.F[1]};this.dn=null;this.save(t0)}
+  get reach_(){return .72}
+  // head-on: he is driven back, falls on his back, the tackler comes down over him
+  script(a,b){
+    const C=this.C,F=C+.17,N=this.N=C+.76,U=this.U=N+.36,X=this.X=N+.24;this.fs=F;
     const step=this.first(a,'35_01',.4,1.9);
     this.pl=[[{n:'35_01',mir:0,x:.16,keys:[[C-.04,step],[C+.6,step+.64*this.back/1.4]]},{n:'90_18',mir:0,x:.20,keys:[[F-.06,.50],[N,1.12],[N+.30,1.42]]},{n:'140_09',mir:0,x:.42,keys:[[U-.10,.92],[U+.35,1.35],[U+.80,1.95],[U+1.15,2.60],[U+1.55,3.20],[U+1.85,3.60],[U+2.35,4.30],[U+2.75,4.95]]}],
       [{n:'127_23',x:.32,keys:[[.03,.0],[C,.33],[C+.28,.52]]},{n:'140_02',x:.38,keys:[[C+.30,2.85],[C+.80,3.00],[X,3.30],[X+.50,4.05],[X+.92,4.75],[X+1.22,5.15]]}]];
-    const mir=this.side(b,'127_23',.12);for(const q of this.pl[1])q.mir=mir;
-    this.F=this.ids.map((m,i)=>{const R=new Ref(L,this.pl[i]),k=m.kin(t0),y=k.yaw;const w=m.wq,lv={q:new Float32Array(NB*4),hy:m.wp[1]/m.S};lv.q.set(w.subarray(0,4));for(let j=1;j<NB;j++)qcm(lv.q,j*4,w,L.par[j]*4,w,j*4);m.own=null;return{man:m,ref:R,live:lv,x:m.wp[0],z:m.wp[2],yaw:y,plan:{name:['back 35_01+90_18+140_09','drive 127_23+140_02'][i],kind:'duet'},t2:i?X:U,down:i?C+.66:N-.04,weak:1,force:1}});
-    this.P={grab:[],b:this.F[1]};this.dn=null;this.save(t0)}
+    const mir=this.side(b,'127_23',.12);for(const q of this.pl[1])q.mir=mir;}
   // the moment of a recording whose legs look most like his do now
   dist(m,f,mir){const L=m.L,q=new Float32Array(NB*4);if(mir)mirrored(L.q.subarray(f*NB*4,(f+1)*NB*4),q);else q.set(L.q.subarray(f*NB*4,(f+1)*NB*4));let e=0;for(const j of[B.lu,B.ll,B.ru,B.rl]){const p=L.par[j]*4,c=cmul([m.wq[p],m.wq[p+1],m.wq[p+2],m.wq[p+3]],[m.wq[j*4],m.wq[j*4+1],m.wq[j*4+2],m.wq[j*4+3]]);let g=0;for(let k=0;k<4;k++)g+=c[k]*q[j*4+k];e+=1-g*g}return e}
   first(m,n,a,b){const c=book(m.L)[n];let bd=9e9,bt=a;for(let u=a;u<b;u+=1/30){const e=this.dist(m,c.s+Math.round((u-c.t0)*m.L.fps),0);if(e<bd){bd=e;bt=u}}return bt}
@@ -259,14 +263,14 @@ export class Duet extends Rec{
   // where the two of them go
   move(dt){const t=this.t,{C,N,X,S0,D,left:Lf,sd}=this,[a,b]=this.F,Ta=this.t0+t;
     if(t<C){a.x=a.hx;a.z=a.hz}else{const w=ss(C-.02,C+.13,t),v=this.back*S0*(1-ss(this.fs+.02,N+.22,t));a.x+=(this.v0[0]*(1-w)+D[0]*v*w)*dt;a.z+=(this.v0[1]*(1-w)+D[1]*v*w)*dt}
-    const A=(.68-.20*ss(C+.1,N,t))*S0,W=(.17+.13*ss(C+.05,N,t))*S0*sd,gx=a.x-D[0]*A+Lf[0]*W,gz=a.z-D[1]*A+Lf[1]*W,w=ss(C-.2,C+.03,t);
+    const A=(.68-.20*ss(C+.1,N,t))*S0,W=(.17+(this.wide||0)+.13*ss(C+.05,N,t))*S0*sd,gx=a.x-D[0]*A+Lf[0]*W,gz=a.z-D[1]*A+Lf[1]*W,w=ss(C-.2,C+.03,t);
     if(t<X){b.x=b.hx+(gx-b.hx)*w;b.z=b.hz+(gz-b.hz)*w;if(t>C+.03){b.x=gx;b.z=gz}}
     const go=(f,on)=>{if(t<on)return;const p=f.ref.parts[f.ref.parts.length-1],c=f.ref.b[p.n],L=f.man.L,k=p.mir?-1:1,u=Ref.key(p.keys,t),u0=Ref.key(p.keys,t-dt),i=(c.s+Math.floor(cl((u-c.t0)*L.fps,0,c.l-1)))*3,r=(u-u0)*f.man.S,s=sin(f.yaw),q=cos(f.yaw),vx=L.v[i]*k,vz=L.v[i+1];f.x+=(vx*q+vz*s)*r;f.z+=(-vx*s+vz*q)*r};
     go(a,N+.36);go(b,X);
     // he gives the man room to get up: a step or two back once he is on his feet
     if(b.man.own&&b.man.own.up){const v=1.15*S0*ss(0,.25,t-b.upt)*(1-ss(.70,1.15,t-b.upt))*dt;b.x+=(-D[0]*.8+Lf[0]*sd*.6)*v;b.z+=(-D[1]*.8+Lf[1]*sd*.6)*v}
     // which way each faces: the runner has come round to meet him, the tackler points through him
-    const turn=(f,y,r)=>{f.yaw+=cl(wrap(y-f.yaw),-9*dt,9*dt)*(t>C-.1?1:0)*r},fy=atan2(D[0],D[1]);turn(a,fy+PI,t<N?1:0);turn(b,fy-sd*.20*ss(C,N,t),t<X?1:0)}
+    const turn=(f,y,r)=>{f.yaw+=cl(wrap(y-f.yaw),-9*dt,9*dt)*(t>C-.1?1:0)*r},fy=atan2(D[0],D[1]);turn(a,fy+PI+(this.short||0),t<N?1:0);turn(b,fy-sd*.20*ss(C,N,t),t<X?1:0)}
   // the recording, straight on to his joints
   put(i,T,G){const t=this.t,f=this.F[i],m=f.man;if(i===0&&t<this.C-.06){/* still running with it: exactly his own stride */m.wq.set(f.aw[0]);m.wp.set(f.aw[1]);f.last=f.aw[0].slice();const k=m.kin(T);f.yaw=k.yaw;f.t=t;m.own=null;f.kk={x:k.x,z:k.z,yaw:k.yaw,fall:1};return}f.kk=null;const R=f.ref,L=m.L,ends=R.parts[R.parts.length-1].keys,last=ends[ends.length-1][0];f.t=t;
     if(i===0&&t>=f.t2||i===1&&t>=f.t2)f.up=1;
@@ -275,18 +279,54 @@ export class Duet extends Rec{
     const up=rot(R.r0,[0,1,0]),fw=rot(R.r0,[0,0,1]),h=atan2(fw[0]*up[1]-up[0]*fw[1],fw[2]*up[1]-up[2]*fw[1]),pre=t<this.C-.1&&i===1;
     if(pre)f.yaw=this.yawOf(f);if(pre||f.h==null){f.h=h;f.offs=wrap(h-f.yaw);f.offT=t}else f.h+=wrap(h-f.h)*(1-exp(-TICK/.05));
     const r=mul(yq(-f.h+f.offs*(1-ss(0,.34,t-f.offT))),R.r0),lq=R.lq,o=f.o||(f.o={}),q=f.lq||(f.lq=new Float32Array(NB*4));q.set(lq);q.set(r,0);
+    // hit from the side he goes down that way: the fall leans over to it and he comes down on that hip and shoulder
+    if(i===0&&this.short){const l=this.short*ss(this.fs,this.fs+.3,t)*(1-ss(this.U-.05,this.U+.55,t));if(Math.abs(l)>.001)q.set(mul(mul(yq(-l),[q[0],q[1],q[2],q[3]]),yq(l)),0)}
     let P=null;for(const p of R.parts)if(t>=p.keys[0][0]+p.x*.5)P=p;let ct=0;if(P){const c=R.b[P.n];ct=L.ct[c.s+Math.round(cl((Ref.key(P.keys,t)-c.t0)*L.fps,0,c.l-1))]&3;if(P.mir)ct=(ct&1)<<1|ct>>1}
-    const e=(t-this.C)/.10,g=e>0?e*exp(1-e):0,e2=(t-this.C+.02)/.17,g2=e2>0?e2*exp(1-e2):0;Object.assign(o,{x:f.x,z:f.z,yaw:f.yaw,t:max(0,t-f.t2),up:t>=last?1:0,upAt:last-f.t2,fall:t<f.t2,raw:t<last?{lq:q,hy:R.hy,ct}:null,give:i?[-.10*g,this.sd*.20*g,0]:[.62*g2,-this.sd*.22*g2,0],hands:[]});if(o.up&&f.upt==null)f.upt=t;
-    const{C,N,X,D,left:Lf,sd}=this,A=this.ids[0],Z=this.ids[1],S=A.S;
-    if(i===1){const w=ss(C-.14,C+.03,t)*(1-ss(X-.04,X+.20,t));if(w>0){const u=ss(C+.25,N,t);for(const s of[1,-1])o.hands.push({s,p:[A.wp[0]+Lf[0]*s*(.15+.09*u)*S+D[0]*(.12-.06*u)*S,max(.10*S,A.wp[1]+(-.08+.02*u)*S),A.wp[2]+Lf[1]*s*(.15+.09*u)*S+D[1]*(.12-.06*u)*S],w,ease:30,pole:[.8,-.5,-.2],curl:-.9})}}
-    else{const w=.85*ss(C-.10,C+.02,t)*(1-ss(C+.26,C+.50,t));if(w>0){const c=B.chest*3;o.hands.push({s:-1,p:[Z.wp[c]+D[0]*.05*S,Z.wp[c+1]+.16*S,Z.wp[c+2]+D[1]*.05*S],w,ease:30,pole:[.8,-.4,-.2],curl:-.5})}}
+    const e=(t-this.C)/.10,g=e>0?e*exp(1-e):0,e2=(t-this.C+.02)/.17,g2=e2>0?e2*exp(1-e2):0;Object.assign(o,{x:f.x,z:f.z,yaw:f.yaw,t:max(0,t-f.t2),up:t>=last?1:0,upAt:last-f.t2,fall:t<f.t2,raw:t<last?{lq:q,hy:R.hy,ct}:null,give:this.give(i,g,g2),hands:[]});if(o.up&&f.upt==null)f.upt=t;
+        this.grips(i,o,t);
     m.own=o;m.k=m.kin(T);if(o.raw&&f.lk==null){f.lk=1;m.lock=[null,null];m.lift=0;m.lx=m.lz=0;m.spw=0;m.tkOn=false;m.ft=null;m.swap=false;m.pfw=null;m.sxw=0}
     m.step(T,TICK,G);this.flow(f)}
   // joints flow: no arm, leg or head changes how it is turning in a single frame. Each one eases through two short lags against the bone it hangs from
   flow(f){const m=f.man,par=m.L.par,w=m.wq,n=new Float32Array(NB*4),first=!f.s1;if(first){f.s1=new Float32Array(NB*4);f.s2=new Float32Array(NB*4);const a=f.aw?f.aw[1]:m.wp,q=f.last||w;for(let j=1;j<NB;j++)qcm(f.s1,j*4,q,par[j]*4,q,j*4);f.s2.set(f.s1)}
     const LAG=[0,.018,.018,.022,.022,.018,.018,.022,.022,.012,.012,.012,.035,.035,.045,.045,.045,.045,.045,.045];n.set(w.subarray(0,4));
     for(let j=1;j<NB;j++){const k=j*4,u=1-exp(-TICK/LAG[j]),l=[0,0,0,1];qcm(l,0,w,par[j]*4,w,k);const e=(s,v)=>{const g=mixq([s[k],s[k+1],s[k+2],s[k+3]],v,u);s.set(g,k);return g};const z=e(f.s2,e(f.s1,l));qm(n,k,n,par[j]*4,z,0)}
-    w.set(n);const p=m.wp,off=m.off,T3=[0,0,0];for(let j=1;j<NB;j++){qv(T3,0,w,par[j]*4,off[j*3],off[j*3+1],off[j*3+2]);for(let c=0;c<3;c++)p[j*3+c]=p[par[j]*3+c]+T3[c]*m.S}}
+    w.set(n);const p=m.wp,off=m.off,T3=[0,0,0];for(let j=1;j<NB;j++){qv(T3,0,w,par[j]*4,off[j*3],off[j*3+1],off[j*3+2]);for(let c=0;c<3;c++)p[j*3+c]=p[par[j]*3+c]+T3[c]*m.S}
+    // nothing goes under the grass: a hand that would is held on top of it, a foot comes up until its toes clear
+    for(const sd of[1,-1]){const h=(sd>0?B.lh:B.rh)*3;if(p[h+1]<.06*m.S)m.pin(sd,[p[h],.06*m.S,p[h+2]]);const f=(sd>0?B.lf:B.rf),y=max(.07*m.S,p[f*3+1]-p[f*3+4]+.03*m.S);if(p[f*3+1]<y-.002)m.leg(f-2,sd,p[f*3],y,p[f*3+2])}level(m)}
+  give(i,g,g2){return i?[-.10*g,this.sd*.20*g,0]:[.62*g2,-this.sd*.22*g2,0]}
+  // both hands locked round him, his free hand on the tackler's shoulder
+  grips(i,o,t){const{C,N,X,D,left:Lf,sd}=this,A=this.ids[0],Z=this.ids[1],S=A.S;
+    if(i===1){const w=ss(C-.14,C+.03,t)*(1-ss(X-.04,X+.20,t));if(w>0){const u=ss(C+.25,N,t);for(const s of[1,-1])o.hands.push({s,p:[A.wp[0]+Lf[0]*s*(.15+.09*u)*S+D[0]*(.12-.06*u)*S,max(.10*S,A.wp[1]+(-.08+.02*u)*S),A.wp[2]+Lf[1]*s*(.15+.09*u)*S+D[1]*(.12-.06*u)*S],w,ease:30,pole:[.8,-.5,-.2],curl:-.9})}}
+    else{const w=.85*ss(C-.10,C+.02,t)*(1-ss(C+.26,C+.50,t));if(w>0){const c=B.chest*3;o.hands.push({s:-1,p:[Z.wp[c]+D[0]*.05*S,Z.wp[c+1]+.16*S,Z.wp[c+2]+D[1]*.05*S],w,ease:30,pole:[.8,-.4,-.2],curl:-.5})}}}
   yawOf(f){return f.man.yaw(this.t0+this.t)}
   save(t){super.save(t);const e=this.rec[this.rec.length-1];for(const f of this.F||[]){const m=f.man,o=f.kk||m.own;e[m.id][2]=o?{yaw:o.yaw,fall:o.fall,x:o.x,z:o.z}:{yaw:f.yaw,fall:1}}}
+}
+// Hit from the side: it turns him part of the way round to the tackler, and he goes over away from him on to his hip and shoulder
+export class SideHit extends Duet{
+  script(a,b){this.back=min(this.back,1.15);this.wide=.08;super.script(a,b);const U=this.U,y=a.yaw(this.t0+this.C),f=atan2(-this.D[0],-this.D[1]),d=wrap(f-y);this.short=-Math.sign(d)*min(.85,abs(d)*.45);
+    this.pl[0][2]={n:'140_08',mir:0,x:.46,keys:[[U-.10,1.35],[U+.40,1.85],[U+.75,2.35],[U+1.10,3.10],[U+1.50,3.75],[U+1.95,4.40],[U+2.45,4.95],[U+2.80,5.45]]}}
+}
+// Run down from the side at speed: the tackler dives and gets his legs, he goes over his shoulder with his own speed and comes up out of the roll.
+// One real take from the hit until he stands (128_11 or 127_24); the tackler lands on his chest, slides and pushes himself up (140_02)
+export class Trip extends Duet{
+  get reach_(){return .86}
+  script(a,b){const C=this.C,L=a.L;this.fs=C;const N=this.N=C+.66;this.U=C+1.08;const X=this.X=C+1.12;this.db=C+.66;const h=hypot(...this.v0)||1,H=this.H=[this.v0[0]/h,this.v0[1]/h],D=this.D;
+    // which take, which way round, which moment: the one whose legs are where his are
+    let bd=9e9,c={n:'128_11',mir:0,u:.12};for(const n of['128_11','127_24'])for(const mir of[0,1])for(let u=.04;u<.24;u+=1/30){const b_=book(L)[n],e=this.dist(a,b_.s+Math.round((u-b_.t0)*L.fps),mir);if(e<bd){bd=e;c={n,mir,u}}}
+    this.pl=[[{n:c.n,mir:c.mir,x:.26,keys:[[C-.05,c.u],[C+2.40,c.u+2.40]]}],
+      [{n:'127_23',x:.30,keys:[[C-.30,.02],[C,.36],[C+.26,.56]]},{n:'140_02',x:.42,keys:[[C+.24,1.55],[C+.85,1.60],[X,1.75],[X+.40,2.45],[X+.80,3.25],[X+1.20,4.05],[X+1.60,4.75],[X+1.90,5.15]]}]];
+    const mir=this.side(b,'127_23',.12);for(const q of this.pl[1])q.mir=mir;
+    // he dives across at him, more the way they are both running than square at him
+    const F=[H[0]*.85+D[0]*.75,H[1]*.85+D[1]*.75],l=hypot(...F);this.aim=[F[0]/l,F[1]/l]}
+  give(i,g,g2){return i?[0,this.sd*.15*g,0]:[.20*g2,0,0]}
+  move(dt){const t=this.t,{C,X,S0,H,D,aim}=this,[a,b]=this.F;
+    const clip=f=>{const p=f.ref.parts[f.ref.parts.length-1],c=f.ref.b[p.n],L=f.man.L,k=p.mir?-1:1,u=Ref.key(p.keys,t),u0=Ref.key(p.keys,t-dt),i=(c.s+Math.floor(cl((u-c.t0)*L.fps,0,c.l-1)))*3,r=(u-u0)/dt*f.man.S,s=sin(f.yaw),q=cos(f.yaw),vx=L.v[i]*k,vz=L.v[i+1];return[(vx*q+vz*s)*r,(-vx*s+vz*q)*r]};
+    if(t<C){a.x=a.hx;a.z=a.hz}else{const k=exp(-(t-C)/.15),v=clip(a),push=1.1*S0*ss(C,C+.08,t)*exp(-(t-C)/.35);a.x+=(v[0]*(1-k)+this.v0[0]*k+D[0]*push)*dt;a.z+=(v[1]*(1-k)+this.v0[1]*k+D[1]*push)*dt}
+    const A=(.62+.22*ss(C+.05,C+.40,t))*S0,gx=a.x-aim[0]*A-H[0]*.20*S0,gz=a.z-aim[1]*A-H[1]*.20*S0,/* his head goes behind the runner's legs, not through them */w=ss(C-.22,C+.03,t),off=C+.34;
+    if(t<off){const x=b.x,z=b.z;b.x=b.hx+(gx-b.hx)*w;b.z=b.hz+(gz-b.hz)*w;if(t>C+.03){b.x=gx;b.z=gz}this.vb=[(b.x-x)/dt,(b.z-z)/dt]}
+    else{const k=1-ss(off,off+.75,t);b.x+=this.vb[0]*k*dt;b.z+=this.vb[1]*k*dt;if(t>X){const v=clip(b);b.x+=v[0]*dt;b.z+=v[1]*dt}}
+    const turn=(f,y)=>{f.yaw+=cl(wrap(y-f.yaw),-7*dt,7*dt)};if(t>C-.1)turn(a,atan2(H[0]+D[0]*.22,H[1]+D[1]*.22));if(t>C-.3&&t<C+.5)turn(b,atan2(aim[0],aim[1]))}
+  // one arm across his thighs, one behind them; they pull free as he goes over
+  grips(i,o,t){if(i===0)return;const{C,aim}=this,A=this.ids[0],S=A.S,w=ss(C-.14,C+.02,t)*(1-ss(C+.26,C+.44,t)),lf=[aim[1],-aim[0]];if(w<=0)return;const at=(j,k)=>[0,1,2].map(m=>A.wp[B.hip*3+m]*(1-k)+A.wp[j*3+m]*k);
+    for(const s of[1,-1]){const L=at(B.ll,.55),R=at(B.rl,.55),p=[0,1,2].map(m=>(L[m]+R[m])/2);o.hands.push({s,p:[p[0]+lf[0]*s*.15*S+aim[0]*.08*S,max(.10*S,p[1]),p[2]+lf[1]*s*.15*S+aim[1]*.08*S],w,ease:34,pole:[.8,-.5,-.2],curl:-.9})}}
 }

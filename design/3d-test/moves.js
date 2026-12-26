@@ -196,6 +196,8 @@ export class Man{
         // and the sleeve doesn't spin: each bone keeps last frame's twist, turns with its new direction, then eases to the twist it should have
         [a,e].forEach((b,n)=>{const c=[0,0,0,1],o=st.t||(st.t=[]);qm(c,0,iq,0,wq,b*4);if(o[n]){qv(T3,0,o[n],0,sd,0,0);const x=[T3[0],T3[1],T3[2]];qv(T3,0,c,0,sd,0,0);const z=mq(qbt(x[0],x[1],x[2],T3[0],T3[1],T3[2]),o[n]);slerpTo(z,0,c,0,u*.6);o[n]=z}else o[n]=c;qm(T4,0,cq_,0,o[n],0);wq.set(T4,b*4)});
         const hc=[0,0,0,1];qm(hc,0,iq,0,H,0);if(!st.h){st.h=hc.slice();st.g=hc.slice()}slerpTo(st.h,0,hc,0,v);slerpTo(st.g,0,st.h,0,v);qm(wq,h*4,cq_,0,st.g,0)}}}
+  // a hand held at a point with the elbow left on the side it is already on
+  pin(sd,P){const wp=this.wp,wq=this.wq,S=this.S,a=sd>0?B.la:B.ra,e=a+1,h=a+2,A=[wp[a*3],wp[a*3+1],wp[a*3+2]],r=solve(A,P,[wp[e*3]-A[0],wp[e*3+1]-A[1],wp[e*3+2]-A[2]],.325*S,.285*S),turn=(b,w)=>{qv(T3,0,wq,b*4,sd,0,0);const z=qbt(T3[0],T3[1],T3[2],w[0],w[1],w[2]);qm(T4,0,z,0,wq,b*4);wq.set(T4,b*4)};turn(a,r.d1);turn(e,r.d2);for(let m=0;m<3;m++){wp[e*3+m]=A[m]+r.d1[m]*.325*S;wp[h*3+m]=wp[e*3+m]+r.d2[m]*.285*S}}
   // on its way there a hand goes round his body, never through it: pushed out to his own side of the trunk
   round(p,sd){const c=B.chest*4,S=this.S,q=this.wq,b=B.chest*3,iq=[-q[c],-q[c+1],-q[c+2],q[c+3]];qv(T3,0,iq,0,(p[0]-this.wp[b])/S,(p[1]-this.wp[b+1])/S,(p[2]-this.wp[b+2])/S);const y=T3[1],k=cl((y+.72)/.12,0,1)*cl((.24-y)/.12,0,1);if(k<=0)return;const x=T3[0]+sd*.10,z=T3[2]-.02,l=hypot(x/.33,z/.19);if(l>=1)return;const f=1+(1/Math.max(l,.05)-1)*k;qv(T3,0,q,c,x*f-sd*.10,y,z*f+.02);for(let m=0;m<3;m++)p[m]=this.wp[b+m]+T3[m]*S}
   // a hand goes to a point: H={s:side 1 left/-1 right, p:[x,y,z] world or c:[x,y,z] from the chest, w, pole, palm}
