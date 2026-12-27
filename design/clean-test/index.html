@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Gridiron clean look</title>
-<meta name="claude:search" content="A private look test for a football game: one real pass play from the game's sim, the Lead throw, with 22 clean stylized 3D players, planted feet and designed moves for the throw, catch and tackle, plus replay, slow motion, camera buttons and a frame rate counter.">
+<meta name="claude:search" content="A private look test for a football game: seven real pass plays from the game's sim with 22 clean stylized 3D players, planted feet and designed moves for the throw, catches and tackles, plus buttons to switch plays, replay, slow motion, camera buttons and a frame rate counter.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <style>
 @font-face{font-family:"Barlow Condensed";src:url(barlow-condensed-latin-700-normal.woff2) format("woff2");font-weight:600 700;font-style:normal}
@@ -23,6 +23,8 @@ button{flex:1;min-height:44px;border:0;background:none;color:var(--ink);font:700
 <div id="load"><b>GRIDIRON CLEAN LOOK</b><p id="msg">Starting…</p></div>
 <div id="top"><div class="box" id="rate"><span id="fps">–</span><small>fps</small><span id="slow"></span></div><div class="box" id="now">At the line</div></div>
 <div id="bar">
+<div class="row"><div><button data-k="pl" data-v="lead">Lead</button><button data-k="pl" data-v="hitch">Hitch</button><button data-k="pl" data-v="tight">Tight</button><button data-k="pl" data-v="deep">Deep</button></div></div>
+<div class="row"><div><button data-k="pl" data-v="contested">Contested</button><button data-k="pl" data-v="breakup">Breakup</button><button data-k="pl" data-v="beaten">Beaten</button></div></div>
 <div class="row"><div><button data-k="cam" data-v="game">Game</button><button data-k="cam" data-v="close">Close</button><button data-k="cam" data-v="side">Side</button></div></div>
 <div class="row"><div><button data-k="rate" data-v="1">1x</button><button data-k="rate" data-v="0.5">½</button><button data-k="rate" data-v="0.25">¼</button></div><div><button id="again">Replay</button><button id="hold">Pause</button></div></div>
 </div>

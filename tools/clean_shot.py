@@ -5,7 +5,7 @@ import argparse, base64, functools, http.server, os, threading, cv2, numpy as np
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); a = argparse.ArgumentParser()
 for k, d in dict(at='0', cam='game', only='', js='', out='/tmp/c.jpg', who='').items(): a.add_argument('--' + k, default=d)
-a.add_argument('--from', dest='fr', default='start'); a.add_argument('--yaw', type=float, default=0); a.add_argument('--pit', type=float, default=0); a.add_argument('--w', type=int, default=412); a.add_argument('--h', type=int, default=915); a.add_argument('--scale', type=float, default=1); a.add_argument('--cols', type=int, default=7); a.add_argument('--dir', default='clean-test'); A = a.parse_args()
+a.add_argument('--play', default='lead'); a.add_argument('--from', dest='fr', default='start'); a.add_argument('--yaw', type=float, default=0); a.add_argument('--pit', type=float, default=0); a.add_argument('--w', type=int, default=412); a.add_argument('--h', type=int, default=915); a.add_argument('--scale', type=float, default=1); a.add_argument('--cols', type=int, default=7); a.add_argument('--dir', default='clean-test'); A = a.parse_args()
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=R + '/design/' + A.dir)); threading.Thread(target=s.serve_forever, daemon=True).start()
@@ -14,6 +14,7 @@ with sync_playwright() as p:
     g.on('pageerror', lambda e: er.append(str(e))); g.on('console', lambda m: m.type == 'error' and er.append(m.text[:900])); g.add_init_script('window.__still=1'); g.goto(f'http://127.0.0.1:{s.server_port}/index.html', wait_until='domcontentloaded')
     try: g.wait_for_function('window.__t', polling=200, timeout=60000)
     except Exception: print('NOT READY', g.text_content('#msg'), er[:4]); raise SystemExit(1)
+    g.evaluate('k=>__t.show(k)', A.play)
     if A.js: print(g.evaluate(A.js))
     F = []
     for t in A.at.split(','):
