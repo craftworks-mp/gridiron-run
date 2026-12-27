@@ -1,7 +1,7 @@
 const N=__N__,out={},err={};const kinds=Object.keys(__K).filter(k=>!['any','big','run2','qbhit','oobhit','moves'].includes(k));const med=a=>{a=a.slice().sort((x,y)=>x-y);return a.length?+a[Math.floor(a.length/2)].toFixed(2):null},p95=a=>{a=a.slice().sort((x,y)=>x-y);return a.length?+a[Math.floor(a.length*.95)].toFixed(2):null};
 const S0=CG.S0,NB=15;let ms0=CG.ms.length;
-for(const k of kinds){const L=__L.filter(e=>cgCan(e)&&__K[k](e)).slice(0,N),R={n:0,fail:0,slide:[],low:[],ballJump:[],ballJumpT:{},hipJump:[],yaw:[],endOff:[],who:{}};out[k]=R;
-  for(const e of L){V.mine=true;V.los=e.yl;const h=cgBuild(e);if(!h){R.fail++;continue}try{await h.ready}catch(x){R.fail++;const m=String(x).slice(0,160);err[m]=(err[m]||0)+1;continue}R.n++;const c=h.clip,HZ=60;let bj=0,bt=0,hj=0,hw='';
+for(const k of kinds){const L=__L.filter(e=>(cgCan(e)||cgKCan(e))&&__K[k](e)).slice(0,N),R={n:0,fail:0,slide:[],low:[],ballJump:[],ballJumpT:{},hipJump:[],yaw:[],endOff:[],who:{}};out[k]=R;
+  for(const e of L){V.mine=true;V.los=e.yl;const h=cgKCan(e)?cgKick(e,e.yl):cgBuild(e);if(!h){R.fail++;continue}try{await h.ready}catch(x){R.fail++;const m=String(x).slice(0,160);err[m]=(err[m]||0)+1;continue}R.n++;const c=h.clip,HZ=60;let bj=0,bt=0,hj=0,hw='';
     for(let i=1;i<c.nE;i++){const a=c.ball.p,d=Math.hypot(a[i*3]-a[i*3-3],a[i*3+1]-a[i*3-2],a[i*3+2]-a[i*3-1])*HZ;const t=i/HZ;if(d>bj&&!(c.MODE==='pass'&&t>=c.THR-.02&&t<=c.ARR+.02)&&t>c.SN+.02&&t<c.LT){bj=d;bt=t}if(!isFinite(d)){bj=999;bt=t}}
     R.ballJump.push(bj);if(bj>22){const q=(bt-c.SN<.4?'snap':Math.abs(bt-c.ARR)<.2?'take':Math.abs(bt-c.TC)<.5?'hit':'other');R.ballJumpT[q]=(R.ballJumpT[q]||0)+1}
     let sl=[],low=0;for(const id in c.men){const P=c.men[id].P;for(let i=1;i<c.nE;i++){const d=Math.hypot(P[i*45]-P[i*45-45],P[i*45+2]-P[i*45-43])*HZ;if(d>hj){hj=d;hw=id+'@'+(i/HZ-c.SN).toFixed(1)}}

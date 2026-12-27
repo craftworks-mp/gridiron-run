@@ -39,14 +39,15 @@ export function boot(cvs){
   let cur=null,G=[0,0,0],W=390,H=720,last=0;const o={p:new Float32Array(NB*3),q:new Float32Array(NB*4)},pel={},C={init:true,f:46,x:0,z:0,cel:0,zm:1};
   function show(h){for(const g of men.values())g.show(false);cur=h;h.list=h.play.men.map(m=>{const g=body(h.kits[m.id]);g.show(true);g.id=m.id;return g});C.init=true;C.cel=0;if(field){field.lines(h.play.los,h.play.togo);if(h.play.ends)field.ends(...h.play.ends)}last=0}
   function pose(t){const A=cur.clip,u=cl(t*HZ,0,A.nE-1.001),i=Math.floor(u),f=u-i,L=cur.list;for(let n=0;n<L.length;n++){const g=L[n],b=A.men[g.id];read(b,i,f,o);g.set(o.p,o.q,b.S);pel[g.id]=[o.p[0],o.p[1],o.p[2]];M4.makeScale(1.15*b.S,1,b.S).setPosition((o.p[0]+o.p[3])/2,.04+n*.0004,(o.p[2]+o.p[5])/2);blobs.setMatrixAt(n,M4)}
-    blobs.count=L.length;blobs.instanceMatrix.needsUpdate=true;G=[0,1,2].map(k=>lp(A.ball.p[i*3+k],A.ball.p[i*3+3+k],f));const q=[0,0,0,0];qread(A.ball.q,i*4,i*4+4,1,f,q);ball.position.set(...G);ball.quaternion.set(...q)}
+    blobs.count=L.length;blobs.instanceMatrix.needsUpdate=true;G=[0,1,2].map(k=>lp(A.ball.p[i*3+k],A.ball.p[i*3+3+k],f));const q=[0,0,0,0];qread(A.ball.q,i*4,i*4+4,1,f,q);ball.position.set(...G);{/* a kick is far away for most of its flight: drawn a little bigger so it can be followed */const P=cur.play;ball.scale.setScalar(S0*(P.pk&&t>A.THR?1+(P.sp==='fg'?.9:.45)*ss(A.THR+.1,A.THR+.7,t)*(1-ss(A.ARR-.2,A.ARR+.4,t)*(P.sp==='fg'?0:1)):1))}ball.quaternion.set(...q)}
   // the game camera: behind the offense, easing after the ball. x.zoom: closer on big moments, x.cel: down to the man who scored, x.at: the pregame sweep
   function camera(t,dt,x){const A=cur.clip,P=cur.play,k=r=>C.init?1:1-Math.exp(-dt*r),pass=P.mode==='pass',los=P.los;let bx=G[0],az=Math.min(G[2],Z(los)+2.5),g=pass?ss(A.THR+.1,A.THR+1.1,t):P.mode==='idle'?0:ss(A.ARR+.2,A.ARR+1.4,t);
     if(pass&&t>A.THR&&t<A.ARR)bx=G[0]+(A.CP[0]-G[0])*.75*ss(A.THR+.05,A.THR+.5,t);
     if(P.next!=null&&t>A.END+1.3){const w=ss(A.END+1.3,A.END+2.6,t);az=lp(az,Z(P.next)+2.5,w);bx*=1-w;g*=1-w}
     if(x.at!=null)az=Z(x.at);const z=Math.max(az-3,Z(96)),asp=cam.aspect;C.x+=(bx*(.18+.72*g)-C.x)*k(2.6);C.z+=(z-C.z)*k(3.2);C.g=C.init?g:C.g+(g-C.g)*k(4);C.zm+=((x.zoom||1)-C.zm)*k(4);C.cel+=((x.cel?1:0)-C.cel)*k(2.4);
     const w=(asp<.75?1:.72)*(1-.30*C.g);let p=[C.x*(.8+.15*C.g),25*w,C.z+46*w],l=[C.x,0,C.z-13+4.5*C.g],f=(asp<.75?46-4*C.g:36)/C.zm;
-    if(C.cel>.002&&x.cel&&pel[x.cel]){const c=pel[x.cel],e=ss(0,1,C.cel),q=[c[0]*.75,6.5,c[2]+15];p=p.map((v,i)=>lp(v,q[i],e));l=l.map((v,i)=>lp(v,[c[0],1.9,c[2]][i],e));f=lp(f,40,e)}
+    if(C.cel>.002&&x.cel&&pel[x.cel]){const c=pel[x.cel],e=ss(0,1,C.cel),q=[c[0]*.75,6.5,c[2]+15];p=p.map((v,i)=>lp(v,q[i],e));l=l.map((v,i)=>lp(v,[c[0],1.9,c[2]][i],e));f=lp(f,29,e)}
+    if(P.sp==='fg'){const h=Math.max(0,G[1]-3);p=[G[0]*.12,8.2,Z(los-7)+16];l=[G[0]*.45,2.0+h*.16,Z(los-7)-13];f=asp<.75?46:34}
     C.init=false;if(x.sx){p[0]+=x.sx*.05;p[1]+=x.sy*.05}cam.position.set(...p);cam.lookAt(...l);if(Math.abs(cam.fov-f)>.01){cam.fov=f;cam.updateProjectionMatrix()}cam.updateMatrixWorld();if(field){/* the posts behind the offense would stand right in front of the lens */const v=p[2]<Z(-10.6)-1;if(field.near[0].visible!==v)for(const m of field.near)m.visible=v}
     const F=[l[0]*.5,l[2]+5];key.target.position.set(F[0],0,F[1]);key.position.set(F[0]-24,46,F[1]+20)}
   // sharpness follows the phone: long frames draw a little softer, spare room sharpens again

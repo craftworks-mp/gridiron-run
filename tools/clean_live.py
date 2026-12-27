@@ -32,7 +32,7 @@ with sync_playwright() as p:
     except Exception: pass
     pg.wait_for_selector('#hub.on')
     if pg.query_selector('#frHire'): pg.click('#frHire'); pg.click('#hireGo')
-    ev("""window.__log=[];const a0=animate;animate=a=>{const e=LASTEV||{},t0=performance.now();window.__log.push([a.cg?'clean':'OLD',e.kind,e.type||'',e.result||'',e.trick||'',e.kneel?'kneel':'',V.mine?'me':'them',a.cg?a.cg.waited||0:'',V.cond?'fast':'key']);return a0(a)}""")
+    ev("""window.__log=[];const a0=animate;animate=a=>{const e=LASTEV||{},t0=performance.now();window.__log.push([a.cg?'clean':'OLD',e.kind,e.type||'',e.result||'',e.trick||'',e.kneel?'kneel':'',V.mine?'me':'them',a.cg?a.cg.waited||0:'',V.cond?'fast':'key',V.skip?'skip':'',V.auto?'auto':'',lsGet('gr_err')?1:0,V.cgn?'next':'',V.los]);return a0(a)}""")
     pg.click('#play'); pg.wait_for_timeout(300); pg.click('#cmX'); t0 = time.time(); k = 0; seen = 0
     while time.time() - t0 < A.secs:
         try: st = ev("return{p:$('#prompt').classList.contains('on'),fin:$('#fin').classList.contains('on'),v:!!V}")
@@ -54,4 +54,4 @@ with sync_playwright() as p:
     L = ev('return window.__log'); print(len(L), 'drawn'); C = {}
     for x in L: C[(x[0], x[1], x[2], x[3], x[4], x[5])] = C.get((x[0], x[1], x[2], x[3], x[4], x[5]), 0) + 1
     for q, n in sorted(C.items()): print(n, *q)
-    w = [x[7] for x in L if x[0] == 'clean']; print('waited at the cut (ms):', w); print(ev("return V?{q:V.q,clock:V.clock,score:V.score,ms:CG&&CG.ms.map(Math.round).slice(-12),sharp:CG&&CG.sharp}:0")); print('crash log', ev("return JSON.stringify(lsGet('gr_err')||0)")[:900]); print('errors', [e for e in er if 'GPU stall' not in e][:5]); b.close()
+    [print('old view:', x) for x in L if x[0] == 'OLD' and x[1] != 'driveEnd'][:12]; w = [x[7] for x in L if x[0] == 'clean']; print('waited at the cut (ms):', w); print(ev("return V?{q:V.q,clock:V.clock,score:V.score,ms:CG&&CG.ms.map(Math.round).slice(-12),sharp:CG&&CG.sharp}:0")); print('crash log', ev("return JSON.stringify(lsGet('gr_err')||0)")[:900]); print('errors', [e for e in er if 'GPU stall' not in e][:5]); b.close()
