@@ -2201,12 +2201,21 @@ function cgPlay(ev,a){const M=a.meta,K=ev.trk,HZ=30,n=Math.ceil(a.dur*HZ)+1,S0=M
   else{P.mode='pass';P.thr=M.thr;P.arr=M.arr;const F=K.ft,la=K.land||[26.65,5];let at=F&&F.at||null;if(ev.result==='int'){car=ev.retBy||K.by||M.cd;at=F&&F.dat||at;by=K.by!==car?K.by:null}else if(ev.result!=='complete'){car=ev.slot&&p[ev.slot]?ev.slot:'WR1';if(car==='QB')car='WR1';P.drop=1;by=null}
     if(P.thr==null)return null;if(P.arr==null||P.arr<=P.thr)P.arr=P.thr+.3;P.catch={at:at?[at[0],at[1],at[2]]:[la[0],la[1],1.15]};
     if(F&&F.d&&F.dat&&F.at&&ev.contested&&ev.result!=='int'&&Math.hypot(F.dat[0]-F.at[0],F.dat[1]-F.at[1])<1.2)P.fight={d:F.d,won:ev.result!=='complete'};
-    if(P.drop){const pts=[[P.arr,P.catch.at[0],P.catch.at[1],P.catch.at[2]]];if(lb){for(const q of lb)pts.push([S0+q[0],q[1],q[2],q[3]]);pts.sort((x,y)=>x[0]-y[0])}else for(let t=P.arr+.06;t<=a.dur;t+=.06){const b=a.ball(t);pts.push([t,b.fx,b.ay-L,b.h])}P.loose=pts.filter((q,i)=>!i||q[0]>pts[i-1][0]+.001)}}
-  P.car=p[car]?car:'RB';
+    if(ev.how==='throwaway'||ev.result==='grounding'){/* nobody is meant to catch it: a high one over the sideline, or into the grass by a man's feet */
+      const i=Math.min(n-1,Math.round(P.thr*HZ)),q=p.QB,x0=q[i*2],y0=q[i*2+1],d=Math.hypot(la[0]-x0,la[1]+L-y0),out=la[0]<0||la[0]>2*C,T=Math.max(.35,d/(out?15:19)),vx=(la[0]-x0)/T,vy=(la[1]+L-y0)/T,k=out?.35:.45;let c=car,bd=99;for(const r of['WR1','WR2','TE','FLEX','RB']){const z=Math.hypot(p[r][i*2]-la[0],p[r][i*2+1]-L-la[1]);if(z<bd){bd=z;c=r}}
+      car=c;P.away=1;P.arr=P.thr+T;P.catch={at:[la[0],la[1],.12]};P.loose=[[0,0,.12],[.13,.13,.42],[.27,.26,.55],[.41,.38,.38],[.53,.47,.1],[.62,.53,.22],[.72,.59,.1],[1.1,.72,.08]].map(([t,u,h])=>[P.arr+t,la[0]+vx*k*u,la[1]+vy*k*u,h])}
+    else if(P.drop&&lb&&ev.loose==='tip'&&K.loose-K.thr<.12){/* knocked down at the line by the man standing where the ball came loose */
+      const i=Math.min(n-1,Math.round(P.thr*HZ)),b=lb[0];let bd=99;for(const r of DEF){const z=Math.hypot(p[r][i*2]-b[1],p[r][i*2+1]-L-b[2]);if(z<bd){bd=z;P.bat=r}}const z=Math.hypot(p.QB[i*2]-b[1],p.QB[i*2+1]-L-b[2]);P.arr=P.thr+Math.max(.09,Math.min(.18,z/20));P.catch={at:[b[1],b[2],2]};P.loose=lb.map(q=>[P.arr+q[0]-lb[0][0],q[1],q[2],q[3]])}
+    else if(P.drop){const pts=[[P.arr,P.catch.at[0],P.catch.at[1],P.catch.at[2]]];if(lb){for(const q of lb)pts.push([S0+q[0],q[1],q[2],q[3]]);pts.sort((x,y)=>x[0]-y[0])}else for(let t=P.arr+.06;t<=a.dur;t+=.06){const b=a.ball(t);pts.push([t,b.fx,b.ay-L,b.h])}P.loose=pts.filter((q,i)=>!i||q[0]>pts[i-1][0]+.001)}}
+  P.car=p[car]?car:'RB';if(P.mode==='pass'&&P.drop)P.end=Math.max(end,P.arr-S0+.15);
   // a fumble: the ball leaves him at the sim's own moment
   if(!P.drop&&lb&&ev.loose==='fumble'){P.car=p[ev.fumBy]?ev.fumBy:P.car;P.loose=lb.map(q=>[S0+q[0],q[1],q[2],q[3]]);by=null;if(P.mode==='pass'){P.drop=0}if(P.loose[0][0]<P.arr+.1){P.arr=P.thr=Math.max(S0+.2,P.loose[0][0]-.15);if(P.mode==='pass'&&P.car==='QB')P.mode='keep'}}
   if(P.car==='QB'&&P.mode==='run')P.mode='keep';if(P.car==='QB'&&P.mode==='pass')return null;
-  P.by=by&&p[by]&&by!==P.car&&!ev.td&&!ev.oob&&M.tackle!==false&&!P.loose?by:null;
+  P.by=by&&p[by]&&by!==P.car&&!ev.td&&(ev.oob?K.by:M.tackle!==false)&&!P.loose?by:null;
+  // chat 2 (12/27): the sim's own skill moves, men knocked down, how many were in on it, the sideline, throwaways and balls batted at the line
+  P.mv=(K.mv||[]).filter(q=>p[q[0]]&&p[q[3]]).map(q=>[q[0],q[1],S0+q[2],q[3],q[4]]);P.fl=(K.fl||[]).filter(q=>p[q[0]]&&q[1]<=end+.05).map(q=>[q[0],S0+q[1]]);
+  if(ev.gangN>1)P.gang=ev.gangN;else if(M.type==='run')P.gang=1;if(ev.result==='sack')P.sack=1;if(ev.oob&&!ev.td&&!P.drop&&!P.loose)P.oob=1;
+  if(P.oob&&P.mode==='pass'&&!P.by&&end+S0-P.arr<.5&&P.catch&&Math.abs(P.catch.at[0]-C)>24.6)P.toe=1;
   // after the whistle they head for the next huddle; after a touchdown his men go to him
   const to={};if(nl!=null){const F=ready(nl);for(const m of men)to[m.id]=F[m.id]}else if(ev.td){const c=p[P.car],e=c.length,cx0=c[e-2],cy0=c[e-1];men.forEach((m,i)=>{if(m.id===P.car)return;const q=p[m.id],x=q[q.length-2],y=q[q.length-1],same=isD(m.id)===isD(P.car),d=Math.hypot(x-cx0,y-cy0)||1;if(same&&d<45)to[m.id]=[cx0+(x-cx0)/d*2.2+((i%3)-1)*1.1,cy0+(y-cy0)/d*2.2];else if(!same)to[m.id]=[x+(C-x)*.12,y-3]})}
   P.to=to;return P}

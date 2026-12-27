@@ -1,4 +1,4 @@
-const N=__N__,out={},err={};const kinds=Object.keys(__K).filter(k=>k!=='any'&&k!=='big');const med=a=>{a=a.slice().sort((x,y)=>x-y);return a.length?+a[Math.floor(a.length/2)].toFixed(2):null},p95=a=>{a=a.slice().sort((x,y)=>x-y);return a.length?+a[Math.floor(a.length*.95)].toFixed(2):null};
+const N=__N__,out={},err={};const kinds=Object.keys(__K).filter(k=>!['any','big','run2','qbhit','oobhit','moves'].includes(k));const med=a=>{a=a.slice().sort((x,y)=>x-y);return a.length?+a[Math.floor(a.length/2)].toFixed(2):null},p95=a=>{a=a.slice().sort((x,y)=>x-y);return a.length?+a[Math.floor(a.length*.95)].toFixed(2):null};
 const S0=CG.S0,NB=15;let ms0=CG.ms.length;
 for(const k of kinds){const L=__L.filter(e=>cgCan(e)&&__K[k](e)).slice(0,N),R={n:0,fail:0,slide:[],low:[],ballJump:[],ballJumpT:{},hipJump:[],yaw:[],endOff:[],who:{}};out[k]=R;
   for(const e of L){V.mine=true;V.los=e.yl;const h=cgBuild(e);if(!h){R.fail++;continue}try{await h.ready}catch(x){R.fail++;const m=String(x).slice(0,160);err[m]=(err[m]||0)+1;continue}R.n++;const c=h.clip,HZ=60;let bj=0,bt=0,hj=0,hw='';

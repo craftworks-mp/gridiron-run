@@ -2,13 +2,14 @@
 """Clean look in the real game: plays real games headless, hands chosen snaps to the clean view and tiles stills, or just times and checks them.
   python3 tools/clean_plays.py --kind run --n 2 --at -1,-.2,0,.3,.7 --from end --out /tmp/c.jpg      kinds: run complete incomplete int sack scramble throwaway keep fumble td toss rpo big
   python3 tools/clean_plays.py --check 80        works out 80 snaps of every kind and reports crashes, sliding feet, men in the grass and where the ball ends
---from: start snap thr arr end tc"""
+--from: start snap thr arr end tc mv (the first skill move) help (the second man in)
+--move juke|stiff|spin|truck|hurdle shows that move on a snap where the runner beat a man (the rarer ones hardly come up in a few games)"""
 import argparse, base64, functools, http.server, json, os, subprocess, tempfile, threading, cv2, numpy as np
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); a = argparse.ArgumentParser()
-for k, d in dict(kind='run', at='0', out='/tmp/c.jpg', js='', post='').items(): a.add_argument('--' + k, default=d)
+for k, d in dict(kind='run', at='0', out='/tmp/c.jpg', js='', post='', move='').items(): a.add_argument('--' + k, default=d)
 a.add_argument('--from', dest='fr', default='end'); a.add_argument('--n', type=int, default=1); a.add_argument('--skip', type=int, default=0); a.add_argument('--check', type=int, default=0); a.add_argument('--games', type=int, default=3)
-a.add_argument('--w', type=int, default=300); a.add_argument('--h', type=int, default=640); a.add_argument('--scale', type=float, default=1); a.add_argument('--cols', type=int, default=6); a.add_argument('--close', type=float, default=0); a.add_argument('--yaw', type=float, default=.5); a.add_argument('--seed', type=int, default=900); a.add_argument('--hud', type=int, default=0); a.add_argument('--who', default='')
+a.add_argument('--w', type=int, default=300); a.add_argument('--h', type=int, default=640); a.add_argument('--scale', type=float, default=1); a.add_argument('--cols', type=int, default=6); a.add_argument('--close', type=float, default=0); a.add_argument('--yaw', type=float, default=.5); a.add_argument('--seed', type=int, default=900); a.add_argument('--hud', type=int, default=0); a.add_argument('--who', default=''); a.add_argument('--only', type=int, default=0, help='hide everyone but the men in the move or the tackle')
 A = a.parse_args(); SITE = tempfile.mkdtemp(prefix='gr-clean-'); subprocess.run(['sh', R + '/tools/clean_stage.sh', SITE], check=True, stdout=subprocess.DEVNULL)
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -18,7 +19,7 @@ SAVE.speed=1;const o=E.schedule(gridRng(31),'pro')[2],f=(p,i)=>E.P.filter(q=>q.p
 const my={QB:f('QB',3),RB:f('RB',5),WR1:f('WR',4),WR2:f('WR',9),TE:f('TE',2),FLEX:f('WR',14),FLEX2:f('RB',8),OL:{name:ts.city+' O-Line',pos:'OL',ovr:ts.ol,pb:ts.pb,rb:ts.rb,fk:ts.fk,season:ts.season}};
 if(!SAVE.run)SAVE.run={diff:'pro',roster:my,mode:'full',sched:[],res:[]};show('game');setupView(my,o,'WEEK 3',o.fk,{time:'night',home:true,wx:'clear'});cgGame();stopLoop();window.__L=[];
 for(let i=0;i<GAMES;i++){const r=E.playAuto(gridRng(SEED+i),my,o,{diff:'pro',trk:true});window.__L.push(...r.events.filter(e=>e.kind==='play'))}
-window.__K={run:e=>e.type==='run'&&!e.kept&&!e.td&&!e.oob&&!e.loose&&e.trk&&e.trk.by,complete:e=>e.result==='complete'&&!e.td&&!e.oob&&!e.loose&&e.type==='pass',incomplete:e=>e.result==='incomplete'&&e.how!=='throwaway',throwaway:e=>e.how==='throwaway',int:e=>e.result==='int',sack:e=>e.result==='sack',scramble:e=>e.result==='scramble',keep:e=>!!e.kept,fumble:e=>e.loose==='fumble',td:e=>e.td&&e.type==='pass',tdrun:e=>e.td&&e.type==='run',toss:e=>/toss|sweep/.test(e.play||'')&&e.type==='run',big:e=>e.yards>18,moves:e=>e.trk&&e.trk.mv&&e.trk.mv.length>1,oob:e=>e.oob&&!e.td,any:e=>1};
+window.__K={run:e=>e.type==='run'&&!e.kept&&!e.td&&!e.oob&&!e.loose&&e.trk&&e.trk.by,complete:e=>e.result==='complete'&&!e.td&&!e.oob&&!e.loose&&e.type==='pass',incomplete:e=>e.result==='incomplete'&&e.how!=='throwaway',throwaway:e=>e.how==='throwaway',int:e=>e.result==='int',sack:e=>e.result==='sack',scramble:e=>e.result==='scramble',keep:e=>!!e.kept,fumble:e=>e.loose==='fumble',td:e=>e.td&&e.type==='pass',tdrun:e=>e.td&&e.type==='run',toss:e=>/toss|sweep/.test(e.play||'')&&e.type==='run',big:e=>e.yards>18,moves:e=>e.trk&&e.trk.mv&&e.trk.mv.length>1,oob:e=>e.oob&&!e.td&&!e.trk.by,oobhit:e=>e.oob&&!e.td&&e.trk.by,toetap:e=>e.oob&&!e.td&&!e.trk.by&&e.type==='pass'&&e.trk.arr&&e.trk.end-e.trk.arr<.5,beat:e=>(e.trk.mv||[]).some(m=>m[4]),wrapped:e=>(e.trk.mv||[]).some(m=>!m[4]),gang:e=>e.gangN>2&&!e.td,batted:e=>e.how==='batted',run2:e=>e.type==='pass'&&(e.improv||e.boot)&&e.result==='complete',qbhit:e=>(e.trk.fl||[]).some(f=>f[0]==='QB'&&e.trk.thr&&Math.abs(f[1]-e.trk.thr)<.3),any:e=>1};
 return window.__L.length""".replace('GAMES', str(A.games)).replace('SEED', str(A.seed))
 CHECK = open(R + '/tools/clean_game_check.js').read() if os.path.exists(R + '/tools/clean_game_check.js') else ''
 er = []
@@ -36,12 +37,12 @@ with sync_playwright() as p:
     else:
         F = []
         for k in range(A.n):
-            i = ev(f"""const L=__L.filter(e=>cgCan(e)&&__K['{A.kind}'](e)),e=L[{A.skip + k}];if(!e)return null;V.mine=true;V.los=e.yl;V.down=e.down;V.togo=e.togo;const h=cgBuild(e);if(!h)throw Error('no play');await h.ready;for(const m of h.play.men)0;CG.show(h);V.cgc=h;window.__h=h;const c=h.clip;return{{play:e.play,yds:e.yards,res:e.result||e.type,by:h.play.by,car:h.play.car,kind:c.KIND,mode:h.play.mode,sn:c.SN,thr:c.THR,arr:c.ARR,end:c.END,tc:c.TC,tend:c.TEND,dur:h.a.dur}}""")
+            i = ev(f"""const L=__L.filter(e=>cgCan(e)&&__K['{A.kind}'](e)),e=L[{A.skip + k}];if(!e)return null;const mk='{A.move}';if(mk){{const m=e.trk.mv.find(m=>m[4])||e.trk.mv[0];m[1]=mk;e.trk.mv=[m]}}V.mine=true;V.los=e.yl;V.down=e.down;V.togo=e.togo;const h=cgBuild(e);if(!h)throw Error('no play');await h.ready;for(const m of h.play.men)0;CG.show(h);V.cgc=h;window.__h=h;const c=h.clip;if({A.only}){{const m=c.MVS[0]||[],k=[h.play.car,h.play.by,h.play.bat,m[0],m[3],...c.HELP];for(const g of h.list)if(!k.includes(g.id))g.show(false)}}return{{play:e.play,yds:e.yards,res:e.result||e.type,by:h.play.by,car:h.play.car,kind:c.KIND,mode:h.play.mode,sn:c.SN,thr:c.THR,arr:c.ARR,end:c.END,tc:c.TC,tend:c.TEND,dur:h.a.dur,mv:c.MVS.length?c.MVS[0][2]:c.TC,mvs:c.MVS.map(m=>m.join(' ')).join(),falls:c.FALLS.join(' | '),help:c.HELP.join(),rt:c.RT}}""")
             if not i: print('no more'); break
-            print({x: round(y, 2) if isinstance(y, float) else y for x, y in i.items()}); base = {'start': 0, 'snap': i['sn'], 'thr': i['thr'], 'arr': i['arr'], 'end': i['end'], 'tc': min(i['tc'], i['tend'])}[A.fr]
+            print({x: round(y, 2) if isinstance(y, float) else y for x, y in i.items()}); base = {'start': 0, 'snap': i['sn'], 'thr': i['thr'], 'arr': i['arr'], 'end': i['end'], 'tc': min(i['tc'], i['tend']), 'mv': i['mv'], 'help': min(i['tc'], i['tend']) + .12}[A.fr]
             for t in A.at.split(','):
                 T = base + float(t)
-                if A.close: ev(f"""const h=__h,o={{still:1}};CG.draw({T},.01,o);const c=CG.pel['{A.who}'||h.play.car],y={A.yaw},d={A.close};CG.cam.position.set(c[0]+Math.sin(y)*d,2.6,c[2]+Math.cos(y)*d);CG.cam.lookAt(c[0],1.3,c[2]);CG.cam.fov=38;CG.cam.updateProjectionMatrix();CG.cam.updateMatrixWorld();CG.again()""")
+                if A.close: ev(f"""const h=__h,o={{still:1}};CG.draw({T},.01,o);const c=CG.pel['{A.who}'||h.play.bat||h.play.car],y={A.yaw},d={A.close};CG.cam.position.set(c[0]+Math.sin(y)*d,2.6,c[2]+Math.cos(y)*d);CG.cam.lookAt(c[0],1.3,c[2]);CG.cam.fov=38;CG.cam.updateProjectionMatrix();CG.cam.updateMatrixWorld();CG.again()""")
                 else: ev(f"CG.reset();for(let u={T}-2;u<{T};u+=.1)if(u>=0)CG.draw(u,.1,{{still:1}});CG.draw({T},.01,{{still:1}})")
                 d = ev("CG.again();return CG.cvs.toDataURL('image/jpeg',.9)"); im = cv2.imdecode(np.frombuffer(base64.b64decode(d.split(',')[1]), np.uint8), 1); cv2.putText(im, t, (6, 18), 0, .5, (255, 255, 255), 1, cv2.LINE_AA); F.append(im)
         while len(F) % A.cols and len(F) > A.cols: F.append(F[0] * 0)
