@@ -59,7 +59,7 @@
   // a / c / i / y: throws by depth (3, 8, 16, 25, 45 yd), completion = c0 + c1 x how open he thought the man was (cap c2), picked = i0 x exp(-i1 x open), yards after = y0 + y1 x open.
   // K: what keeping the drive alive is worth (yd). sack: yards lost + the strip risk. haz: how fast a pocket goes bad per second, hazT: more so after 2.2 s.
   const QV = { a: [3, 8, 16, 25, 45], c0: [0.4, 0.26, 0.23, 0.2, 0.02], c1: [0.085, 0.115, 0.08, 0.055, 0.02], c2: [0.77, 0.74, 0.64, 0.46, 0.12], i0: [0.12, 0.15, 0.18, 0.18, 0.15], i1: [0.58, 0.42, 0.32, 0.18, 0.05], y0: [0.4, 2.5, 3, 3, 2], y1: [1.3, 1, 1, 1.8, 1],
-    K: 28, td: 25, last: 0.38, int: 300, punt: 0.008, care: 0.003, sack: 7, strip: 3, haz: 0.1, hazT: 0.12, second: 0.95, loose: 8, tick: 0.1, run: 1.5, ins: 1.8, aw: 6, ground: 9 };
+    K: 28, td: 25, last: 0.38, int: 300, punt: 0.008, care: 0.003, sack: 7, strip: 3, haz: 0.1, hazT: 0.12, second: 0.95, loose: 8, tick: 0.1, run: 1.5, ins: 1.8, aw: 6, ground: 9, decoy: 0.2, scrL: 1.5, scrT: 0.1, scrK: 5, clk: 3.4, clkK: 5, near: 44 };
   // chance a drive picks up its first down from here (rough NFL averages: 2nd and 10 about 54%, 3rd and 5 about 45%)
   const serP = (d, togo) => togo <= 0 ? 1 : d <= 1 ? 0.67 : d === 2 ? 0.85 * Math.exp(-0.045 * togo) : d === 3 ? 0.75 * Math.exp(-0.1 * togo) : 0;
   const HOLEX = { A: 0.25, B: 3.15, C: 5.3, D: 8, E: 12.5 };
@@ -328,7 +328,7 @@
       // ...and never before the QB's drop for that depth is done (3-step for quick routes, 5-step intermediate, 7-step deep)
       const cutv = one ? r.top : (() => { const n = r.wps[1], a1 = Math.atan2(w0[1] - r.y, w0[0] - r.x), a2 = Math.atan2(n[1] - w0[1], n[0] - w0[0]); return cutV(r, Math.abs(Math.atan2(Math.sin(a2 - a1), Math.cos(a2 - a1)))); })();
       const dep = (one && r.deep ? 15 : w0[1]), drop = OPT ? QBI.rpoD : dep <= 1 ? PHYS.drop0 : dep <= 6 ? PHYS.drop3 : dep <= 15 ? PHYS.drop5 : PHYS.drop7;
-      r.bt = Math.max(drop + PHYS.dropAl[al], 0.12 + runT(r, hyp(dx, dy) + (one && r.deep ? 0 : CLEAR[r.route] || 0)) + (one ? 0 : clamp((r.top - cutv) / r.brk, 0, 1) * 0.3 + r.plT)); /* (12/23) off the line on his own sprint curve, sinking into the cut, the plant */ }
+      r.bt = Math.max(drop + PHYS.dropAl[al], 0.12 + runT(r, hyp(dx, dy) + (one && r.deep ? 0 : CLEAR[r.route] || 0)) + (one ? 0 : clamp((r.top - cutv) / r.brk, 0, 1) * 0.3 + r.plT)); if (r.route === 'bubble') r.bt = Math.min(r.bt, 0.85); /* (12/23) off the line on his own sprint curve, sinking into the cut, the plant */ }
     const brk = r => (hot && !r.deep ? 0.95 : r.bt + (pa ? PHYS.paB[al] : 0)) - (CH[r.slot] || 0) * 0.25; // a trusted man gets the ball out on anticipation // deep balls go out on anticipation // a route is ready to throw to at its break
     let t = 0, phase = RUN ? 'mesh' : 'drop', read = 0, readT = 0, ball = null, carrier = null, res = null, pressT = null, feelT = null, pz = null, escaped = false, onRun = false, held = false;
     const looks = [];
@@ -508,8 +508,8 @@
     const intC = a => dn === 4 ? Math.max(3, 12 - a * 0.5) : Math.max(8, (QV.int + QV.K * p0) * (chase0 ? 0.6 : sit0 ? 1.35 : 1) * clamp(1 + (iq - 66) * QV.care, 0.55, 1.6) * (1 - clamp(a, 0, 30) * QV.punt)) /* picked off 30 yards downfield is closer to a punt */, SACK = QV.sack + QV.strip + QV.K * (p0 - serP(dn + 1, I.togo + 7)) + (I.yl < 8 ? 15 : 0), accK = ((qb.acc || 64) - 64) * 0.004, armK2 = ((qb.arm || 64) - 70) * 0.005;
     function evThrow(ay, v, tough) { const a = clamp(ay, 3, 45), w = clamp(v, -1.5, 5), k = a < 8 ? 0 : a < 16 ? 1 : a < 25 ? 2 : 3, f = (a - QV.a[k]) / (QV.a[k + 1] - QV.a[k]), L = q => q[k] + (q[k + 1] - q[k]) * f;
       const pc = clamp(Math.min(L(QV.c2), L(QV.c0) + L(QV.c1) * w) + accK + (a > 18 ? armK2 : 0) - (tough || 0), 0.03, 0.9), pi = Math.min(0.35, L(QV.i0) * Math.exp(-L(QV.i1) * w)); return pc * Ug(ay + Math.max(0.5, L(QV.y0) + L(QV.y1) * w)) - pi * intC(ay); }
-    const nOpt = clamp(Math.round(3 + (iq - 64) / 7), 2, 5), SEQ = order.map(x => O[x]).filter(r => r && rec.includes(r)); // how many men he can keep in his head at once
-    const prior = new Map(SEQ.map((r, i) => { const w = r.wps[r.wps.length - 1], dep = r.deep ? Math.max(20, w[1]) : w[1]; return [r, Math.max(0.5, evThrow(Math.min(dep, back - 1), 2.2, 0)) * (i < prim.length ? 0.95 : 0.72)]; }));
+    const nOpt = clamp(Math.round(3 + (iq - 64) / 7), 2, 5), SEQ = order.map(x => O[x]).filter(r => r && rec.includes(r)), SCR = !BOOT && !OPT && SEQ[0] && /^(screen|bubble)$/.test(SEQ[0].route) ? SEQ[0] : null; // SCR: a called screen, and who it's for. The other routes only clear defenders out, and the line lets the rush come, so there's little to wait for // how many men he can keep in his head at once
+    const prior = new Map(SEQ.map((r, i) => { const w = r.wps[r.wps.length - 1], dep = r.deep ? Math.max(20, w[1]) : w[1]; return [r, Math.max(0.5, evThrow(Math.min(dep, back - 1), 2.2, 0)) * (i < prim.length ? 0.95 : 0.72) * (SCR && r !== SCR ? QV.decoy : 1)]; }));
     if (!RUN || OPT === 'rpo') eyeR = SEQ[0] || null; const headUp = iq > 58 ? 0.45 + (iq - 64) * 0.008 : 0; // off the snap a good one looks at the safeties first; a raw one stares at his man
     function turnEyes() { if (carrier) return; const f = phase === 'drop' && t < headUp || !eyeR ? 0 : angTo((() => { const [x, y] = spotOf(eyeR, 0); return { x, y }; })()), k = (VS.turn + (iq - 64) * VS.turnK) * DT; gaze = wrapA(gaze + clamp(wrapA(f - gaze), -k, k)); lookAll(); }
     const onHim = r => { const [x, y] = spotOf(r, 0); return Math.abs(wrapA(Math.atan2(x - O.QB.x, y - O.QB.y) - gaze)); };
@@ -521,12 +521,12 @@
       for (const r of L) { const v = perc(r), x = evThrow(r.bAy, v, (onRun ? 0.06 : 0) + (pressT != null ? 0.05 : 0)) + (CH[r.slot] || 0) * 1.5 - (cold.has(r.slot) ? 2 : 0); r.evL = x; if (x > bv) { bv = x; bo = r; } } return [bo, bv]; }
     // what he expects if he holds it: the routes that haven't come open yet, against the chance (as he sees it) that somebody gets to him first
     const escP = clamp(0.25 + ((qb.mob || 64) - 64) * 0.012, 0.05, 0.6);
-    function evWait(bv, pk, side) { const hz = (hot ? 0.9 : QV.haz) + QV.hazT * Math.max(0, t - 2.2) + (feelT != null ? 0.45 : 0); let f = Math.max(QV.loose * Math.exp(-hz * 0.6) - Math.max(0, t - 3.6) * 2, bv * QV.second * Math.exp(-hz * 0.3));
+    function evWait(bv, pk, side) { const hz = (hot ? 0.9 : QV.haz) + QV.hazT * Math.max(0, t - 2.2) + (feelT != null ? 0.45 : 0); const c0 = SCR ? brk(SCR) + QV.scrT : QV.clk; let f = Math.max((SCR ? QV.scrL : QV.loose) * Math.exp(-hz * 0.6), bv * QV.second * Math.exp(-hz * 0.3)) - Math.max(0, t - c0) * (SCR ? QV.scrK : QV.clkK); // (12/27) the clock in his head counts against every reason to wait: with nothing open he used to hold it for 15 s
       SEQ.slice().sort((a, b) => Math.abs(brk(a) - t) - Math.abs(brk(b) - t)).slice(0, nOpt).forEach(r => { const tau = brk(r) - t; if (tau < 0.05 || (side && (r.g.x - O.QB.x) * side < -4)) return; f = Math.max(f, prior.get(r) * (r.hidN ? 0.6 : 1) * Math.exp(-hz * (tau + 0.15))); });
       const tH = pk < 99 ? Math.max(0, pk - 0.9) / 5.5 : 9, ps = clamp(1 - (tH - QV.last) / 0.5, 0, 1) * (1 - escP); return (1 - ps) * f - ps * SACK; }
     // (measured: a run he thinks is good for 0 / 2 / 4 yards is caught behind the line about 65 / 37 / 17% of the time.) His urge to run only counts for the part that gets going
     const evRun = () => { const pl = clamp(0.65 - 0.13 * runE, 0.06, 0.95); return (1 - pl) * (Ug(Math.max(runE, 1) + 1.5) + ins * QV.ins + 1) + pl * (Ug(-3) - QV.strip) - QV.run; }, inBox = () => O.QB.x > OLX[0] - 0.6 && O.QB.x < OLX[4] + 0.6;
-    const evAway = () => dn === 4 ? -99 : -QV.aw - (inBox() && !SEQ.some(r => ageOf(r) < 0.9 && hyp(r.g.x - O.QB.x, r.g.y - O.QB.y) < 30) ? QV.ground : 0);
+    const evAway = () => dn === 4 ? -99 : -QV.aw - (inBox() && !SEQ.some(r => ageOf(r) < 0.9 && hyp(r.g.x - O.QB.x, r.g.y - O.QB.y) < QV.near) ? QV.ground : 0);
     let decT = -1;
     // how far he'd get along the way out before a rusher he knows about cuts him off (his own speed against theirs; men still blocked come off once he leaves)
     function wayOut(m) { const Q = O.QB, tx = clamp(Q.x + m * 13, 2, W - 2), ty = Math.min(-3.5, Q.y + 1.5), L = hyp(tx - Q.x, ty - Q.y), v0 = Math.max(0, Q.vx * m) * 0.7, kT = Q.tau * (1 - v0 / Q.top);
@@ -638,7 +638,7 @@
     function throwAway(aw) { const Q = O.QB, outBox = Q.x < OLX[0] - 0.6 || Q.x > OLX[4] + 0.6;
       if (outBox) { const sx = Q.x < C ? -1 : W + 1, ly = Math.max(1, Q.y + 2); TM.land = [+sx.toFixed(2), +ly.toFixed(2)]; TM.thr = +t.toFixed(2); ev.awOut = 1; return { result: 'incomplete', how: 'throwaway', aw }; }
       const ea = gaze; let best = null, bd = 99;
-      for (const r of rec.concat(stay)) { if (r.down > 0) continue; const a = Math.abs(Math.atan2(r.x - Q.x, r.y - Q.y + 0.01) - ea), dd = hyp(r.x - Q.x, r.y - Q.y); if (a > 1.05 || dd < 2.5 || dd > 35 || (r.g && ageOf(r) > 0.9)) continue; if (dd < bd) { bd = dd; best = r; } }
+      for (const r of rec.concat(stay)) { if (r.down > 0) continue; const a = Math.abs(Math.atan2(r.x - Q.x, r.y - Q.y + 0.01) - ea), dd = hyp(r.x - Q.x, r.y - Q.y); if (a > 1.05 || dd < 2.5 || dd > 45 || (r.g && ageOf(r) > 0.9)) continue; if (dd < bd) { bd = dd; best = r; } }
       const hurried = pressT != null && t - pressT < 1 ? 1 : 0, sc = 1.1 + hurried * 0.9 + Math.max(0, 64 - (qb.acc || 64)) * 0.02;
       const ax = best ? best.x + (Q.x - best.x) * 1.5 / Math.max(bd, 1) : Q.x + Math.sin(ea) * 6, ay = best ? best.y + (Q.y - best.y) * 1.5 / Math.max(bd, 1) : Q.y + Math.cos(ea) * 6;
       const lx = clamp(ax + gauss(R) * sc, -1, W + 1), ly = ay + gauss(R) * sc; TM.land = [+lx.toFixed(2), +ly.toFixed(2)]; TM.thr = +t.toFixed(2);
@@ -1180,7 +1180,7 @@
         else if (dec && eyeR && t - eyeT > 0.12 && ageOf(eyeR) > 0.12 && onHim(eyeR) < 0.4 && !(pk < 3)) { ev.hid = (ev.hid || 0) + 1; const k = lane(eyeR); if (k != null && Math.abs(Q.tx - Q.x) < 0.25) { Q.tx = Q.x + k; ev.laneS = (ev.laneS || 0) + 1; } if (ev.hid >= 5 && !Q.out && ins > -0.3) { Q.out = 1; const oL = breakOut(-1, 0), oR = breakOut(1, 0); if (Math.max(oL, oR) > 1.5 + gauss(R) * 0.3) { ev.seeOut = 1; goOut(oR > oL ? 1 : -1); } } }
       }
       if (phase === 'read' && decT > t) { let done = false;
-        if (Math.abs(decT - t - QV.tick) < 1e-6) { const [bo, bv] = bestThrow(), vA = pk < 3.2 || t > 3.8 ? evAway() : -99, vW = evWait(Math.max(bv, -5), pk); let vR = -99;
+        if (Math.abs(decT - t - QV.tick) < 1e-6) { const [bo, bv] = bestThrow(), vA = pk < 3.2 || t > 3.8 || SCR && t > brk(SCR) + 0.35 ? evAway() : -99, vW = evWait(Math.max(bv, -5), pk); let vR = -99;
           if (!I.spy && (t > thinkT || (feelT != null && t > feelT + 0.12)) && nLook >= (ins > 0.7 || feelT != null ? 1 : 2)) { lookRun(); vR = evRun(); }
           if (bo && bv >= vW && bv >= vR && bv >= vA) { if (onHim(bo) < 0.6) { if (bo.slot === 'RB' && bo.bAy < 4 && nLook >= 2) ev.checkdown = true; if (ageOf(bo) > 0.2) ev.blindT = +ageOf(bo).toFixed(2); ev.pv = +perc(bo).toFixed(2), throwTo(bo, ev.checkdown ? 'check' : t > 4.2 ? 'late' : bv < 0 ? 'force' : 'read'); done = true; } else { ev.spotted = true; eyeR = bo; eyeT = t; } }
           else if (vR >= vW && vR >= vA && vR > -50) { takeOff(feelT != null ? 'left' : 'covScr'); done = true; }
