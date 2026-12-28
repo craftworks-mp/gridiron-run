@@ -108,14 +108,33 @@
   const cutV = (p, a) => p.top * (0.1 + 0.9 * Math.cos(a / 2) * Math.cos(a / 2)) * p.cutK;
   const bigTop = (wt, r) => vCap(1.12 * 40 / (3.395 + 0.00565 * wt) + ((r || 64) - 64) * 0.02); // a lineman's top speed from the combine 40 at his weight
   const wtOf = p => p.wt || (p.p && p.p.wt) || 210;
+  // ---------- weather and tired legs (12/27, Nick) ----------
+  // WX is what the day does to this snap, all physical (engine.js wxSnap): grip = share of dry traction, patch = how much that changes from one spot to the next,
+  // slick = how hard the ball is to hold (0 dry, 1 soaked and cold), deep = snow underfoot, wx / wy = wind in mph across and down the field as the offense
+  // sees it. Nothing here is a chance to slip or drop: men start, stop and cut with the grip they have, every hard cut is held against the turf under that one
+  // foot (plant), and the ball flies in the wind. No weather = the same snap as before, to the last roll.
+  // tau / cut: how much of the lost grip shows up in his start and in the speed he dares to cut at (he feels the field, so he shortens up, but not all the
+  // way). hold: the change of speed (yd/s) a dry field holds with room to spare. fall: how far past his footing he goes down instead of sliding.
+  const WXK = { top: 0.5, turn: 1, brk: 1, tau: 0.6, cut: 0.4, hold: 7.8, fall: 0.14, er: 0.15, air: 0.07, know: 0.6, knowK: 0.008, gust: 0.25, catch: 0.13, fum: 0.2, seeW: 0.07, seeA: 0.0032 };
+  let WX = null, WXR = null, TIR = null;
+  // the foot goes in the ground: what the cut asks (how hard he changes speed, a little more for a big man) against what this spot of grass gives him
+  function plant(p, dv) { const w = wtOf(p), q = p.p || {}, ag = q.route || q.burst || q.mob || p.cov || p.rush || 64;
+    const ask = dv / WXK.hold * clamp(1 + (w - 200) * 0.0012, 0.9, 1.15) * (1 + (p.tf || 0) * 0.08), sl = ask - WX.grip * (1 + gauss(WXR) * WX.patch) * clamp(1 + (ag - 64) * 0.003, 0.9, 1.1);
+    if (sl <= 0) return; const k = Math.min(1, sl / WXK.fall);
+    if (k >= 1 && !p.up) { p.down = 0.75 + Math.min(0.6, (sl - WXK.fall) * 2) + Math.max(0, w - 190) * 0.002; p.pl = 0; } // his feet go out from under him
+    else { slow(p, 1 - 0.55 * k); p.land = Math.max(p.land || 0, 0.1 + 0.3 * k); }
+    WX.log.push([p.id, +WX.now.toFixed(2), +k.toFixed(2), p.down > 0 ? 1 : 0]); }
   function body(p) { const wt = wtOf(p), q = p.p || {}, ag = p.ag != null ? p.ag : (q.burst || q.speed || q.mob || p.cov || p.rush || 64);
     p.tau = (BODY.tau0 + BODY.tauW * wt) * clamp(1 - (ag - 64) * 0.004, 0.85, 1.15);
     const gr = q.route != null ? (q.route - 64) * 1.4 : ag - 64, sh = 3.312 + 0.00443 * wt;
     p.grip = BODY.g0 * (BODY.sh0 / sh) * (BODY.sh0 / sh) * clamp(1 + gr * 0.005, 0.85, 1.2); p.brk = p.grip * BODY.brk;
     p.cutK = clamp(1 + gr * 0.005 - (wt - 200) * 0.0012, 0.75, 1.15); p.plT = clamp(0.1 + (wt - 200) * 0.0006 - gr * 0.0015, 0.05, 0.22); // his plant: speed kept through a cut, time the foot is down
     // a backpedaling DB turning to run has to open his hips first: heavier men take longer, better cover men are quicker (assumed 0.1-0.4 s)
-    p.flipT = clamp(0.16 + (wt - 190) * 0.0012 - ((p.cov || 64) - 64) * 0.003, 0.1, 0.4); return p; }
-  function Man(id, x, y, top) { this.id = id; this.x = x; this.y = y; this.vx = 0; this.vy = 0; this.tx = x; this.ty = y; this.top = top; this.sp = 0; this.acc = ACC; this.hx0 = x; this.hx = new Float32Array(HIST).fill(x); this.hy = new Float32Array(HIST).fill(y); this.hi = 0; this.down = 0;
+    p.flipT = clamp(0.16 + (wt - 190) * 0.0012 - ((p.cov || 64) - 64) * 0.003, 0.1, 0.4);
+    if (WX && WX.grip < 1) { const g = 1 - WX.grip; p.grip *= 1 - g * WXK.turn; p.brk *= 1 - g * WXK.brk; p.top *= 1 - g * WXK.top; p.tau *= 1 + g * WXK.tau; p.cutK *= 1 - g * WXK.cut; p.flipT *= 1 + g * 0.5; if (WX.deep) p.top *= 1 - 0.025 * WX.deep; }
+    const f = TIR && TIR[p.id]; if (f > 0) { p.tf = f; p.top *= 1 - 0.035 * f; p.tau *= 1 + 0.15 * f; p.cutK *= 1 - 0.05 * f; } // heavy legs: a slower first step, a little off the top, softer cuts
+    return p; }
+  function Man(id, x, y, top) { this.id = id; this.x = x; this.y = y; this.vx = 0; this.vy = 0; this.tx = x; this.ty = y; this.top = top; this.sp = 0; this.acc = ACC; this.tf = 0; this.wk = 0; this.up = 0; this.hx0 = x; this.hx = new Float32Array(HIST).fill(x); this.hy = new Float32Array(HIST).fill(y); this.hi = 0; this.down = 0;
     this.g = undefined; this.unT = undefined; this.topH = undefined; this.evL = undefined; this.hidN = undefined; this.pn = undefined; this.pnT = undefined; this.bAx = undefined; this.bAy = undefined; this.pb = undefined; this.rb = undefined; this.rdM = undefined; this.apex = undefined; this.biteR = undefined; this.key = undefined; this.seeT = undefined; this.rush0 = undefined; this.rushR = undefined; this.bootT = undefined; this.sold = undefined; this.scP = undefined; this.scT = undefined; this.scC = undefined; this.out = undefined; this.bootL = undefined; this.hwT = undefined; this.name = undefined; this.p = undefined; this.tau = undefined; this.grip = undefined; this.brk = undefined; this.cutK = undefined; this.plT = undefined; this.flipT = undefined; this.hit = undefined; this.rbk = undefined; this.cap = undefined; this.pull = undefined; this.thru = undefined; this.vc = undefined; this.lock = undefined; this.lockD = undefined; this.drv = undefined; this.cool = undefined; this.combo = undefined; this.climb = undefined; this.pl = undefined; this.plC = undefined; this.plN = undefined; this.slot = undefined; this.route = undefined; this.cut = undefined; this.ht = undefined; this.deepB = undefined; this.stalk = undefined; this.look = undefined; this.hd = undefined; this.rush = undefined; this.tack = undefined; this.rs = undefined; this.wt = undefined; this.win = undefined; this.shed = undefined; this.vs = undefined; this.man = undefined; this.free = undefined; this.rdT = undefined; this.purs = undefined; this.aimE = undefined; this.cov = undefined; this.iq = undefined; this.hands = undefined; this.hawk = undefined; this.zone = undefined; this.react = undefined; this.deepS = undefined; this.last = undefined; this.lead = undefined; this.flat = undefined; this.felt = undefined; this.wps = undefined; this.wp = undefined; this.deep = undefined; this.run = undefined; this.eb = undefined; this.ld = undefined; this.o = undefined; this.bt = undefined; this.now = undefined; this.sm = undefined; this.sgB = undefined; this.y0L = undefined; this.bT = undefined; this.bel = undefined; this.belN = undefined; this.hotT = undefined; this.pn = undefined; this.pnT = undefined; this.doneT = undefined; this.blitz = undefined; this.missed = undefined; this.ped = undefined; this.eyeN = undefined; this.eyeT = undefined; this.eyeS = undefined; this.aj = undefined; this.ajx = undefined; this.ajy = undefined; this.fv = undefined; this.bk = undefined; this.flip = undefined; this.sit = undefined; this.qp = undefined; this.qpT = undefined; this.sitV = undefined; this.tried = undefined; this.hot1 = undefined; this.lev = undefined; this.ctd = undefined; this.ctT = undefined; this.eng = undefined; this.blk = undefined; this.blkd = undefined; this.seeT = undefined; this.gath = undefined; this.kept = undefined; this.ajT = undefined; this.ajJ = undefined; this.gT = undefined; this.fk = undefined; this.cv = undefined; this.lnT = undefined; this.go = undefined; }
   // the quarterback's picture of a man (12/25): where he was, and how he was moving, when he last saw him. One fixed shape for everyone keeps it quick
   function Pic(p) { this.id = p.id; this.src = p; this.top = p.top; this.tau = p.tau; this.grip = p.grip; this.brk = p.brk; this.x = 0; this.y = 0; this.lx = 0; this.ly = 0; this.vx = 0; this.vy = 0; this.sp = 0; this.down = 0; this.shed = 0; this.vs = null; this.react = 0; this.sT = 0; this.sQ = 0; this.at = 0;
@@ -144,7 +163,7 @@
         // a hard cut (over ~55 degrees): he sinks and brakes along his line until he's down to the speed he can cut at, sticks the foot, and comes
         // out the new way. No more wide circles (12/23, Nick)
         if (cs < 0.57 && !(p.plC > 0)) { const vP = cutV(p, Math.acos(clamp(cs, -1, 1)));
-          if (v <= vP + 0.3) { const k = Math.min(v, vP) * 0.85 / wl; p.vx = wx * k; p.vy = wy * k; p.pl = p.plT; p.plC = FT.dOff ? 0.45 : 0.45 * clamp((v - 1) / 4, 0.2, 1); /* (12/25) moving slowly he can step the other way at once; only a hard cut at speed takes him that long to gather for the next one */ p.plN = (p.plN || 0) + 1; }
+          if (v <= vP + 0.3) { const k = Math.min(v, vP) * 0.85 / wl; const vx0 = p.vx, vy0 = p.vy; p.vx = wx * k; p.vy = wy * k; p.pl = p.plT; p.plC = FT.dOff ? 0.45 : 0.45 * clamp((v - 1) / 4, 0.2, 1); /* (12/25) moving slowly he can step the other way at once; only a hard cut at speed takes him that long to gather for the next one */ p.plN = (p.plN || 0) + 1; if (WX && WX.patch > 0) plant(p, hyp(p.vx - vx0, p.vy - vy0)); }
           else slow(p, Math.max(vP, v - p.brk * (p.bk ? FT.tstep : 1) * DT) / v); // (12/25) a DB in his pedal is low with his weight over his feet: he stops on a T-step, quicker than a man running upright (assumed 1.5x)
           p.sp = hyp(p.vx, p.vy); p.x = clamp(p.x + p.vx * DT, -1, W + 1); p.y += p.vy * DT; p.hi = (p.hi + 1) % HIST; p.hx[p.hi] = p.x; p.hy[p.hi] = p.y; return; } }
       if (v < 0.6) { // from (nearly) a standstill he can push off in any direction
@@ -203,6 +222,7 @@
   // I: everything the engine already knows about the snap (ratings after every upgrade, card, scheme and familiarity effect)
   // F: { slot: ability multiplier } for abilities that can change this snap; used abilities come back in out.used
   function pass(R, I) {
+    WX = I.wx ? Object.assign({ log: [], now: 0 }, I.wx) : null; WXR = R; TIR = I.tired || null; const wxS = WX ? WX.slick : 0;
     const off = I.off, qb = off.QB, form = Object.assign({}, FORM.gun, FORM[I.form] || {}), rt = I.routes || {}, trk = I.trk ? [] : null, TM = { fl: [], mv: [], fk: [], st: [] }, F = I.F || {}, used = [];
     const use = (slot, id) => { if (!used.some(u => u[0] === slot && u[1] === id)) used.push([slot, id]); return F[slot + ':' + id] || 0; };
     const ev = {};
@@ -234,7 +254,7 @@
       const hs = (row.cInt + sh * 10) / (row.cPd + 10), rate = (row.cPd + pg * 16) / (row.cG + 16) / pg;
       return { hands: clamp(64 + ho + (hs - sh) * 90, 40, 84), hawk: clamp(rate, 0.6, 1.6) }; };
     const dSp = (k, x) => vCap(k + (x - 70) * 0.03);
-    LU.D.forEach((d, i) => { D['DL' + i] = mkP('DL' + i, [C - 3.4, C - 1.1, C + 1.1, C + 3.4][i], 0.9, bigTop(d.wt || 290, d.rush - 6), { rush: d.rush - (I.bump || 0) - KS.c0, rushR: d.rush, tack: dr - 4, rs: d.run || dr, name: d.name, ht: d.ht || 76, wt: d.wt || 290, win: 0, shed: 0 }); });
+    LU.D.forEach((d, i) => { D['DL' + i] = mkP('DL' + i, [C - 3.4, C - 1.1, C + 1.1, C + 3.4][i], 0.9, bigTop(d.wt || 290, d.rush - 6), { rush: d.rush - (I.bump || 0) - KS.c0 - (TIR && TIR['DL' + i] || 0) * 8, rushR: d.rush, tack: dr - 4, rs: d.run || dr, name: d.name, ht: d.ht || 76, wt: d.wt || 290, win: 0, shed: 0 }); });
     const shell = I.shell || 'base', box = I.box;
     const DC = I.dc && !I.dc.plain ? I.dc : null, lbY = shell === 'box' || box ? 3.4 : DC ? (DC.mug ? 2.3 : 4.9) : shell === 'blitz' ? 2.3 : 4.9; if (DC) ev.dlook = { hi: DC.shi, mug: DC.mug, dis: DC.dis };
     [[C - 6, lbY], [C, lbY + 0.3], [C + 6, lbY]].forEach(([x, y], i) => D['LB' + i] = mkP('LB' + i, x, y, dSp(8.9, dr), Object.assign({ cov: (dc + dr) / 2 - 3, tack: dr + 2, ht: (db[4 + (i === 2 ? 1 : 0)] || {}).ht || 74, wt: (db[4] || {}).wt || 240, iq: dc }, bsk(db[4 + (i === 2 ? 1 : 0)]))));
@@ -285,7 +305,7 @@
       else if (d.zone && !d.zone[3] && d.id[0] === 'L') { const w = rec.some(r => Math.sign(r.x - C) === Math.sign(d.zone[0] - C) && Math.abs(r.x - C) > 7) ? 0.6 : 0.3; if (Math.abs(d.zone[0] - C) > 3) nx = d.x + clamp((d.zone[0] - d.x) * w, -7, 7); }
       if (nx !== d.x || ny !== d.y) { d.x = nx; d.y = ny; d.hx0 = nx; d.tx = nx; d.ty = ny; d.hx.fill(nx); d.hy.fill(ny); } }
     // reaction time: coverage rating vs the receiver's route running; play-action freezes the second level for a beat
-    for (const d of cover) d.react = clamp(0.28 + ((d.man ? (d.man.p.route || 64) : 66) - d.cov) * 0.006 + (I.hot ? 0.06 : 0) - (d.hawk ? (d.hawk - 1) * 0.06 : 0), 0.06, 0.42);
+    for (const d of cover) d.react = (d.tf || 0) * 0.05 + clamp(0.28 + ((d.man ? (d.man.p.route || 64) : 66) - d.cov) * 0.006 + (I.hot ? 0.06 : 0) - (d.hawk ? (d.hawk - 1) * 0.06 : 0), 0.06, 0.42);
     // ---------- line: each pair fights; the winner's progress is real time ----------
     const blockers = LU.m.map(x => ({ o: O['OL' + x.o], d: D['DL' + x.d], pb: x.pb + (I.wall || 0) + (I.hot ? 3 : 0) }));
     const freeOL = [O.OL2]; // the center helps (lineUp's help flag)
@@ -427,7 +447,7 @@
       if (t < k.t1) { const dt = t - k.tb; /* he leans and opens his hips the wrong way, he doesn't sprint there */ const lv = k.v * FT.lean; d.tx = d.x + k.fx * lv * 0.3; d.ty = d.y + k.fy * lv * 0.3; d.fv = [k.fx * lv, k.fy * lv]; if (d.man && d.bk && k.b > 0.15) d.flip = Math.max(d.flip || 0, d.flipT * 0.6); return true; }
       d.fk = null; const r = k.r, v = hyp(d.vx, d.vy); if (v < 2) return false; const wx = r.x + r.vx * 0.25 - d.x, wy = r.y + r.vy * 0.25 - d.y, wl = Math.max(0.1, hyp(wx, wy)), cs = (wx * d.vx + wy * d.vy) / (wl * v), over = Math.max(0, v - cutV(d, Math.acos(clamp(cs, -1, 1))));
       if (over <= 0) return false; const lose = clamp((((r.vx - d.vx) * wx + (r.vy - d.vy) * wy) / wl) / 5, 0, 1); // how fast his man is getting away: that's how hard he plants
-      const bal = FT.bal * clamp(1 + ((d.cov || 64) - 64) * 0.008 - (wtOf(d) - 200) * 0.003, 0.6, 1.4), sl = over * lose / bal + gauss(R) * FT.foot;
+      const bal = FT.bal * clamp(1 + ((d.cov || 64) - 64) * 0.008 - (wtOf(d) - 200) * 0.003, 0.6, 1.4) * (WX ? Math.sqrt(WX.grip) : 1), sl = over * lose / bal + gauss(R) * FT.foot;
       if (sl > FT.fall) { d.down = 0.8 + 0.3 * Math.min(1.5, sl - FT.fall) + (wtOf(d) - 190) * 0.002; TM.st.push([d.id, +t.toFixed(2), 2, r.slot]); }
       else if (sl > FT.stum) { const k1 = (sl - FT.stum) / (FT.fall - FT.stum); slow(d, 1 - 0.45 * k1 - 0.1); d.land = Math.max(d.land || 0, 0.12 + 0.28 * k1); TM.st.push([d.id, +t.toFixed(2), +k1.toFixed(2), r.slot]); }
       return false; }
@@ -511,7 +531,7 @@
     const p0 = serP(dn + 1, I.togo), Ug = y => { const S = z => z >= I.togo ? 1 : serP(dn + 1, I.togo - z); return Math.min(y, goal) + QV.K * ((S(y - 2.5) + S(y) + S(y + 2.5)) / 3 - p0) + clamp((y - goal) / 3 + 0.5, 0, 1) * QV.td; }; // against an incompletion = 0
     const intC = a => dn === 4 ? Math.max(3, 12 - a * 0.5) : Math.max(8, (QV.int + QV.K * p0) * (chase0 ? 0.6 : sit0 ? 1.35 : 1) * clamp(1 + (iq - 66) * QV.care, 0.55, 1.6) * (1 - clamp(a, 0, 30) * QV.punt)) /* picked off 30 yards downfield is closer to a punt */, SACK = QV.sack + QV.strip + QV.K * (p0 - serP(dn + 1, I.togo + 7)) + (I.yl < 8 ? 15 : 0), accK = ((qb.acc || 64) - 64) * 0.004, armK2 = ((qb.arm || 64) - 70) * 0.005;
     function evThrow(ay, v, tough, scr) { const a = clamp(ay, 3, 45), w = clamp(v, -1.5, 5), k = a < 8 ? 0 : a < 16 ? 1 : a < 25 ? 2 : 3, f = (a - QV.a[k]) / (QV.a[k + 1] - QV.a[k]), L = q => q[k] + (q[k + 1] - q[k]) * f;
-      const pc = clamp(Math.min(L(QV.c2), L(QV.c0) + L(QV.c1) * w) + accK + (a > 18 ? armK2 : 0) - (tough || 0), 0.03, 0.9), pi = Math.min(0.35, L(QV.i0) * Math.exp(-L(QV.i1) * w)); let g = L(QV.y0) + L(QV.y1) * w, c = pc, x = pi;
+      const pc = clamp(Math.min(L(QV.c2), L(QV.c0) + L(QV.c1) * w) + accK + (a > 18 ? armK2 : 0) - (tough || 0) - (WX ? wxS * WXK.seeW + WX.mph * WXK.seeA * a / 25 : 0), 0.03, 0.9), pi = Math.min(0.35, L(QV.i0) * Math.exp(-L(QV.i1) * w)); let g = L(QV.y0) + L(QV.y1) * w, c = pc, x = pi;
       // behind the line it's another throw (12/27): his table used to stop at 3 yards, so to him a screen man with 9 yards of grass around him was an ordinary 60% throw that could be picked. A called screen is caught more often than a back or tight end on the move
       if (ay < 3) { const u = clamp((3 - ay) / 3, 0, 1), vo = clamp(v, -1.5, 9), B = scr ? SC.bcS : SC.bc, bc = clamp(B[0] + B[1] * vo - Math.max(0, 3 - vo) * 0.15 + accK - (tough || 0), 0.05, 0.98); c += (bc - c) * u; x += (Math.min(0.35, SC.bi[0] * Math.exp(-SC.bi[1] * vo)) - x) * u; g += (SC.by[0] + SC.by[1] * vo + SC.byD * Math.min(0, ay + 2) - g) * u; }
       return c * Ug(ay + Math.max(0.5, g)) - x * intC(ay); }
@@ -552,7 +572,7 @@
       let HT = null; { let pn = null, pdist = 99; for (const id of rushers) { const d = D[id]; if (!(d.shed || d.free) || d.down > 0 || d.missed) continue; const dd = hyp(d.x - O.QB.x, d.y - O.QB.y); if (dd < pdist) { pdist = dd; pn = d; } }
         if (pn && pdist < 3.5) { const cl = Math.max(2, (pn.vx * (O.QB.x - pn.x) + pn.vy * (O.QB.y - pn.y)) / Math.max(pdist, 0.1)), arr = (pdist - 0.9) / cl;
           if (arr < PHYS.wind * 0.5) { res = { result: 'sack', y: O.QB.y }; ev.sackBy = pn.id; ev.windup = 1;
-            if (((pn.wt || 260) / 280) * cl * 0.25 * 1.25 - PHYS.strip0 - ((qb.iq || 64) - 64) * 0.015 + gauss(R) * PHYS.fumN > 0) { res = null; fumbleOut(O.QB, pn, 'sack'); }
+            if (((pn.wt || 260) / 280) * cl * 0.25 * 1.25 - PHYS.strip0 + wxS * WXK.fum - ((qb.iq || 64) - 64) * 0.015 + gauss(R) * PHYS.fumN > 0) { res = null; fumbleOut(O.QB, pn, 'sack'); }
             return; }
           if (arr < PHYS.wind) { // hit during the forward motion (12/13 Chat 4, Nick: never if/then). How hard (his weight x closing
             // speed, more from the blind side), when in the motion (f 0 = arm just starting forward, 1 = at release) and where
@@ -591,13 +611,16 @@
         ev.winN = wN; ev.zAim = zAim; }
       const deepAb = ay >= 15 ? use0('QB:deepball') : 0, clutchQ = I.tight ? use0('QB:clutch') : 0;
       let er = PHYS.er0 + (64 - (qb.acc || 64)) * 0.025 + ay * KS.er + (pressT != null && t - pressT < 0.8 ? 0.45 : 0) + (onRun ? 0.55 : 0) + Math.max(0, 70 - (qb.arm || 64)) * (ay > 15 ? 0.03 : 0);
-      er *= (1 - deepAb * 0.35) * (1 - clutchQ * 0.3); er = Math.max(0.15, er);
+      er *= 1 + wxS * WXK.er; /* a wet or cold ball comes out of his hand a little differently every time */ er *= (1 - deepAb * 0.35) * (1 - clutchQ * 0.3); er = Math.max(0.15, er);
       if (deepAb) use('QB', 'deepball'); if (clutchQ) use('QB', 'clutch'); if (gen) use('QB', 'general');
       // two ways to miss: placement (accuracy, pressure, on the run) and timing along his path (ball ahead of or behind him).
       // Chemistry is the timing: a QB who trusts this man knows exactly where he'll be (Nick 12/14: lead from his speed + trust)
       const chm = I.chem && I.chem[r.slot] ? I.chem[r.slot] : 0, eL = gauss(R) * er * 0.5 * (1 - 0.6 * chm) * (rsp > 1 ? 1 : 0.4);
       const ex = gauss(R) * er * 0.8 * 0.85 + mu[0] * eL, ey = gauss(R) * er * 0.85 + mu[1] * eL; ev.miss = +hyp(ex, ey).toFixed(2); ev.leadE = +eL.toFixed(2);
-      let lx = ax + ex, ly = ay + ey, ftA = ft, vA = v, wob = 0, wild = false;
+      let lx = ax + ex, ly = ay + ey;
+      // the wind works on it for as long as it's in the air (the same push as on a kick). He allows for what he expects, a smart one more; a gust he can't know
+      if (WX && WX.mph) { const u = 0.5 * WXK.air * ft * ft * (1 + gauss(R) * WXK.gust - clamp(WXK.know + ((qb.iq || 64) - 64) * WXK.knowK, 0.3, 0.92)); lx += WX.wx * u; ly += WX.wy * u; ev.windY = +hyp(WX.wx * u, WX.wy * u).toFixed(2); }
+      let ftA = ft, vA = v, wob = 0, wild = false;
       if (HT) { const Q = O.QB, ux = (ax - Q.x) / Math.max(dq, 0.1), uy = (ay - Q.y) / Math.max(dq, 0.1), hd = HT.d;
         Q.down = Math.max(Q.down, 0.5 + HT.F * 0.15); // he takes the hit
         // the hitter's hand in the ball's path as it leaves: tipped at the release, a live ball
@@ -697,7 +720,7 @@
       if (B.z < 0.3) x += 0.3; else if (B.z < ch - 0.5) x += 0.15; // shoe tops / knees
       const vv = hyp(p.vx || 0, p.vy || 0); if (vv > 1 && (B.x - p.x) * p.vx + (B.y - p.y) * p.vy < -0.3 * vv) x += 0.35; // behind him
       if (globalThis.PT && O[p.id]) ev.zp = [+ext.toFixed(2), +B.need.toFixed(2), +(B.z - ch).toFixed(2), B.m < 0 ? 1 : 0, x > 0.34 ? 1 : 0];
-      return x - PHYS.zone0; } // zone0: the average in-reach ball (0.13) keeps the old catch scale (anchored to real drop rates); chest in stride is easier
+      return x - PHYS.zone0 + wxS * WXK.catch + (p.tf || 0) * 0.08 + (p.down > 0 ? 0.6 : 0); } // zone0: the average in-reach ball (0.13) keeps the old catch scale (anchored to real drop rates); chest in stride is easier
     // a man who gets to the lane before the ball does (12/25): as it goes by he can put a hand on it if it's inside his reach and under his jump. Whether he
     // catches it is his hands and how hard a ball it is, like any other catch
     function laneCut() { const s = ball.vh * ball.t, L = Math.max(0.5, hyp(ball.tx - ball.sx, ball.ty - ball.sy)), sE = ball.sP == null ? L : ball.sP; if (s > sE - 1.5) return null; const z = ballZ(s); if (!(z > 0.1)) return null;
@@ -787,14 +810,14 @@
       if (air) { const p = near[0][0], v = hyp(b.vx, b.vy, b.vz); // in the air: his hands against how fast it's moving and how high he has to go
         // a ball he didn't expect (a deflection or a bobble) is hard to catch: he gets one real try, easier if he's had time to track it
         const saw = t - b.t0 > 0.45 + (p.react || 0.15), base = b.kind === 'fumble' || b.kind === 'lateral' ? 0.3 : saw ? -0.35 : -1;
-        if ((handsOf(p) - 64) * 0.04 + base - v * 0.08 - Math.max(0, b.z - 2) * 0.8 + gauss(R) * 0.55 > 0) return p;
+        if ((handsOf(p) - 64) * 0.04 + base - v * 0.08 - wxS * 0.2 - Math.max(0, b.z - 2) * 0.8 + gauss(R) * 0.55 > 0) return p;
         b.cool[p.id] = t + (b.kind === 'fumble' || b.kind === 'lateral' ? 0.25 : 9); b.vx += gauss(R) * 1.5; b.vy += gauss(R) * 1.5; b.vz = Math.abs(b.vz) * 0.3 + R() * 1.5; return null; } // a hand on it, still alive
       // on the ground: a man diving on it, or a pile (size, strength and a fight for it)
       const pile = near.filter(([, dd]) => dd < near[0][1] + 0.6); let w = near[0][0];
       if (pile.length > 1) { let bs = -1e9; for (const [q] of pile) { const sc = ((q.wt || (q.p && q.p.wt) || 230) - 230) * 0.008 + ((q.tack || (q.p && (q.p.power || q.p.hands)) || q.pb || 64) - 64) * 0.02 + gauss(R) * 0.7; if (sc > bs) { bs = sc; w = q; } }
         for (const [q] of pile) if (q !== w) q.down = 0.8; }
       const sp = hyp(b.vx, b.vy);
-      if (sp > 2.5 && (handsOf(w) - 64) * 0.03 + 0.4 - sp * 0.12 + gauss(R) * 0.6 < 0) { w.down = 0.8; b.cool[w.id] = t + 0.4; const a = R() * Math.PI * 2, k = 1.5 + R() * 2; b.vx = Math.cos(a) * k; b.vy = Math.sin(a) * k; b.vz = R() < 0.4 ? 1 + R() : 0; return null; } // squirts out from under him
+      if (sp > 2.5 && (handsOf(w) - 64) * 0.03 + 0.4 - sp * 0.12 - wxS * 0.3 + gauss(R) * 0.6 < 0) { w.down = 0.8; b.cool[w.id] = t + 0.4; const a = R() * Math.PI * 2, k = 1.5 + R() * 2; b.vx = Math.cos(a) * k; b.vy = Math.sin(a) * k; b.vz = R() < 0.4 ? 1 + R() : 0; return null; } // squirts out from under him
       if (pile.length === 1 && sp < 3 && !ALL.some(q => q !== w && q.down <= 0 && !!O[q.id] !== !!O[w.id] && hyp(q.x - w.x, q.y - w.y) < 3)) { ev.scoop = w.id; return w; } // room: he scoops it up
       w.down = 0.6; return w; }
     // ---------- returns (12/13 Chat 4, Nick) ----------
@@ -1109,7 +1132,9 @@
         const cb = ((o.x - d.x) * bx + (o.y - d.y) * by) / (Math.max(0.2, hyp(o.x - d.x, o.y - d.y)) * bl), near = hyp(ref.x - d.x, ref.y - d.y) < 4 && carrier ? 1 : 0.25;
         e.p += (RB_.shed0 + (rs - o.rbk) * RB_.shedK - dw * 0.4 + (1 - cb) * RB_.wrong * near + SC.stalk) * DT + gauss(R) * RB_.shedN * DT;
         if (e.p > 1 || (carrier && ref.y > d.y + 2.5 && e.p > 0.15 && t - e.t0 > 0.5)) { o.cool = t + 0.8; unlock(d); d.cool = t + 0.6; } } }
-    const tickEnd = () => { if (SCT) screenTick(); for (const p of ALL) step(p); if (trk) { for (const p of ALL) if (p.down > 0 && !p.fl) { p.fl = 1; TM.fl.push([p.id, +t.toFixed(2)]); } if (Math.round(t / DT) % 2 === 0) trk.push(frame()); } }; // every tick moves everyone and records the frame (the field plays frames at a fixed 0.1 s)
+    // every man's step, and what it took out of him: yards run, counted by how close to flat out, plus the wrestling on the line
+    function moveAll() { if (WX) { WX.now = t; O.QB.up = ev.scramble || RUN ? 0 : 1; /* in the pocket he catches himself */ } for (const p of ALL) { step(p); p.wk += (p.sp * p.sp / p.top + (p.vs && !p.shed && !(p.down > 0) ? 3 : 0)) * DT; } }
+    const tickEnd = () => { if (SCT) screenTick(); moveAll(); if (trk) { for (const p of ALL) if (p.down > 0 && !p.fl) { p.fl = 1; TM.fl.push([p.id, +t.toFixed(2)]); } if (Math.round(t / DT) % 2 === 0) trk.push(frame()); } }; // every tick moves everyone and records the frame (the field plays frames at a fixed 0.1 s)
     while (!res && t < 15) {
       t += DT;
       if (phase === 'ret') { res = retStep(); if (res) break; tickEnd(); continue; }
@@ -1194,7 +1219,7 @@
         if (!escaped && eq > tq) { escaped = t; ev.escape = true; pd.down = 0.9; pd.missed = 1; if (F['QB:escape'] && !spyN) use('QB', 'escape'); phase = 'scramble'; moveT = t; const sd = Q.x > pd.x ? 1 : -1; Q.tx = clamp(Q.x + sd * 9, 2, W - 2); Q.ty = Math.min(-2, Q.y + 1); }
         else { res = { result: 'sack', y: Q.y }; ev.sackBy = pd.id; ev.blind = blind || undefined;
           // strip: hit force (his weight x closing speed, more from the blind side) against the QB's grip on the ball
-          if (((pd.wt || 260) / 280) * close * (blind ? 1.25 : 1) * 0.25 - PHYS.strip0 - ((qb.iq || 64) - 64) * 0.015 + gauss(R) * PHYS.fumN > 0) { res = null; fumbleOut(Q, pd, 'sack'); }
+          if (((pd.wt || 260) / 280) * close * (blind ? 1.25 : 1) * 0.25 - PHYS.strip0 + wxS * WXK.fum - ((qb.iq || 64) - 64) * 0.015 + gauss(R) * PHYS.fumN > 0) { res = null; fumbleOut(Q, pd, 'sack'); }
           else break; }
       }
       if (phase === 'read') { const dec = t >= decT; if (dec) decT = t + QV.tick;
@@ -1262,7 +1287,7 @@
             // grab from behind: 24% of tries, missing 36%. close = how fast the gap is shrinking (a grab at a man pulling away is the
             // hard one). The carrier only makes a man miss if he sees him coming and has momentum, the same as on returns.
             const ux = c.x - d.x, uy = c.y - d.y, ud = Math.max(hyp(ux, uy), 1e-3), head = cs > 0.5 ? -(ux * c.vx + uy * c.vy) / (ud * cs) : 0, close = ((d.vx - c.vx) * ux + (d.vy - c.vy) * uy) / ud, sees = seesOf(c, d), mo = momOf(c);
-            const tack = (d.tack || 64) - ((c.p.wt || 205) - (d.wt || 210)) * 0.06 + (I.rty && !qbC ? -6 : 0), agil = qbC ? (qb.mob || 64) : (c.p.yac || c.p.burst || 64), inIt = c.ctd === d.id && t - c.ctT < 0.8 ? 0.7 : 0; // he was in on the catch: already wrapped up
+            const tack = (d.tack || 64) - (d.tf || 0) * 5 + (c.down > 0 ? 60 : 0) /* he slipped: a hand on him ends it */ - ((c.p.wt || 205) - (d.wt || 210)) * 0.06 + (I.rty && !qbC ? -6 : 0), agil = qbC ? (qb.mob || 64) : (c.p.yac || c.p.burst || 64), inIt = c.ctd === d.id && t - c.ctT < 0.8 ? 0.7 : 0; // he was in on the catch: already wrapped up
             // one test per tackle: his tackling, the angle (head on is surest, from behind he's grabbing at a man running away), the
             // speed difference and the sizes, against the carrier's elusiveness. If the carrier sees him coming (not from behind)
             // his best move for the spot is what he beats him with (moves fire their abilities). League anchor: ~13% missed (NGS 2024)
@@ -1281,7 +1306,7 @@
             { const xo = c.x + (c.vx + d.vx * 0.5) * 0.5; if (xo < 0.2 || xo > W - 0.2) res.oob = 1; } // tackled at the sideline: the two of them go over it
             // fumble: hit force (his weight x the closing speed, more from behind) vs the carrier's ball security
             const sec = qbC ? (qb.iq || 64) : c.slot === 'RB' ? ((c.p.power || 64) + (c.p.hands || 64)) / 2 : (c.p.hands || 64);
-            if (((d.wt || 210) / 230) * rv * 0.12 * (head < -0.5 ? 1.35 : 1) - PHYS.fum0 + (RN ? RB_.fum + Math.max(0, ev.gangN - 1) * RB_.fumN /* a second and third man in there can rip at it */ : 0) - (sec - 64) * 0.03 - (I.sure && I.sure[c.slot] ? 0.8 : 0) + gauss(R) * PHYS.fumN > 0) { const base = res.result; res = null; fumbleOut(c, d, base); }
+            if (((d.wt || 210) / 230) * rv * 0.12 * (head < -0.5 ? 1.35 : 1) - PHYS.fum0 + wxS * WXK.fum + (RN ? RB_.fum + Math.max(0, ev.gangN - 1) * RB_.fumN /* a second and third man in there can rip at it */ : 0) - (sec - 64) * 0.03 - (I.sure && I.sure[c.slot] ? 0.8 : 0) + gauss(R) * PHYS.fumN > 0) { const base = res.result; res = null; fumbleOut(c, d, base); }
             break; } }
         if (res) break;
         if (phase === 'yac' && (c.x < 0.2 || c.x > W - 0.2)) { res = { result: c === O.QB && ev.scramble ? 'scramble' : CRES, y: c.y, oob: 1 }; break; }
@@ -1291,7 +1316,7 @@
         looseChase(); const p = looseGrab();
         if (p || t - b.t0 > 6) { const w = p || ALL.slice().sort((a, c) => hyp(a.x - b.x, a.y - b.y) - hyp(c.x - b.x, c.y - b.y))[0]; const r0 = looseEnd(w);
           if (r0 && r0.ret) {} else if (r0) { res = r0; break; } else { carrier = w; w.cap = null; ball = null; ev.catchY = w.y; phase = 'yac'; } } }
-      if (SCT) screenTick(); for (const p of ALL) step(p);
+      if (SCT) screenTick(); moveAll();
       if (ev.scramble && carrier === O.QB) bodies(carrier);
       if (RN && carrier === O[cSlot]) { bodies(carrier); if (ev.lane == null && carrier.y >= 0) { ev.lane = laneAt(carrier); ev.crossX = +(carrier.x - C).toFixed(1); ev.tLos = +t.toFixed(2); } }
       if (trk) { for (const p of ALL) if (p.down > 0 && !p.fl) { p.fl = 1; TM.fl.push([p.id, +t.toFixed(2)]); } if (Math.round(t / DT) % 2 === 0) trk.push(frame()); }
@@ -1314,10 +1339,10 @@
     if (res.fr) { out.yards = Math.round(clamp(res.y, -I.yl - 1, goal)); delete out.fr; }
     if (res.result === 'complete') out.yac = Math.max(0, out.yards - Math.max(0, Math.round(ev.catchY || 0)));
     if (out.result === 'int' && D[out.by] && D[out.by].unT != null) out.unsAge = +D[out.by].unT.toFixed(2); // how long since he had seen the man who picked it
-    out.t = +t.toFixed(2); out.used = used;
+    out.t = +t.toFixed(2); out.used = used; out.work = {}; for (const p of ALL) out.work[p.id] = +p.wk.toFixed(1); if (WX && WX.log.length) out.slips = WX.log; WX = null; TIR = null;
     if (trk) { trk.push(frame()); out.trk = Object.assign(TM, { dt: DT * 2, ids: ALL.map(p => p.id), f: trk, end: +t.toFixed(2), car: carrier ? carrier.id : null, by: res.tackler || res.by || ev.sackBy || null }); }
     return out;
   }
-  root.GridironSim = { pass, FT, DT, KS, RUNK: RB_, RXK: RX, QBK: QBI, VS, QV, DG, defCall };
-  if (typeof module !== 'undefined') module.exports = { pass, FT, DT, KS, RUNK: RB_, RXK: RX, QBK: QBI, VS, QV, DG, defCall };
+  root.GridironSim = { pass, FT, DT, KS, RUNK: RB_, RXK: RX, QBK: QBI, VS, QV, DG, WXK, defCall };
+  if (typeof module !== 'undefined') module.exports = { pass, FT, DT, KS, RUNK: RB_, RXK: RX, QBK: QBI, VS, QV, DG, WXK, defCall };
 })(typeof window !== 'undefined' ? window : globalThis);

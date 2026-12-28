@@ -526,7 +526,7 @@
     // them the smarter he is), what each one has done against that look on film (FILM, measured by tools/film_table.js from this very sim), and changes the call if
     // another one looks clearly better. No set chance anywhere.
     // plan: how much of a play's usual worth he leaves to the coach who called it; what's left is what this look does to it
-    const AU = { plan: 0.8, cut: 7, cutK: 0.12, n0: 2.5, nK: 0.16, err: 3.4, errK: 0.085 }, LOOKS = ['c1', 'c2', 'c3', 'c4', 'b5', 'c0'];
+    const AU = { wx: 18, wxD: 1.6, plan: 0.8, cut: 7, cutK: 0.12, n0: 2.5, nK: 0.16, err: 3.4, errK: 0.085 }, LOOKS = ['c1', 'c2', 'c3', 'c4', 'b5', 'c0'];
     let FILM = DATA.film || null; if (!FILM && typeof require === 'function') { try { FILM = require('./film.json'); } catch (e) { FILM = null; } } const filmSit = st => st.yl >= 88 ? 3 : st.down >= 3 && st.togo >= 5 || st.togo > 10 ? 1 : st.togo <= 3 ? 2 : 0;
     const AUD0 = {}; // a snap with no team behind it (tools, 2-point tries)
     const persOf = f => (TWO_RB[f] ? 2 : 0) + (TWO_TE[f] ? 1 : 0);
@@ -538,7 +538,7 @@
       const six = st.togo >= 7 ? 1 : 0, w = [one * man, (1 - one) * 0.55, one * (1 - man), (1 - one) * 0.45, 0, 0].map(x => x * (1 - bz)); w[six ? 5 : 4] = bz; const b0 = clamp(dt.bl == null ? 0.25 : dt.bl, 0.04, 0.6), w0 = [dt.man, (1 - dt.man) * dt.two * 0.55, (1 - dt.man) * (1 - dt.two), (1 - dt.man) * dt.two * 0.45, 0, 0].map(x => x * (1 - b0)); w0[six ? 5 : 4] = b0; return { w, w0, one, man, bz }; }
     function audible(R, play, call, st, ctx, q, rd) { if (!FILM || !FILM[play.id]) return null; const side = ctx.side || AUD0, iq = q.iq || 64, sit = filmSit(st), pc = persOf(play.f);
       let pool = side.book; if (!pool) { pool = side.audB || (side.audB = autoBook(PLAYS.map(p => p.id), 14, side.tn, side.tag || 'opp')); }
-      const late = st.q >= 4 && st.clock != null && st.clock < 240, val = id => { const T = FILM[id][sit]; let v = 0; for (let i = 0; i < 6; i++) v += (rd.w[i] - AU.plan * rd.w0[i]) * T[i]; return v + gauss(R) * clamp(AU.err - (iq - 64) * AU.errK, 0.6, 6); };
+      const late = st.q >= 4 && st.clock != null && st.clock < 240, val = id => { const T = FILM[id][sit]; let v = 0; for (let i = 0; i < 6; i++) v += (rd.w[i] - AU.plan * rd.w0[i]) * T[i]; if (st.wx && st.wx.lean && PLAY[id].c.indexOf('run') !== 0) v -= st.wx.lean * AU.wx * (PLAY[id].c === 'short' ? 1 : AU.wxD); /* a bad day to throw it, worse to throw it deep (his film was shot on dry days) */ return v + gauss(R) * clamp(AU.err - (iq - 64) * AU.errK, 0.6, 6); };
       const L = pool.filter(id => id !== play.id && PLAY[id] && FILM[id] && persOf(PLAY[id].f) === pc && !(late && st.lead < 0 && PLAY[id].c.indexOf('run') === 0) && !(late && st.lead > 0 && PLAY[id].c.indexOf('run') !== 0 && call.indexOf('run') === 0))
         .map(id => [id, hashS((side.tag || '') + id + st.down) + ((side.recent || []).includes(id) ? 0.5 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, clamp(Math.round(AU.n0 + (iq - 64) * AU.nK), 1, 8)); // the ones he has in his head this down
       const v0 = val(play.id); let b = null, bv = v0 + Math.max(1, AU.cut - (iq - 64) * AU.cutK); for (const [id] of L) { const v = val(id); if (v > bv) { bv = v; b = id; } } if (!b) return null;
@@ -550,7 +550,7 @@
       return { off, hand: off.QB && (off.QB.hand === 'L' || LEFTK.has(off.QB.name + '|' + off.QB.season)) ? 'L' : 'R', form: play.f, qi: qrunOf(off.QB), boot: call === 'pa' && BOOTS[play.id] || null, routes: play.r, prim: play.p, ol: LU.O, lu: LU, dCov, dRun, db: ctx.db || null, shell: shellC, box, rushN: blitz ? (st.togo >= 7 ? 6 : 5) : 4, spy: !!cf('spy'), hot: !!ctx.hot, tells: !!(ctx.tells && blitz),
         rt: RT, dt: { man: clamp(dt0.man + sx[1], 0.05, 0.9), two: clamp(dt0.two + sx[2], 0.05, 0.9) }, chem: ctx.chem || null, conf: ctx.conf || null, shade: ctx.shade || null, cold: ctx.cold || null, sure: { RB: hasA(off.RB || {}, 'surehands') },
         mv: { set: p => mvSet(p), rate: (p, k) => mvRate(p, k), ab: (p, k) => { const a = MV_ABIL[k] ? MV_ABIL[k].find(x => hasA(p, x)) : null; return a ? aM(p) : 0; }, fire: (p, k) => { const a = MV_ABIL[k] ? MV_ABIL[k].find(x => hasA(p, x)) : null; if (a) fire(p, a); } },
-        bump: blitz && !card ? 12 : 0, wall: hasA(ol, 'wall') ? 4 * aM(ol) : 0, intX: cf('intX') || 0, hawk: !!(ctx && ctx.hawk), rty: !!ctx.rty, dbl, tight, down: st.down, togo: st.togo, yl: st.yl, hr: st.down >= 4 || ((st.q === 2 || st.q >= 4) && st.clock != null && st.clock <= 120), call, trk: !!ctx.trk, edge: ctx.edge || 0, lead: st.lead || 0, q: st.q, clock: st.clock, dc: ctx.dcl || null, rd: ctx.rd || null }; }
+        bump: blitz && !card ? 12 : 0, wall: hasA(ol, 'wall') ? 4 * aM(ol) : 0, intX: cf('intX') || 0, hawk: !!(ctx && ctx.hawk), rty: !!ctx.rty, dbl, tight, down: st.down, togo: st.togo, yl: st.yl, hr: st.down >= 4 || ((st.q === 2 || st.q >= 4) && st.clock != null && st.clock <= 120), call, trk: !!ctx.trk, edge: ctx.edge || 0, lead: st.lead || 0, q: st.q, clock: st.clock, dc: ctx.dcl || null, rd: ctx.rd || null, wx: st.wx || null, tired: ctx.tir || null }; }
     // Who is on the field (12/24, two-flex). Returns { spot: roster slot } for the spots somebody else is standing in, or null.
     // The extra man joins his kind of formation: a back in the two-back sets, a tight end in the two-tight-end and I sets. The runner
     // is the coach's call, back against back on this very snap: what each can do for this play with the legs he has right now, how much the coach
@@ -583,6 +583,7 @@
     const manAt = (ev, s) => ev.who && ev.who[s] || s; // roster slot of the man standing in a spot on that play
     function resolvePlay(R, off, def, st, call, ctx) {
       ctx = ctx || {}; if (ctx.side) ctx.side.qst = qStyle(off.QB); let play = ctx.play || pickPlay(R, call, st, ctx.side); const who = personnel(R, off, play, call, st, ctx.rot); if (who) { off = onField(off, who); ctx = ctxField(ctx, who); }
+      const tir = st.tir ? Object.assign({}, st.tir.d) : null; if (tir) for (const s of FSP) { const f = st.tir.o[who && who[s] || s]; if (f) tir[s] = f; } ctx = Object.assign({}, ctx, { tir });
       const ol = off.OL, qb = off.QB, ev = { call, down: st.down, togo: st.togo, yl: st.yl, why: [] }; if (who) ev.who = who;
       const fired = []; const fire = (p, id) => { const sg = !!(ctx.sig && p.tier === 'legend' && !ctx.sig.has(p.name)); if (sg) ctx.sig.add(p.name); fired.push(sg ? { who: p.name, id, sig: 1 } : { who: p.name, id }); return aM(p) * (sg ? SIG_MUL : 1); }; ev.abil = fired; // a Legend's first ability of the game is his signature moment (live and sim plays; odds samples pass no ctx.sig)
       const tight = st.q >= 4 && Math.abs(st.lead || 0) <= 8;
@@ -619,7 +620,7 @@
       }
       // what came out of a run (12/24: an RPO that's given or kept ends up here too)
       function runDone(S, play, LU, rb, sd) { let ho = play.hole || 'B'; ev.type = 'run'; ev.result = 'run'; ev.opt = S.opt; if (S.kept) { ev.kept = 1; ev.carrier = qb.name; if (S.opt === 'power') ho = 'B'; else { sd = -sd; ho = 'D'; } } else ev.carrier = rb.name; if (S.misread) ev.misread = 1; if (S.rdBy) ev.rdBy = S.rdBy;
-        ['yards', 'broken', 'moves', 'mvFail', 'trk', 'fumble', 'fumOwn', 'recBy', 'dtd', 'touchback', 'fumOob', 'loose', 'fumBy', 'retY', 'retYds', 'retBy', 'retHow', 'retSafety', 'retTk', 'retDown', 'kneel', 'scoop', 'holyRoller', 'fumAdv', 'lane', 'crossX', 'tLos', 'gangN', 'shedBy', 't'].forEach(k => { if (S[k] !== undefined) ev[k === 't' ? 'simT' : k] = S[k]; });
+        ['yards', 'broken', 'moves', 'mvFail', 'trk', 'fumble', 'fumOwn', 'recBy', 'dtd', 'touchback', 'fumOob', 'loose', 'fumBy', 'retY', 'retYds', 'retBy', 'retHow', 'retSafety', 'retTk', 'retDown', 'kneel', 'scoop', 'holyRoller', 'fumAdv', 'lane', 'crossX', 'tLos', 'work', 'slips', 'gangN', 'shedBy', 't'].forEach(k => { if (S[k] !== undefined) ev[k === 't' ? 'simT' : k] = S[k]; });
         delete ev.kneel; ev.fumble = !!S.fumble; ev.oobS = !!S.oob && !ev.fumble; ev.broken = ev.broken || 0; if (S.tackler) ev.tk = S.tackler;
         const HXV = { A: 0.25, B: 3.15, C: 5.3, D: 8, E: 12.5 }, dx = ev.crossX, near = dx == null ? ho : Object.keys(HXV).sort((x, y) => Math.abs(HXV[x] - Math.abs(dx)) - Math.abs(HXV[y] - Math.abs(dx)))[0], ins = ho === 'A' || ho === 'B';
         ev.hole = { d: ho, to: near, side: sd, def: LU.D[sd < 0 ? (ins ? 1 : 0) : (ins ? 2 : 3)].name };
@@ -648,13 +649,13 @@
       const S = simOf().pass(R, Object.assign(simIn(LU, play, off, dCov, dRun, call, st, ctx, box, card, blitz, dt0, sx, fire), rpo ? { F, rushN: blitz ? 5 : 4, run: { id: play.id, hole: 'B', t: 'izs', side: rsd, slot: 'RB', opt: 'rpo' } } : { F }));
       if (rpo) { ev.rpo = 1; if (S.result === 'run') { ev.call = 'run_in'; delete ev.pocket; S.used.forEach(([s0, a]) => fire(off[s0], a)); return runDone(S, play, LU, off.RB, rsd); } }
       S.used.forEach(([s0, a]) => fire(off[s0], a)); if (hasA(ol, 'wall') && !S.pz) fire(ol, 'wall');
-      const keep = ['zp', 'zone', 'winN', 'zAim', 'leadE', 'result', 'how', 'yards', 'yac', 'depth', 'sep', 'contested', 'pressured', 'escape', 'improv', 'boot', 'roll', 'opt', 'pull', 'rdBy', 'misread', 'covScr', 'held', 'spotted', 'checkdown', 'looks', 'readOrder', 'reads', 'seps', 'tThrow', 'throwT', 'place', 'catchT', 'pComp', 'moves', 'broken', 'mvFail', 'trk', 'shellCov', 'sepThrow', 'whyT', 'aw', 'fumble', 'blind', 'shade', 'tip', 'hotRead', 'reachM', 'hitThrow', 'windup', 'al', 'pa', 'fumOwn', 'recBy', 'dtd', 'touchback', 'fumOob', 'tipBy', 'loose', 'miss', 'fumBy', 'batBy', 'pbu', 'felt', 'left', 'slid', 'hitF', 'hitPh', 'hitArm', 'hitTip', 'hitV', 'hitDa', 'lateral', 'intended', 'grounding', 'awOut', 'awTo', 'retY', 'retYds', 'retBy', 'retHow', 'retSafety', 'retTk', 'retDown', 'kneel', 'scoop', 'holyRoller', 'fumAdv', 'rt', 'adj', 'hotAdj', 'offPage', 'unsAge', 'tgtAge', 'hid', 'laneS', 'seeOut', 'blindT', 'pv', 'rE', 'rPk', 'dlook'];
+      const keep = ['zp', 'zone', 'winN', 'zAim', 'leadE', 'result', 'how', 'yards', 'yac', 'depth', 'sep', 'contested', 'pressured', 'escape', 'improv', 'boot', 'roll', 'opt', 'pull', 'rdBy', 'misread', 'covScr', 'held', 'spotted', 'checkdown', 'looks', 'readOrder', 'reads', 'seps', 'tThrow', 'throwT', 'place', 'catchT', 'pComp', 'moves', 'broken', 'mvFail', 'trk', 'shellCov', 'sepThrow', 'whyT', 'aw', 'fumble', 'blind', 'shade', 'tip', 'hotRead', 'reachM', 'hitThrow', 'windup', 'al', 'pa', 'fumOwn', 'recBy', 'dtd', 'touchback', 'fumOob', 'tipBy', 'loose', 'miss', 'fumBy', 'batBy', 'pbu', 'felt', 'left', 'slid', 'hitF', 'hitPh', 'hitArm', 'hitTip', 'hitV', 'hitDa', 'lateral', 'intended', 'grounding', 'awOut', 'awTo', 'retY', 'retYds', 'retBy', 'retHow', 'retSafety', 'retTk', 'retDown', 'kneel', 'scoop', 'holyRoller', 'fumAdv', 'rt', 'adj', 'hotAdj', 'offPage', 'unsAge', 'tgtAge', 'hid', 'laneS', 'seeOut', 'blindT', 'pv', 'rE', 'rPk', 'dlook', 'work', 'slips', 'windY'];
       keep.forEach(k => { if (S[k] !== undefined) ev[k] = S[k]; });
       ev.oobS = !!S.oob && !ev.fumble; ev.pocket = S.pocket; ev.need = S.tThrow || S.pocket; if (S.pz) { const d = LU.D[+S.pz.id.slice(2)] || {}; ev.pz = Object.assign(pz0(S.pz, d), { t: S.pz.t }); } else ev.pz = { by: '', pos: 'DL', side: 0, move: 'speed', t: S.pocket, clean: 1 };
       function pz0(z, d) { const sp = z.spot || 'OL2', oi = +sp.slice(2) || 2; return { by: d.name || z.by, pos: d.pos || (z.id[0] === 'D' ? 'DL' : 'LB'), num: d.num, vs: (LU.O[oi] || {}).name || z.vs, spot: (LU.O[oi] || {}).spot, side: oi === 0 ? -1 : oi === 4 ? 1 : 0, free: z.id[0] !== 'D' ? 1 : 0, move: oi === 0 || oi === 4 ? (R() < 0.55 ? 'speed' : 'rip') : (d.wt || 300) >= 310 && R() < 0.6 ? 'bull' : 'swim' }; }
       const DBi = { CB0: 0, CB1: 1, S0: 2, S1: 3, LB0: 4, LB1: 5, LB2: 5 };
       if (S.target) { const tg = off[S.target]; ev.slot = S.target; ev.target = tg.name; ev.route = play.r[S.target];
-        const cv = ctx.db && S.cov && DBi[S.cov] != null ? ctx.db[DBi[S.cov]] : null; if (cv) { ev.cov = { name: cv.name, pos: cv.pos, ht: cv.ht, wt: cv.wt }; ev.hE = tg.ht ? +(tg.ht - cv.ht).toFixed(1) : 0; }
+        const cv = ctx.db && S.cov && DBi[S.cov] != null ? ctx.db[DBi[S.cov]] : null; if (cv) { ev.covId = S.cov; ev.cov = { name: cv.name, pos: cv.pos, ht: cv.ht, wt: cv.wt }; ev.hE = tg.ht ? +(tg.ht - cv.ht).toFixed(1) : 0; }
         if (S.sizeTag === 'OVER' && cv && tg.ht) ev.sizeTag = `${fIn(tg.ht)} ${lastN(tg.name)} OVER ${fIn(cv.ht)} ${lastN(cv.name)}`; else if (S.sizeTag === 'GETS A HAND ON IT' && cv) ev.sizeTag = `${fIn(cv.ht)} ${lastN(cv.name)} GETS A HAND ON IT`; else if (S.sizeTag) ev.sizeTag = S.sizeTag; }
       if (ev.result === 'sack') { ev.fumble = !!S.fumble; ev.strip = ev.fumble; ev.clock = 35; ev.why.push(`Pocket held ${ev.pocket}s, ${ev.pz.by || 'a blitzer'} got home`); }
       else if (ev.result === 'scramble') { ev.carrier = qb.name; ev.escape = ev.escape || false; ev.clock = 35; ev.why.push(ev.boot ? `${qb.name} kept it on the bootleg` : ev.covScr ? `Everyone covered, ${qb.name} took off` : `${qb.name} escaped pressure`); }
@@ -709,8 +710,28 @@
     const legCap = p => clamp(LEG.base + ((p.wt || 215) - 215) * LEG.wt + ((p.power || 64) - 66) * LEG.pow, 7, 24);
     function legRest(l, el, half) { const dt = Math.max(0, el - l.t); l.t = el; l.w *= Math.exp(-dt / 110); l.h *= Math.exp(-dt / 3000); if (half && !l.half) { l.half = 1; l.w = 0; l.h *= 0.75; } }
     const legDrop = (l, p) => clamp(Math.max(0, l.w - LEG.wind) * LEG.windK + Math.max(0, l.h - legCap(p)) * LEG.wearK, 0, LEG.max);
-    function legUse(l, ev, spot) { const ran = spot === 'RB' && ev.type === 'run' && !ev.kneel && !ev.kept && !ev.rev, got = ev.type === 'pass' && ev.slot === spot && ev.result === 'complete' && !ev.philly; if (!ran && !got) { l.w += 0.08; return; }
-      const x = (ran ? 1 : 0.8) + (ev.gang ? 0.3 : 0) + (ev.broken || 0) * 0.25 + Math.max(0, Math.min(40, ev.yards || 0)) * 0.02; l.w += x; l.h += x; l.n = (l.n || 0) + 1; }
+    function legUse(l, ev, spot, hv) { hv = hv || 1; const ran = spot === 'RB' && ev.type === 'run' && !ev.kneel && !ev.kept && !ev.rev, got = ev.type === 'pass' && ev.slot === spot && ev.result === 'complete' && !ev.philly; if (!ran && !got) { l.w += 0.08 * hv; return; }
+      let x = (ran ? 1 : 0.8) + (ev.gang ? 0.3 : 0) + (ev.broken || 0) * 0.25 + Math.max(0, Math.min(40, ev.yards || 0)) * 0.02; x *= hv; l.w += x; l.h += x; l.n = (l.n || 0) + 1; }
+    // ---------- weather (12/27, Nick) ----------
+    // The forecast ({ wx, temp, mph, dir, int } from envFor) turned into what it physically does. rain soaks the grass and the ball; under about 36 degrees
+    // what's wet starts to freeze, so rain near 26 is a sheet of ice; snow is loose footing and slow going; cold alone makes a hard ball and numb hands, and
+    // hard-frozen turf. The field gets a little worse every quarter it keeps coming down. heat / heavy only ever tire people faster.
+    const WXN = { wet: 0.11, ice: 0.4, snow: 0.2, snowD: 0.12, frost: 0.05, worse: 0.015 };
+    function wxGame(o) { if (!o) return null; const T = o.temp == null ? 65 : o.temp, n = o.int == null ? 0.5 : o.int, frost = clamp((36 - T) / 10, 0, 1), rain = o.wx === 'rain' ? 0.6 + 0.4 * n : 0, deep = o.wx === 'snow' ? 0.4 + 0.6 * n : 0, cold = clamp((45 - T) / 35, 0, 1);
+      return { wx: o.wx, temp: T, rain, deep, frost, ice: rain * frost, cold, mph: o.mph || 0, dir: o.dir || 0, slick: clamp(rain * 0.8 + deep * 0.4 + cold * 0.3, 0, 1.1), heat: clamp((T - 72) / 20, 0, 1), heavy: rain * 0.6 * (1 - frost) + deep }; }
+    // on this snap, as the offense faces it: the teams change ends every quarter, so the wind that helped comes back at you
+    function wxSnap(W, q, mine) { if (!W) return null; const s = (q % 2 ? 1 : -1) * (mine ? 1 : -1), w = W.worse = Math.max(0, Math.min(q, 5) - 1) * WXN.worse * (W.rain || W.deep ? 1 : 0);
+      const grip = clamp(1 - WXN.wet * W.rain * (1 - W.frost) - WXN.ice * W.ice - (W.deep ? WXN.snow + WXN.snowD * W.deep : 0) - (W.rain || W.deep ? 0 : WXN.frost * W.frost) - w, 0.4, 1);
+      return { grip: +grip.toFixed(3), patch: W.rain * (0.1 + 0.1 * W.frost) + (W.deep ? 0.13 : 0) + (W.rain || W.deep ? 0 : 0.04 * W.frost), slick: W.slick, deep: W.deep, mph: W.mph, wx: W.mph * Math.sin(W.dir) * s, wy: W.mph * Math.cos(W.dir) * s }; }
+    // what a coach makes of it: how much of his passing he gives up, and how much of his deep stuff (opponents; your own mix stays the one you called)
+    const wxLean = (W, grip) => W ? { pass: clamp(W.slick * 0.075 + Math.max(0, W.mph - 10) * 0.006 + (1 - grip) * 0.13, 0, 0.18), deep: clamp(W.slick * 0.22 + Math.max(0, W.mph - 8) * 0.025, 0, 0.6) } : { pass: 0, deep: 0 };
+    // a kick: yards of leg the wind (behind or into it), a cold ball and bad footing give or take, and what a crosswind does to the ones nobody aims for you
+    const wxKick = (w, W) => w ? w.wy * 0.25 - W.cold * 3 - (1 - w.grip) * 6 : 0, wxCross = (w, d) => w ? w.wx * w.wx * (d / 45) * (d / 45) * 0.0004 : 0;
+    // Tiring (12/27): everyone but the quarterback and the line in front of him. The sim says how hard each man ran (S.work); w = short of breath, gone after a
+    // minute or two of rest, h = what the whole day has taken out of him. Backs keep the legs they have had since 12/24 (LEG): the pounding counts more for them.
+    const TIRE = { yd: 12, w0: 2, wK: 0.11, h0: 15, hK: 0.012, rec: 110, dl: 1 };
+    const tireRest = (l, el, half, heat) => { const dt = Math.max(0, el - l.t); l.t = el; l.w *= Math.exp(-dt / (TIRE.rec * (1 + heat * 0.35))); l.h *= Math.exp(-dt / 3000); if (half && !l.half) { l.half = 1; l.w = 0; l.h *= 0.75; } };
+    const tireOf = l => clamp(Math.max(0, l.w - TIRE.w0) * TIRE.wK + Math.max(0, l.h - TIRE.h0) * TIRE.hK, 0, 1);
     function* game(R, myRoster, opp, opts) {
       opts = Object.assign({}, opts || {}); const auto = !!opts.auto; const diff = opts.diff || 'pro'; const myDef = Object.assign({ rush: DIFF[diff].d, cov: DIFF[diff].d, rund: DIFF[diff].d }, opts.myDef || {});
       const SF = opts.staff || {}, SL = k => SF[k] || 0; myDef.rush += [0, 3, 6, 9][SL('rush')]; /* Chat 3 audit: was +1/+2/+3 (+0.44 wins on the player sim) */ myDef.cov += [0, 1, 3, 4][SL('cov')]; myDef.rund += 3 * SL('rund'); // staff trees v2 (12/12 audit: Run D is +3/+6/+9): DC branches every snap
@@ -747,13 +768,21 @@
       const bumpK = (ro, ks, b) => { const o = {}; for (const k in ro) { const p = ro[k]; if (!p) { o[k] = p; continue; } const c = Object.assign({}, p); ks.forEach(x => { if (typeof c[x] === 'number') c[x] = clamp(c[x] + b, 30, 99); }); o[k] = c; } return o; };
       const RUNK = ['burst', 'power', 'rb'], PASSK = ['route', 'pb']; // OC Run game / Pass game branches
       g.wind = Math.round((HR() * 2 - 1) * 14); const fgR = fgRange(opts);
+      const WG = wxGame(opts.wx), WNow = mine => wxSnap(WG, g.q, mine), hvW = WG ? 1 + WG.heat * 0.5 + WG.heavy * 0.35 : 1, htW = WG ? WG.heat : 0; if (WG) g.wx = { wx: WG.wx, temp: WG.temp, mph: WG.mph }; // the day's weather
+      const TR = { me: { o: {}, d: {} }, them: { o: {}, d: {} } }, trL = (sd, k, id) => TR[sd][k][id] || (TR[sd][k][id] = { w: 0, h: 0, t: 0 });
+      // how tired everybody on the field is right now, both teams (the backs' own legs are handled below)
+      const tiredNow = (mine, off, el, half) => { const o = {}, d = {}, a = mine ? 'me' : 'them', b = mine ? 'them' : 'me'; for (const s of ['WR1', 'WR2', 'TE', 'FLEX', 'FLEX2']) if (off[s] && off[s].pos !== 'RB') { const l = trL(a, 'o', s); tireRest(l, el, half, htW); o[s] = +tireOf(l).toFixed(3); }
+        for (const id of ['CB0', 'CB1', 'S0', 'S1', 'LB0', 'LB1', 'LB2', 'DL0', 'DL1', 'DL2', 'DL3']) { const l = trL(b, 'd', id); tireRest(l, el, half, htW); d[id] = +tireOf(l).toFixed(3); } if (globalThis.TFT) TFT.push([g.q, Object.assign({}, o, d)]); return { o, d }; };
+      const tireUse = (mine, off, ev) => { const k = ev.work; delete ev.work; if (!k) return; const a = mine ? 'me' : 'them', b = mine ? 'them' : 'me';
+        for (const s of ['WR1', 'WR2', 'TE', 'FLEX']) { const m = manAt(ev, s); if (k[s] == null || !off[m] || off[m].pos === 'RB') continue; const l = trL(a, 'o', m), x = k[s] / TIRE.yd * hvW * (1 + ((off[m].wt || 205) - 205) * 0.002); l.w += x; l.h += x; }
+        for (const id in k) if (/^(CB|S|LB|DL)\d/.test(id)) { const l = trL(b, 'd', id), x = k[id] / TIRE.yd * hvW * (id[0] === 'D' ? TIRE.dl : 1); l.w += x; l.h += x; } }; // linemen rotate all day
       const kR = !opts.sheet ? fgR : opts.sheet.kick === 'safe' ? fgR - 6 : opts.sheet.kick === 'long' ? fgR + 4 : fgR;
       // Call Sheet (12/09): presets replace the in-game prompts (live and sims); only halftime stays live, plus the kick itself on a late tying/winning kick
       const SH = opts.sheet ? Object.assign({ trick: ['none', 'none'], dcall: ['none', 'none'], fourth: 'odds', two: 'chart', mom: 'both', kick: 'range', clock: 'bal' }, opts.sheet) : null;
       const LIVE = opts.live || null, sty = k => CLK[(k === 'me' && SH && SH.clock) || 'bal'] || CLK.bal;
       const tick = s => { if (s <= 0) return false; if ((g.q === 2 || g.q === 4) && !g.tmw[g.q] && g.clock > 120 && g.clock - s <= 120) { g.clock = 120; g.tmw[g.q] = 1; return true; } g.clock -= s; return false; };
       const bigKick = () => g.q >= 4 && (g.clock <= 120 || !!g.ot) && g.me - g.them <= 0 && g.me - g.them >= -3;
-      function* kickFG(mine, dist, pK, pK0, clutch) { if (mine && !auto && (!SH || bigKick())) { const M = fgMeter(dist, fgR, pK0, g.wind, clutch && XF.has('ice')); const a = yield Object.assign({ kind: 'fgMeter', dist, g: snap(g) }, M); if (a && typeof a.p === 'number' && typeof a.x === 'number') { g.kf = fgFlight(M, dist, a, HR); return g.kf.ok; } } g.kf = null; return R() < pK; }
+      function* kickFG(mine, dist, pK, pK0, clutch) { if (mine && !auto && (!SH || bigKick())) { const M = fgMeter(dist, fgR + (g.wS ? Math.round(wxKick(g.wS, WG)) : 0), pK0, g.wS ? Math.round(g.wS.wx) : g.wind, clutch && XF.has('ice')); if (g.wS) M.along = Math.round(g.wS.wy); const a = yield Object.assign({ kind: 'fgMeter', dist, g: snap(g) }, M); if (a && typeof a.p === 'number' && typeof a.x === 'number') { g.kf = fgFlight(M, dist, a, HR); return g.kf.ok; } } g.kf = null; return R() < pK; }
       const momG = (opts.momGain || 1) * (XF.has('fresh') ? 1.25 : 1); const addMom = x => { g.mom = clamp(g.mom + (x > 0 ? x * momG : x), 0, 100); };
       let myDefH = myDef;
       if (!auto && opts.toss) { const a = yield { kind: 'toss', ot: false, g: snap(g) }; if (a === 'me' || a === 'them') g.poss = a; }
@@ -829,6 +858,7 @@
         }
         while (!result) {
           st.q = g.q; st.clock = g.clock; st.lead = lead(mine);
+          const wS = g.wS = st.wx = WNow(mine), kA = Math.round(wxKick(wS, WG)), wL = wxLean(WG, wS ? wS.grip : 1), oPass = opp.passRate - wL.pass, oDeep = opp.deep * (1 - wL.deep); if (wS) wS.lean = wL.pass;
           // clock: between snaps it runs unless the last play stopped it; timeouts, spikes and kneels decided here
           const sK = mine ? 'me' : 'them', dK = mine ? 'them' : 'me', cS = sty(sK), cD = sty(dK), late2 = (g.q === 2 || g.q >= 4) && g.clock <= 120, ld0 = lead(mine);
           hurry = mine && LIVE && LIVE.hurry != null && late2 ? !!LIVE.hurry : hurryAI();
@@ -838,7 +868,7 @@
             const tn = (mine ? sideMe : sideOpp).tn, nh = tn ? tn[1] : 0.1;
             let gap = Math.round((hurry ? 23 : fourMin ? 44 : 40 - 11 * nh) * PACEK + (HR() - 0.5) * 6) - g.ld - (g.run === 'oob' ? 6 : 0);
             gap = Math.max(hurry ? 8 : 12, gap);
-            const needPts = g.q === 2 || g.q === 5 || ld0 <= 0, fgOk = 100 - st.yl + 17 <= (mine ? kR : 52);
+            const needPts = g.q === 2 || g.q === 5 || ld0 <= 0, fgOk = 100 - st.yl + 17 <= (mine ? kR : 52) + kA;
             let toBy = null;
             if (LIVE && LIVE.to && g.to.me > 0) { toBy = 'me'; LIVE.to = false; }
             else if (hurry && needPts && g.to[sK] > 0 && (g.clock <= cS.to || g.clock - gap <= 3)) toBy = sK;
@@ -850,25 +880,26 @@
             if (g.clock <= 0) { if (g.q === 2 || g.q === 4 || (g.q > 4 && !opts.po)) { result = 'clock'; break; } g.q++; g.clock = 900; fuel(); }
             st.q = g.q; st.clock = g.clock;
           }
+          { const te = (Math.min(g.q, 5) - 1) * 900 + (900 - g.clock); st.tir = tiredNow(mine, off, te, g.q >= 3); }
           if (!hurry && !spikeNow && (g.q >= 4 ? ld0 > 0 : g.q === 2 && ld0 >= 0 && st.yl < 40)) { const k = 4 - st.down, burn = k * 2 + Math.max(0, k - g.to[dK]) * 40; if (st.down < 4 ? g.clock <= burn : g.clock <= 3) kneelNow = true; }
           const special = spikeNow || kneelNow;
           let forced = null;
-          if (!special && mine && (!auto || SH) && st.down < 4 && g.clock <= 20 && 100 - st.yl + 17 <= kR && (g.q === 2 || (g.q >= 4 && st.lead <= 0 && st.lead >= -3))) {
-            const d = 100 - st.yl + 17, p0 = clamp(kickP(d) + (opts.kickAdj || 0), 0.3, 0.995);
+          if (!special && mine && (!auto || SH) && st.down < 4 && g.clock <= 20 && 100 - st.yl + 17 <= kR + kA && (g.q === 2 || (g.q >= 4 && st.lead <= 0 && st.lead >= -3))) {
+            const d = 100 - st.yl + 17, p0 = clamp(kickP(d - kA) + (opts.kickAdj || 0), 0.3, 0.995);
             const u = yield* coach('fglate', [{ id: 'kick', label: `Kick the ${d}-yd field goal`, sub: `you kick it · ~${Math.round(p0 * 100)}% for a clean kick`, odds: p0 }, { id: 'play', label: 'Run one more play', sub: `${g.clock}s left · the clock may run out` }], 'kick', { st: Object.assign({}, st) });
-            if (u === 'kick') { const ok = yield* kickFG(true, d, p0, p0, g.q >= 4); g.clock -= 5; result = ok ? 'FG' : 'missed FG'; if (ok) g.me += 3; yield { kind: 'kick', mine, dist: d, ok, kf: g.kf || null, g: snap(g) }; break; }
+            if (u === 'kick') { const ok = yield* kickFG(true, d, p0 - wxCross(wS, d), p0, g.q >= 4); g.clock -= 5; result = ok ? 'FG' : 'missed FG'; if (ok) g.me += 3; yield { kind: 'kick', mine, dist: d, ok, kf: g.kf || null, g: snap(g) }; break; }
           }
           if (st.down === 4 && !special) {
-            const clutch = st.q >= 4 && Math.abs(st.lead) <= 3, fgDist = 100 - st.yl + 17, pK0 = clamp(kickP(fgDist) + (mine ? (opts.kickAdj || 0) : 0), 0.3, 0.995), pK = clamp(pK0 + (mine && XF.has('ice') && clutch ? 0.08 : 0), 0.3, 0.995), fgTies = st.lead >= -3 && fgDist <= (mine ? Math.min(56, kR) : 56), late4 = st.q >= 4 && st.lead < 0 && (g.clock < 300 || !!g.ot) && !fgTies; // behind late (or on your one overtime possession): go for it, unless a makeable field goal ties or wins it
+            const clutch = st.q >= 4 && Math.abs(st.lead) <= 3, fgDist = 100 - st.yl + 17, pK0 = clamp(kickP(fgDist - kA) + (mine ? (opts.kickAdj || 0) : 0), 0.3, 0.995), pK = clamp(pK0 + (mine && XF.has('ice') && clutch ? 0.08 : 0) - (auto || !mine || SH ? wxCross(wS, fgDist) : 0), 0.2, 0.995), fgTies = st.lead >= -3 && fgDist <= (mine ? Math.min(56, kR) : 56) + kA, late4 = st.q >= 4 && st.lead < 0 && (g.clock < 300 || !!g.ot) && !fgTies; // behind late (or on your one overtime possession): go for it, unless a makeable field goal ties or wins it
             const aiGo = (st.togo <= 1 && st.yl > 45) || late4 || (st.togo <= 3 && st.yl >= 60 && st.yl < 70);
-            let dec = aiGo ? 'go' : fgDist <= (mine && !auto ? Math.min(56, fgR) : 56) ? 'fg' : 'punt';
-            if (mine && SH) { const inR = fgDist <= kR, sty = SH.fourth;
+            let dec = aiGo ? 'go' : fgDist <= (mine && !auto ? Math.min(56, fgR) : 56) + kA ? 'fg' : 'punt';
+            if (mine && SH) { const inR = fgDist <= kR + kA, sty = SH.fourth;
               const go = sty === 'safe' ? late4 || (st.togo <= 1 && st.yl >= 60 && !inR) : sty === 'aggr' ? late4 || (st.togo <= 2 && st.yl >= 40) || (st.togo <= 4 && st.yl >= 55) || (st.togo <= 6 && st.yl >= 62 && !inR) : aiGo;
               dec = go ? 'go' : inR ? 'fg' : 'punt'; if (go) forced = bestGo(offC, def, st).call; }
             else if (mine && !auto && (late4 || (st.yl >= 40 && st.togo <= 2) || (st.yl >= 55 && st.togo <= 5) || (st.yl >= 60 && fgDist <= 60))) {
               const bg = bestGo(offC, def, st); const net = Math.round(clamp(100 - st.yl - 10, 20, 40));
               const o = [{ id: 'go', label: 'Go for it', sub: `${Math.round(bg.p * 100)}% to convert · ${bg.call === 'run_in' ? 'inside run' : 'quick pass'}`, odds: bg.p }];
-              if (fgDist <= fgR) o.push({ id: 'fg', label: `${fgDist}-yd field goal`, sub: `you kick it · ~${Math.round(pK * 100)}% for a clean kick · +3`, odds: pK });
+              if (fgDist <= fgR + kA) o.push({ id: 'fg', label: `${fgDist}-yd field goal`, sub: `you kick it · ~${Math.round(pK * 100)}% for a clean kick · +3`, odds: pK });
               o.push({ id: 'punt', label: 'Punt', sub: `pins them ~${net} yds deeper` });
               const ak = g.armed && !trickWin(g.armed, st, dr, T) ? g.armed : null;
               if (ak) { const p = trickOdds(off, def, st, ak, opts.schemer, TFORCE); o.push({ id: 'force', label: `Force the ${TRICKS[ak].label}`, sub: `outside its window · ${Math.round(p * 100)}% to convert`, odds: p, trick: 1 }); }
@@ -877,13 +908,13 @@
             }
             if (g.armed && !trickNext && trickWin(g.armed, st, dr, T) && mine) { trickNext = g.armed; trickAdj = TBON[T]; g.armed = null; dec = 'trick'; }
             if (dec === 'fg') { const ok = yield* kickFG(mine, fgDist, pK, pK0, clutch); g.clock -= 5; result = ok ? 'FG' : 'missed FG'; if (ok) { mine ? g.me += 3 : g.them += 3; } const kTag = mine && ok && fgDist >= 48 && SL('kick') ? `ST · KICKING +${SL('kick')}` : null; if (kTag) g.impact.stHelp = (g.impact.stHelp || 0) + 1; yield { kind: 'kick', mine, dist: fgDist, ok, kf: g.kf || null, stTag: kTag, g: snap(g) }; break; }
-            if (dec === 'punt') { const net = Math.round(clamp(40 + gauss(R) * 6 + (mine ? opts.puntAdj || 0 : 0), 25, 64)); yl = clamp(100 - (st.yl + net), 5, 40); if (st.yl + net >= 100) yl = 20; g.clock -= 8; result = 'punt'; yield { kind: 'punt', mine, net, g: snap(g) }; g.poss = mine ? 'them' : 'me'; g.ko = 1; break; }
+            if (dec === 'punt') { const net = Math.round(clamp(40 + gauss(R) * 6 + (mine ? opts.puntAdj || 0 : 0) + kA * 0.8, 22, 68)); yl = clamp(100 - (st.yl + net), 5, 40); if (st.yl + net >= 100) yl = 20; g.clock -= 8; result = 'punt'; yield { kind: 'punt', mine, net, g: snap(g) }; g.poss = mine ? 'them' : 'me'; g.ko = 1; break; }
           }
           if (special);
           else if (mine && g.armed && !trickNext && st.down < 4 && trickWin(g.armed, st, dr, T)) { trickNext = g.armed; trickAdj = TBON[T]; g.armed = null; }
           // last chance: an armed trick never goes unused. Inside the last 4:00 of Q4 (or OT) it fires on the next snap before 4th down, at plain odds
           else if (mine && g.armed && !trickNext && st.down < 4 && (g.q > 4 || (g.q === 4 && g.clock <= 240)) && TRICKS[g.armed].when !== 'fourth') { trickNext = g.armed; trickAdj = 0; g.armed = null; trickLast = true; }
-          const fmP = ld0 <= 8 ? 0.3 : 0.18; let call = special ? (spikeNow ? 'spike' : 'kneel') : forced || (mine ? autoCall(R, st, off, hurry ? 0.8 : fourMin ? fmP : (opts.myPass == null ? 0.58 : opts.myPass) + ((g.conf.RB || 0) <= -0.45 ? 0.08 : 0), opts.myDeep) : autoCall(R, st, off, hurry ? Math.max(0.8, opp.passRate) : fourMin ? fmP : opp.passRate, opp.deep));
+          const fmP = ld0 <= 8 ? 0.3 : 0.18; let call = special ? (spikeNow ? 'spike' : 'kneel') : forced || (mine ? autoCall(R, st, off, hurry ? 0.8 : fourMin ? fmP : (opts.myPass == null ? 0.58 : opts.myPass) + ((g.conf.RB || 0) <= -0.45 ? 0.08 : 0), opts.myDeep) : autoCall(R, st, off, hurry ? Math.max(0.8, opp.passRate) : fourMin ? fmP : oPass, oDeep));
           const ctx = { sig: mine ? sigUsed : null, hurry, hot: momUse === 'hot', tells: mine && XF.has('tells'), rty: mine && XF.has('rty'), scheme: mine ? null : opts.scheme || null, front: mine ? frontOpp : frontMe, db: mine ? dbOpp : dbMe, dt: mine ? dtOpp : dtMe, side: mine ? sideMe : sideOpp, chem: mine ? CH : null, conf: mine ? g.conf : null, shade: hotOf(mine ? 'me' : 'them'), cold: mine ? Object.keys(g.conf).filter(k => g.conf[k] <= -0.45) : null, trk: !!opts.trk, edge: hurry && !special ? 1 : fourMin ? -1 : 0 };
           let offS = forced && mine && opts.ocCall ? offC : off, defS = def;
           // OC branches (staff trees v2): Run game on runs, Pass game on passes, Situational on 3rd down and in the red zone
@@ -903,7 +934,7 @@
           else if (!mine && dOn) ctx.card = dOn;
           else if (!mine && g.darmed && dcallWin(g.darmed, st, dcWide(opts.dcStars) || dcUpK(g.darmed))) { const k = g.darmed; g.darmed = null; ctx.card = dOn = 'dc_' + k + (dcUpK(k) || dcallPack(k, opts.dcOwn) ? '_p' : ''); ctx.dcall = k; g.impact.dcFired = (g.impact.dcFired || 0) + 1; }
           if (!special && !mine && !ctx.card && keyMoment(st) && hand.length) {
-            const hint = sitHint(st, opp.passRate, opp.deep); let pc = null;
+            const hint = sitHint(st, oPass, oDeep); let pc = null;
             const aiPick = () => { if ((st.down === 3 && st.togo >= 5) || st.yl >= 85 || (st.q >= 4 && st.clock <= 120)) { const b = hand.slice().sort((x, y) => cardFit(y, hint) - cardFit(x, hint))[0]; if (cardFit(b, hint) > 3) return b; } return null; };
             if (auto) pc = aiPick();
             else { pc = yield { kind: 'dcard', st: Object.assign({}, st), hint, hand: hand.slice(), fit: hand.map(id => +cardFit(id, hint).toFixed(1)), g: snap(g) }; if (pc === 'auto') pc = aiPick(); }
@@ -916,7 +947,9 @@
           const ev = special ? clockPlay(off, st, call) : trickNext ? trickPlay(R, off, def, st, trickNext, opts.schemer, trickAdj, !!opts.trk) : resolvePlay(R, offS, defS, st, call, ctx); if (trickNext) { ev.trickWin = trickAdj > 0; ev.trickLast = trickLast; ev.trickCost = cost; } trickNext = null; trickAdj = 0; trickLast = false;
           delete ctx.rot; if (!special) for (const k of bks) { const spot = manAt(ev, 'RB') === k ? 'RB' : manAt(ev, 'FLEX') === k ? 'FLEX' : null; if (!spot) continue; const l = legs[k], d = l.d || 0;
             if ((spot === 'RB' && ev.type === 'run' && !ev.kept && !ev.rev) || (ev.type === 'pass' && ev.slot === spot && !ev.philly)) { ev.legs = Math.round(d); const lv = d >= 11 ? 2 : d >= 5.5 ? 1 : 0; if (lv > (l.lv || 0)) { ev.tired = lv; ev.tiredS = spot; } l.lv = Math.max(lv, d < 2 ? 0 : l.lv || 0); if (ev.legs >= 5) ev.why.push(`${off[k].name} is worn down (−${ev.legs} burst and power)`); }
-            legUse(l, ev, spot); }
+            legUse(l, ev, spot, hvW); }
+          { const f = ev.type === 'pass' && ev.slot && st.tir ? st.tir.o[manAt(ev, ev.slot)] || 0 : 0; if (f >= 0.5 && ev.target) ev.why.push(`${ev.target} is running on heavy legs`); }
+          tireUse(mine, off, ev); if (ev.slips) wxTell(ev, off);
           if (rot && !special && !ev.trick && rot.cur !== was) ev.subIn = { on: rot.cur, off: was, fresh: rot.fresh ? 1 : 0, rest: Math.round(legs[was].d || 0) >= 3 || legs[was].w > ROT.windOk ? 1 : 0 }; // who jogs on, who comes off
           if (ev.type === 'pass' && ev.slot && ev.result === 'complete') { const sd = mine ? 'me' : 'them'; const m = manAt(ev, ev.slot); g.recY[sd][m] = (g.recY[sd][m] || 0) + (ev.yards || 0); }
           if (mine && !special) { if (ev.type === 'pass' && ev.slot) { if (ev.how === 'drop') confHit(manAt(ev, ev.slot), -0.35); else if (ev.how === 'breakup') confHit(manAt(ev, ev.slot), -0.08); else if (ev.result === 'complete') confHit(manAt(ev, ev.slot), (ev.yards || 0) >= 20 || ev.td ? 0.25 : 0.06); if (ev.fumble && ev.result === 'complete') confHit(manAt(ev, ev.slot), -0.5); }
@@ -952,10 +985,10 @@
             ev.td = true; mine ? g.me += 6 : g.them += 6; result = 'TD'; yield Object.assign(ev, { g: snap(g) });
             if (!g.ot || lead(mine) <= 0 || !g.otP[mine ? 'them' : 'me']) { // overtime: a touchdown that already wins it needs no extra point
               const la = lead(mine); let pat = st.q >= 4 && (g.ot || g.clock < 720) && (g.ot ? [-2] : [-2, -5, -10, 1, 5]).includes(la) ? 'two' : 'kick';
-              const two = { down: 4, togo: 2, yl: 98, q: st.q, clock: g.clock };
+              const two = { down: 4, togo: 2, yl: 98, q: st.q, clock: g.clock, wx: st.wx, tir: st.tir };
               if (mine && SH) pat = g.ot && la === -2 ? 'two' : SH.two === 'never' ? 'kick' : SH.two === 'always' ? 'two' : pat;
               else if (mine && !auto && st.q >= 3) { const bg = bestGo(offC, def, two); pat = yield* coach('pat', [{ id: 'kick', label: 'Kick the PAT', sub: '94% good · +1', odds: 0.94 }, { id: 'two', label: 'Go for 2', sub: `${Math.round(bg.p * 100)}% · +2 · ${bg.call === 'run_in' ? 'inside run' : 'quick pass'}`, odds: bg.p }], pat, { lead: la }); }
-              let ok; if (pat === 'kick') ok = R() < 0.94; else { const e2 = resolvePlay(R, mine && (!auto || SH) ? offC : off, def, two, R() < 0.45 ? 'run_in' : 'short', {}); ok = !(e2.result === 'int' || e2.fumble) && e2.yards >= 2; }
+              let ok; if (pat === 'kick') ok = R() < 0.94 - wxCross(st.wx, 33) - (WG ? (1 - st.wx.grip) * 0.06 : 0); else { const e2 = resolvePlay(R, mine && (!auto || SH) ? offC : off, def, two, R() < 0.45 ? 'run_in' : 'short', {}); ok = !(e2.result === 'int' || e2.fumble) && e2.yards >= 2; }
               if (ok) { const pts = pat === 'kick' ? 1 : 2; mine ? g.me += pts : g.them += pts; }
               yield { kind: 'pat', mine, pat, ok, g: snap(g) };
             }
@@ -986,6 +1019,9 @@
       const won = g.me > g.them;
       return { kind: 'final', me: g.me, them: g.them, won, tie: g.me === g.them, impact: g.impact, stats: g.stats, opp: opp.name };
     }
+    // who lost his feet, in words, and one name for the tag on the field (the man the play turned on first)
+    function wxTell(ev, off) { const dn = ev.slips.filter(x => x[3]), nm = id => off[manAt(ev, id)] ? lastN(off[manAt(ev, id)].name) : null, main = dn.find(x => x[0] === ev.slot || ev.type === 'run' && x[0] === 'RB') || dn.find(x => ev.cov && ev.covId === x[0]) || null;
+      if (main) { const n = nm(main[0]) || ev.cov && lastN(ev.cov.name); if (n) { ev.slip = { id: main[0], n, t: main[1] }; ev.why.push(`${n} lost his footing`); } } }
     function summary(team, result, yds, plays) { const r = { TD: 'TD', FG: 'FG', 'missed FG': 'missed FG', punt: 'punt', INT: 'INT', fumble: 'fumble', 'fumble TD': 'fumble returned for a TD', 'INT TD': 'interception returned for a TD', 'return safety': 'safety on the return', downs: 'turnover on downs', safety: 'safety', clock: 'end of half', half: 'end of half' }[result] || result; return `${team} drove ${yds} yds in ${plays} plays, ${r}`; }
     function snap(g) { return { to: g.to ? [g.to.me, g.to.them] : null, run: !!g.run, me: g.me, them: g.them, q: g.q, clock: Math.max(0, g.clock), mom: Math.round(g.mom || 0), armed: g.armed || null, darmed: g.darmed || null }; }
     // pregame scouting (12/10): simulate their snaps the way the game will play them; scheme = your pregame scheme (or null)

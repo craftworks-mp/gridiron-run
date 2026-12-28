@@ -46,7 +46,7 @@ def wait(pg, expr, t=20):
 
 AUDIT = r"""
 const bad=[];let n=0;const opps=E.schedule(gridRng(31),'pro').concat(E.schedule(gridRng(32),'pro'));const keys=['flea','reverse','hook','philly','fakepunt','fakefg'];
-for(let i=0;i<GAMES;i++){const o=opps[i%opps.length],r=E.playAuto(gridRng(900+i),V.my,o,{diff:'pro',trk:true});
+for(let i=0;i<GAMES;i++){const o=opps[i%opps.length],r=E.playAuto(gridRng(900+i),V.my,o,{diff:'pro',trk:true,wx:[null,{wx:'rain',temp:55,mph:8,dir:1,int:.7},{wx:'snow',temp:24,mph:8,dir:2,int:.7},{wx:'rain',temp:27,mph:8,dir:3,int:.8},{wx:'wind',temp:60,mph:22,dir:4,int:.5}][i%5]});
  const L=r.events.filter(e=>e.kind==='play');const R9=gridRng(77+i);for(const k of keys)for(let j=0;j<25;j++)L.push(Object.assign(E.trickPlay?E.trickPlay(R9,V.my,o.def,{down:k==='fakepunt'||k==='fakefg'?4:1,togo:6,yl:45,q:2,clock:500,lead:0},k,3):{},{kind:'play',mine:true,team:'You',ctx:{}}));
  for(const e of L){if(!e.type)continue;n++;try{const a=buildAnim(e);for(let t=0;t<=a.dur;t+=.25){for(const id of ['QB','RB','WR1','CB0','S1']){const q=a.pos(id,t);if(!q||!isFinite(q[0])||!isFinite(q[1]))throw Error('bad position '+id)}a.ball(t)}}catch(x){const c={};for(const z of['type','result','how','slot','trick','trickFail','yards','fumble','loose','recBy','call'])c[z]=e[z];bad.push([String(x.message),c,e.trk?1:0])}}}
 return {n,bad:bad.length,ex:bad.slice(0,6)}
