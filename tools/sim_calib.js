@@ -1,7 +1,7 @@
 // Player sim calibration (12/12): dropback outcomes vs NFL 2022-25 (nflverse, research/pass_benchmarks.md targets)
 // node tools/sim_calib.js [games] [seed]
 const {Engine,rng}=require('../engine.js');const D=require('../data.json');const E=Engine(D);
-const N=+process.argv[2]||60,R=rng(+process.argv[3]||7);
+if(process.env.QVSET){const SM=require('../sim.js');Object.assign(SM.QV,JSON.parse(process.env.QVSET))}const N=+process.argv[2]||60,R=rng(+process.argv[3]||7);
 function roster(lo,hi){const f=(pos)=>{const c=E.P.filter(p=>p.pos===pos&&p.ovr>=lo&&p.ovr<=hi);return c[Math.floor(R()*c.length)]};
  const ts=E.allTS.filter(t=>t.ol>=lo-10&&t.ol<=hi-5);const t=ts[Math.floor(R()*ts.length)];
  return {QB:f('QB'),RB:f('RB'),WR1:f('WR'),WR2:f('WR'),TE:f('TE'),FLEX:f('WR'),OL:{name:t.city+' O-Line',pos:'OL',ovr:t.ol,pb:t.pb,rb:t.rb}};}
