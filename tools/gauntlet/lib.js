@@ -1,0 +1,11 @@
+const { Engine, rng } = require('./engine.js'); const D = require('./data.json'); const E = Engine(D); exports.E=E; exports.rng=rng;
+const TS=E.allTS.filter(t=>t.season<=2025); const str=t=>(E.cmp(t.off)+E.cmp(t.dfn))/2; exports.TS=TS; exports.str=str;
+const SL=E.SLOTS; exports.SL=SL;
+const POS={QB:'QB',RB:'RB',WR1:'WR',WR2:'WR',TE:'TE',FLEX:'WR',FLEX2:'RB',OL:'OL'};
+const near=(R,pos,o)=>{const L=E.P.filter(p=>p.pos===pos&&Math.abs(p.ovr-o)<=1&&p.season<=2025);return L[Math.floor(R()*L.length)]}; exports.near=near;
+const olN=(R,o)=>{const L=TS.filter(t=>Math.abs(E.cmp(t.ol)-o)<=1.5);const t=L[Math.floor(R()*L.length)];return{name:t.city+' O-Line',pos:'OL',season:t.season,fk:t.fk,ovr:E.cmp(t.ol),pb:E.cmp(t.pb),rb:E.cmp(t.rb),five:E.OL5(t.fk,t.season)}}; exports.olN=olN;
+const defN=(R,o)=>{const L=TS.filter(t=>Math.abs(E.cmp(t.dfn)-o)<=1.5);return E.defUnit(L[Math.floor(R()*L.length)])}; exports.defN=defN;
+exports.fill=(R,o)=>{const ro={};for(const s of SL)ro[s]=Object.assign({},s==='OL'?olN(R,o):near(R,POS[s],o));return{ro,def:defN(R,o)}};
+exports.play=(seed,ro,def,opp,x)=>{x=x||{};const op=x.tw==='ground'?Object.assign({},opp,{passRate:opp.passRate-.22}):opp;
+ const o=Object.assign({diff:'pro',myDef:{rush:def.rush,cov:def.cov,rund:def.rund},myFront:def.front||E.DL4(def.fk,def.season),myDb:E.DB6(def.fk,def.season),myDt:E.DT(def.fk,def.season)},x.opts||{});if(x.tw==='ground')o.myPass=.36;if(x.tw==='ice')o.wx={wx:'rain',temp:28,mph:10,dir:1,int:.7};if(x.tw==='wind')o.wx={wx:'wind',temp:45,mph:26,dir:1,int:.8};o.tw=x.tw;
+ return E.playAuto(rng(seed),ro,op,o)};
