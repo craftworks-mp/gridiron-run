@@ -99,8 +99,8 @@ export function bake(play){
   if(HIT){const c=at(HC,TC),b=at(BY,TC),d=hypot(c[0]-b[0],c[1]-b[1]),x=d-.85*S0;if(x>.25){const W=cl(x/1.8,.85,2.6),g=tab[BY];for(let i=0;i<nT;i++){const w=ss(TC-W,TC,tk(i));if(w){g.x[i]+=(c[0]-b[0])/d*x*w;g.z[i]+=(c[1]-b[1])/d*x*w}}}}
   if(HIT){const C0=at(HC,TC),B0=at(BY,TC),V0=vel(HC,TC),VB=vel(BY,TC),v0=hypot(...V0),vb=hypot(...VB),D_=un([C0[0]-B0[0],C0[1]-B0[1]]);GAP=hypot(C0[0]-B0[0],C0[1]-B0[1]);
     const e=TC-ARR,face_=play.sack&&v0<2.4?[sin(PI-HAND*.9),cos(PI-HAND*.9)]:v0>1.2||!turnIn||HC!==CAR?un(V0):(()=>{const m=paths[CAR](END+.2),g=paths[CAR](ARR),mv=atan2(m[0]-g[0],m[1]-g[1]);let A=wrap(mv-turnIn.y);if(sign(A)!==turnIn.s&&abs(A)>1.2)A+=turnIn.s*2*PI;const y=turnIn.y+A*ss(.10,.62,e);return[sin(y),cos(y)]})(),ang=Math.acos(cl(-(face_[0]*D_[0]+face_[1]*D_[1]),-1,1));
-    KIND=ang>2.2?'behind':ang<.95?(v0>vb*1.7+1?'through':'back'):'side';
-    H=KIND==='behind'?un([D_[0]+face_[0]*.5,D_[1]+face_[1]*.5]):KIND==='back'?un([D_[0]*.6+VB[0]/max(vb,.5)*.6,D_[1]*.6+VB[1]/max(vb,.5)*.6]):KIND==='through'?un(V0):v0>2?un([V0[0]+VB[0]*.35,V0[1]+VB[1]*.35]):un([face_[0]+D_[0]*.8,face_[1]+D_[1]*.8]);
+    KIND=ang>2.2?'behind':ang<.95?(v0>vb*1.7+1?'through':'back'):'side';if(play.pile)KIND='side';/* h47: a sneak ends in the pile, never over the top of it */
+    H=play.pile?un([V0[0]*.3,Math.min(V0[1],-.5)]):KIND==='behind'?un([D_[0]+face_[0]*.5,D_[1]+face_[1]*.5]):KIND==='back'?un([D_[0]*.6+VB[0]/max(vb,.5)*.6,D_[1]*.6+VB[1]/max(vb,.5)*.6]):KIND==='through'?un(V0):v0>2?un([V0[0]+VB[0]*.35,V0[1]+VB[1]*.35]):un([face_[0]+D_[0]*.8,face_[1]+D_[1]*.8]);
     if(play.oob){/* the two of them go over the line together */H=un([H[0]+sign(C0[0])*.75,H[1]]);E1[0]+=sign(C0[0])*1.2}
     HY=atan2(H[0],H[1]);HL=[H[1],-H[0]];const la=(B0[0]-C0[0])*HL[0]+(B0[1]-C0[1])*HL[1];SD=la>=0?1:-1;LEAD=cl((GAP-.75*S0)/2.6+.26,.26,.62);
     // the two of them go down together and slide to a stop where the sim has the ball down: his own speed runs out, the tackler's push carries the rest
