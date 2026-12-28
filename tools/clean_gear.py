@@ -18,6 +18,6 @@ with sync_playwright() as p:
     ev("await cgBoot();window.__pc=document.createElement('canvas')")
     for k in A.set.split(','):
         for ch, yaw, zoom in S[k]:
-            d = ev(f"const n={A.size};__pc.width=__pc.height=n;const lk=lookOf(null,'YOU|WR1','WR'),k=Object.assign(cgKit(teamKit('home'),lk,'#fff'),{{name:'RIVERS',num:'84',skin:'#8d5a3b',hair:'#2d1f16'}},__x.b,__x.c);CG.studio(__pc,k,{{yaw:{A.yaw or yaw},zoom:{zoom}}});return __pc.toDataURL('image/jpeg',.93)", {'b': B, 'c': ch}); i = cv2.imdecode(np.frombuffer(base64.b64decode(d.split(',')[1]), np.uint8), 1); cv2.putText(i, ' '.join(str(v) for v in ch.values())[:30], (5, 14), 0, .42, (0, 0, 0), 1, cv2.LINE_AA); F.append(i)
+            d = ev(f"const n={A.size};__pc.width=__pc.height=n;const lk=lookOf(null,'YOU|WR1','WR'),k=Object.assign(cgKit(teamKit('home'),lk,'#fff'),{{name:'RIVERS',num:'84',skin:'#8d5a3b',hair:'#2d1f16'}},__x.b,__x.c);CG3.studio(__pc,k,{{yaw:{A.yaw or yaw},zoom:{zoom}}});return __pc.toDataURL('image/jpeg',.93)", {'b': B, 'c': ch}); i = cv2.imdecode(np.frombuffer(base64.b64decode(d.split(',')[1]), np.uint8), 1); cv2.putText(i, ' '.join(str(v) for v in ch.values())[:30], (5, 14), 0, .42, (0, 0, 0), 1, cv2.LINE_AA); F.append(i)
         while len(F) % A.cols: F.append(F[0] * 0 + 255)
     cv2.imwrite(A.out, np.vstack([np.hstack(F[i:i + A.cols]) for i in range(0, len(F), A.cols)])); print(A.out, 'errors', [e for e in er if 'GPU stall' not in e][:4]); b.close()
