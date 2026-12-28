@@ -34,6 +34,12 @@ def shots(K):
     S['h-rainbow'] = HP(w=1500, visor='rainbow', hfin='chrome')
     for n, x in dict(rainbow=dict(visor='rainbow'), iri=dict(visor='iri'), red=dict(visor='redm'), snake=dict(visor='smoke', vart='snake'), flake=dict(hfin='flake', hel='#1f4fa0', hs='#ffffff', decC='#ffffff', mask='#ffffff'), chrome=dict(hfin='chrome'), flame=dict(visor='smoke', vart='flame', hel='#14161d', hs='#ff6a1a', decC='#ff6a1a', mask='#b9c0cc')).items(): S['i-h-' + n] = HP(**x)
     for u in ('throw', 'rush', 'chrome'): S['i-j-' + u] = ('prop', dict(part='jersey', k=K['u_' + u], r=[.05, -.3, 0], light=L3, l=[0, .06, 0], f=17))
+    S['m-home'] = ('stadium', {**S['a-home'][1], 'build': 'matchup'})
+    m = [{**x} for x in S['a-draft'][1]['men']]
+    S['m-draft'] = ('stadium', {**S['a-draft'][1], 'men': m, 'f': 50, 'p': [0, 1.62, 15.2], 'l': [0, 1.62, 0], 'board': [8.0, 3.85, 7.75]})
+    S['m-shop'] = ('room', dict(f=27, p=[0, 2.85, 22.2], l=[0, 2.25, 0], w=W, h=H, hero=dict(y=3.5, h=3.3, part='helmet', k=hk(visor='smoke', vart='flame', hel='#14161d', hs='#ff6a1a', decC='#ff6a1a', mask='#b9c0cc'), s=6.0, r=[.04, .62, 0], dy=1.42), rows=[
+        dict(glow='#5f8dff', items=[hm(visor='rainbow', hfin='chrome'), {**hm(visor='smoke', vart='flame', hel='#14161d', hs='#ff6a1a', decC='#ff6a1a', mask='#b9c0cc'), 'sel': 1}, hm(visor='smoke', vart='snake')]),
+        dict(glow='#5f8dff', items=[{**jr(u), 's': 1.2, 'dy': -.12} for u in ('throw', 'rush', 'chrome')])]))
     S['b-bg'] = ('stadium', dict(a=50, f=50, p=[0, 4, 14], l=[0, 7.5, -20], w=W, h=H))
     S['b-bgr'] = ('stadium', dict(a=50, f=50, p=[0, 4, 14], l=[0, 7.5, -20], w=W, h=H, away='#d50a0a', field=dict(home='#7a0a0a', home2='#34302b')))
     return S
