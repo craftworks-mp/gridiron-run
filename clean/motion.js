@@ -202,7 +202,7 @@ export function bake(play){
 
   // ---- put it all together, tick by tick ----
   const out={};for(const id of ids)out[id]={P:new Float32Array(nE*NB*3),Q:new Float32Array(nE*NB*4),S:M[id].S};
-  const ball={p:new Float32Array(nE*3),q:new Float32Array(nE*4)},order=[...new Set([...(BY==='QB'?[]:['QB']),CAR,HC,...(BY?[BY]:[]),...ids])];let rel=null;const chest={},SNAP=play.snapT||(GUN?.30:.16);
+  const ball={p:new Float32Array(nE*3),q:new Float32Array(nE*4)},order=[...new Set([...(BY==='QB'||BY===CAR?[]:['QB']),...(BY===CAR&&HC!==CAR?[HC]:[])/* the man who had it makes the tackle on the return: the man he hits is worked out first */,CAR,HC,...(BY?[BY]:[]),...ids])];let rel=null;const chest={},SNAP=play.snapT||(GUN?.30:.16);
   // who has the ball before the main moment: a direct snap, a hand-off and pitch back, a throw and then a lateral
   const GRIP=[];if(!FG&&ST!=='QB'){const g=XC&&XC.find(g=>g.f===ST);GRIP.push({id:ST,t0:SN+SNAP,t1:g?g.a:THR})}if(XC)for(const g of XC)if(g.to!=='QB'){const n=XC.find(h=>h.f===g.to&&h.a>=g.b);GRIP.push({id:g.to,t0:g.b,t1:n?n.a:THR,far:g.b-g.a>.35})}
   const BIZ=!!(XC||KICK||ST!=='QB'),SPOT=FG?[X(play.spotx||26.65),.185*S0,Z(play.los-7)]:null;let CB=null,CS2=1;if(REC){const a=at(REC.id,min(REC.t+.6,END)),b=at(REC.id,min(REC.t+.9,END+.1)),up=b[1]<=a[1];CS2=(a[0]>0)===up?-1:1}
