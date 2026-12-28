@@ -1,11 +1,10 @@
 #!/bin/sh
-# The whole game with the clean look on, as a private test page. The live game never gets these files until the last chat.
+# The game as a private test page (no offline cache, frame rate on).
 #   sh tools/clean_stage.sh OUTDIR
 set -e
 cd "$(dirname "$0")/.."
 sh tools/stage_site.sh "$1"
 rm -f "$1"/sw.js "$1"/manifest.webmanifest
-cp -r clean "$1"/
 python3 - "$1/index.html" <<'P'
 import sys,re
 f=sys.argv[1];s=open(f).read()

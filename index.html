@@ -470,6 +470,7 @@ p{margin:0}
   <div class="d" style="font-size:34px">SETTINGS</div>
   <div class="glass set"><div><div class="d">SOUND</div><p class="mu sm">Crowd, whistles, hits and the draft reel.</p></div><button class="tog" id="sSnd" aria-label="Sound"></button></div>
   <div class="glass set"><div><div class="d">SCREEN SHAKE</div><p class="mu sm">Big hits, sacks and touchdowns shake the field.</p></div><button class="tog" id="sShk" aria-label="Screen shake"></button></div>
+  <div class="glass set"><div><div class="d">3D STADIUM</div><p class="mu sm">Off: the old flat field and scoreboard. A change starts with your next game.</p></div><button class="tog" id="s3d" aria-label="3D stadium"></button></div>
   <div class="glass set"><div><div class="d">FULL GAMES</div><p class="mu sm">Off: a ~2-min broadcast (key drives live, the rest as look-ins). On: every snap.</p></div><button class="tog" id="sFull" aria-label="Full games"></button></div>
   <div class="glass set"><div><div class="d">FRAME RATE</div><p class="mu sm">Shows how smoothly your phone draws the game (60 is ideal).</p></div><button class="tog" id="sFps" aria-label="Frame rate"></button></div>
   <div class="glass set"><div><div class="d">GAME SPEED</div><p class="mu sm">Starting speed for every game.</p></div><div class="spd" id="sSpd"></div></div>
@@ -598,12 +599,12 @@ textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--l
 <canvas id="fx" aria-hidden="true"></canvas>
 
 
-<script src="sim.js?v=h44"></script>
-<script src="engine.js?v=h44"></script>
-<script src="meta.js?v=h44"></script>
-<script src="hooks.js?v=h44"></script>
-<script src="econ.js?v=h44"></script>
-<script src="rig.js?v=h44"></script>
+<script src="sim.js?v=h45"></script>
+<script src="engine.js?v=h45"></script>
+<script src="meta.js?v=h45"></script>
+<script src="hooks.js?v=h45"></script>
+<script src="econ.js?v=h45"></script>
+<script src="rig.js?v=h45"></script>
 <script>
 {
 'use strict';
@@ -624,11 +625,11 @@ let E,SAVE;
 const show=id=>{$$('.scr').forEach(s=>s.classList.toggle('on',s.id===id));const t=TABOF[id];$('#tabs').classList.toggle('on',!!t);$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));const sc=$('#'+id);if(sc)sc.scrollTop=0;if(id==='game')startLoop();else stopLoop()};
 
 // ---------- save ----------
-const fresh=()=>({v:1,speed:1,set:{sound:true,shake:true},legacy:{points:0,prestige:0,perks:{},unlocks:{}},run:null,history:[]});
+const fresh=()=>({v:1,speed:1,set:{sound:true,shake:true,clean:true},legacy:{points:0,prestige:0,perks:{},unlocks:{}},run:null,history:[]});
 // titles live in their own list with the mode they were won in (12/23; the run history only keeps the last 30 runs). Titles from before
 // that never saved a mode, so they sort by games played: a Quick Season is 8, a full one 17.
 const oldMode=rec=>String(rec).split('-').reduce((a,x)=>a+(+x||0),0)<=10?'quick':'full',modeKey=r=>r.daily?'daily':r.era?'event':r.mode==='quick'?'quick':'full';
-const withSet=s=>{s.set=Object.assign({sound:true,shake:true},s.set||{});s.legacy=Object.assign({points:0,prestige:0,perks:{},unlocks:{}},s.legacy||{});const L=s.legacy;L.pp=L.pp||{};L.ppPts=L.ppPts||0;L.cos=Object.assign({own:[],field:'classic',uni:'classic'},L.cos||{});if(L.tsp==null)L.tsp=(s.history||[]).filter(h=>h.champ).length;s.col=s.col||{};s.pl=s.pl||{};s.perfect=s.perfect||[];if(!s.tro)s.tro=(s.history||[]).filter(h=>h.champ).map(h=>({date:h.date,diffL:h.diffL,rec:h.rec||h.w+'-'+h.l,m:oldMode(h.rec||h.w+'-'+h.l)}));s.hk=hkInit(s.hk,s);const sp=s.run&&s.run.spin;if(sp&&sp.cards&&E&&E.POOL_SIZE&&sp.cards.length>E.POOL_SIZE)delete sp.cards;return s};
+const withSet=s=>{s.set=Object.assign({sound:true,shake:true,clean:true},s.set||{});s.legacy=Object.assign({points:0,prestige:0,perks:{},unlocks:{}},s.legacy||{});const L=s.legacy;L.pp=L.pp||{};L.ppPts=L.ppPts||0;L.cos=Object.assign({own:[],field:'classic',uni:'classic'},L.cos||{});if(L.tsp==null)L.tsp=(s.history||[]).filter(h=>h.champ).length;s.col=s.col||{};s.pl=s.pl||{};s.perfect=s.perfect||[];if(!s.tro)s.tro=(s.history||[]).filter(h=>h.champ).map(h=>({date:h.date,diffL:h.diffL,rec:h.rec||h.w+'-'+h.l,m:oldMode(h.rec||h.w+'-'+h.l)}));s.hk=hkInit(s.hk,s);const sp=s.run&&s.run.spin;if(sp&&sp.cards&&E&&E.POOL_SIZE&&sp.cards.length>E.POOL_SIZE)delete sp.cards;return s};
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1)return withSet(s)}catch(e){}return withSet(fresh())}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(SAVE))}catch(e){}}
 const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
@@ -696,7 +697,7 @@ function leadersHTML(r){const L=Object.values(r.ps||{});if(!L.length)return'';co
 const WXL={clear:'Clear',rain:'Rain',snow:'Snow',wind:'Windy'};
 // era-event spins: close seeds gave xorshift near-identical streams (1-2 years in ~6% of drafts); mix the seed first
 const seedMix=x=>{x=(x^(x>>>16))>>>0;x=Math.imul(x,0x7feb352d)>>>0;x=(x^(x>>>15))>>>0;x=Math.imul(x,0x846ca68b)>>>0;return(x^(x>>>16))>>>0};
-function envFor(r,i,prime){const R=gridRng(r.seed+i*131+17),late=i>=11,home=R()<.5,u=R(),wx=u<.13?'rain':u<.25&&late?'snow':u<.37?'wind':'clear',dr=R(),time=prime||dr<.12?'night':dr<.45?'dusk':'day',temp=Math.round(wx==='snow'?18+R()*14:late?28+R()*28:55+R()*30),mph=Math.round(wx==='wind'?16+R()*10:wx==='clear'?1+R()*8:4+R()*11),dir=+(R()*6.283).toFixed(2),int=+R().toFixed(2);
+function envFor(r,i,prime){const R=gridRng(r.seed+i*131+17),late=i>=11,home=(R(),isHome(r,i))/* the schedule decides, as in the sim; the spare draw keeps every day's weather as it was */,u=R(),wx=u<.13?'rain':u<.25&&late?'snow':u<.37?'wind':'clear',dr=R(),time=prime||dr<.12?'night':dr<.45?'dusk':'day',temp=Math.round(wx==='snow'?18+R()*14:late?(q=>wx!=='rain'?28+q*28:q<.7?26+q*10:34+(q-.7)*73)(R())/* 7 in 10 late rain games freeze: about 1 season in 3 */:55+R()*30),mph=Math.round(wx==='wind'?16+R()*10:wx==='clear'?1+R()*8:4+R()*11),dir=+(R()*6.283).toFixed(2),int=+R().toFixed(2);
   return{home,wx,time,temp,mph,dir,int,kick:time==='night'?'8:20 PM':time==='dusk'?'4:25 PM':'1:00 PM'}}
 // what the day is really like: the Snow bowl field from the shop only changes the look (e.real keeps the real day)
 const wxTxt=e=>{const d=e.real||e;return`${d.wx==='rain'&&d.temp<=33?'Freezing rain':WXL[d.wx]} · ${d.temp}° · ${e.mph>1?'wind '+e.mph+' mph':'no wind'}`};
@@ -706,7 +707,7 @@ const primeOf=(po,o)=>po||o.offRating>=90||o.ts.w>=13;
 
 
 // ---------- loading ----------
-const BUILD='h44';
+const BUILD='h45';
 function buildMismatch(){return [window.GR_BUILD_ENGINE,window.GridMeta&&window.GridMeta.BUILD,window.GridHooks&&window.GridHooks.BUILD,window.GridEcon&&window.GridEcon.BUILD,window.RIG&&window.RIG.BUILD].some(b=>b!==BUILD)}
 async function freshReload(){let n=0;try{n=+sessionStorage.getItem('grFix')||0}catch(e){}if(n>=2)return false;try{sessionStorage.setItem('grFix',n+1)}catch(e){}
   try{if(window.caches){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}location.reload();return true}
@@ -719,7 +720,7 @@ async function boot(){
       for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$('#lbar').style.width=Math.min(100,got/DATA_BYTES*100)+'%';$('#ltxt').textContent='Loading player data… '+Math.round(got/1024)+' KB'}
       txt=await new Blob(ch).text()}else txt=await res.text();
     {const DJ=JSON.parse(txt);try{const lr=await fetch('lines.json');if(lr.ok)DJ.lines=(await lr.json()).t}catch(e){}try{const fr=await fetch('film.json');if(fr.ok)DJ.film=await fr.json()}catch(e){}E=GridironEngine(DJ)} // lines.json: real OL/DL starters + team tendencies (realism pass)
-    try{const cr=await fetch('coaches.json');if(cr.ok){const cj=await cr.json();DCX=dcIndex(cj);OCX=coordIndex(cj,'oc');STX=coordIndex(cj,'st');try{POSX=posIndex(cj)}catch(e){}}}catch(e){}SAVE=loadSave();applyCos();home();try{sessionStorage.removeItem('grFix')}catch(e){}
+    try{const cr=await fetch('coaches.json');if(cr.ok){const cj=await cr.json();DCX=dcIndex(cj);OCX=coordIndex(cj,'oc');STX=coordIndex(cj,'st');try{POSX=posIndex(cj)}catch(e){}}}catch(e){}SAVE=loadSave();applyCos();home();setTimeout(cgBoot,1200);try{sessionStorage.removeItem('grFix')}catch(e){}
   }catch(e){$('#ltxt').textContent='Could not load player data ('+e.message+'). Reload to try again.'}
 }
 
@@ -889,10 +890,10 @@ const edStrip=(attr,list,cur)=>`<div class="edStrip">${list.map(v=>`<button clas
 // the clean look's dressing room: a man (or his helmet) that sways, turns under a finger, and swings round to whatever was just changed
 const PVW={yaw:.35,tY:.35,z:0,tZ:0,held:0};
 function pvGo(y,z){if(y!=null){PVW.tY=y;PVW.held=0}if(z!=null)PVW.tZ=z}
-function pv3(L){/* L: [canvas, kit, {zoom, yaw}] ... false when the 3D view isn't there, and the old drawing steps in */
-  if(!CGwant())return false;if(!CG){cgBoot().then(()=>{if(CG&&L[0][0].isConnected)pv3(L)});return false}
+function pv3(L,redo){/* L: [canvas, kit, {zoom, yaw}]. If the 3D view can't load, redo() draws the screen again with the old figures */
+  if(!CGwant())return false;if(!CG3){cgBoot().then(()=>{if(!L[0][0].isConnected)return;if(CGwant())pv3(L,redo);else if(redo)redo()});return false}
   let last=0;const c0=L[0][0];L.forEach(([c])=>{c.style.touchAction='pan-y';c.style.cursor='grab';let x0=null;c.onpointerdown=e=>{x0=e.clientX;PVW.held=1;PVW.tY=PVW.yaw;c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(x0==null)return;PVW.yaw+=(e.clientX-x0)*.014;PVW.tY=PVW.yaw;x0=e.clientX};c.onpointerup=c.onpointercancel=()=>{x0=null}});
-  const go=now=>{if(!c0.isConnected||!CG)return;requestAnimationFrame(go);if(now-last<30)return;const dt=Math.min(.1,(now-last)/1000);last=now;const k=1-Math.exp(-dt*6);PVW.yaw+=(PVW.tY-PVW.yaw)*k;PVW.z+=(PVW.tZ-PVW.z)*k;const sw=PVW.held||RM()?0:Math.sin(now/1400)*.22;for(const[c,kit,o]of L)CG.studio(c,kit,{yaw:PVW.yaw+sw+(o.yaw||0),zoom:o.zoom==null?PVW.z:o.zoom})};go(performance.now()+99);return true}
+  const go=now=>{if(!c0.isConnected||!CG3)return;requestAnimationFrame(go);if(now-last<30)return;const dt=Math.min(.1,(now-last)/1000);last=now;const k=1-Math.exp(-dt*6);PVW.yaw+=(PVW.tY-PVW.yaw)*k;PVW.z+=(PVW.tZ-PVW.z)*k;const sw=PVW.held||RM()?0:Math.sin(now/1400)*.22;for(const[c,kit,o]of L)CG3.studio(c,kit,{yaw:PVW.yaw+sw+(o.yaw||0),zoom:o.zoom==null?PVW.z:o.zoom})};go(performance.now()+99);return true}
 function kitModal(side,back){side=side||'home';let tab='uni',part='jer';const L=LGP(),st=kitStore();
   const PARTS={uni:[['jer','Jersey'],['trim','Trim'],['pant','Pants'],['sock','Socks']],hel:[['hel','Shell'],['stripe','Stripe'],['decC','Decal'],['mask','Mask']]};
   const draw=()=>{const cur=teamKit(side),own=Object.keys(COS.uni).filter(id=>ownCos('uni',id)),y=$('#mbox').scrollTop;if(!PARTS[tab].some(q=>q[0]===part))part=PARTS[tab][0][0];
@@ -909,7 +910,7 @@ function kitModal(side,back){side=side||'home';let tab='uni',part='jer';const L=
     <div class="two"><button class="btn ghost" id="kitR">Reset ${side}</button><button class="btn pri" id="kitX">Done</button></div></div>`);
     $('#mbox').classList.add('ed');
     const pv=()=>{const p=SAVE.run&&SAVE.run.roster?Object.values(SAVE.run.roster).find(q=>q&&q.pos==='WR'):null,lk=lookOf(p,p?null:'YOU|WR1','WR');
-      if(CGwant()){const k=cgKit(cur,lk,YOU[1]);pv3([[$('#kitC'),k,{zoom:0}],[$('#kitH'),k,{zoom:1,yaw:.35}]]);return}
+      if(CGwant()){const k=cgKit(cur,lk,YOU[1]);pv3([[$('#kitC'),k,{zoom:0}],[$('#kitH'),k,{zoom:1,yaw:.35}]],draw);return}
       const x=$('#kitC').getContext('2d');x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,220,190);
       figOrRig(x,70,178,3.1,Object.assign({},cur,{tag:'',face:1,arm:'set',lk,num:lk.num}));figOrRig(x,160,178,3.1,Object.assign({},cur,{tag:'',face:0,arm:'set',dir:-1,lk:Object.assign({},lk,{vis:'smoke'}),num:lk.num}));
       const h=$('#kitH').getContext('2d');h.setTransform(2,0,0,2,0,0);h.clearRect(0,0,130,130);figOrRig(h,66,400,11,Object.assign({},cur,{tag:'',face:1,arm:'set',lk,num:lk.num}))};pv();$('#mbox').scrollTop=y;
@@ -925,7 +926,7 @@ function kitModal(side,back){side=side||'home';let tab='uni',part='jer';const L=
 function lookModal(key,p,back){const cur=Object.assign({},(SAVE.looks||{})[key]||{}),pos=p?p.pos:'WR';let tab='face',part='skin';
   const val=k=>cur[k]!=null?cur[k]:lookBase(key,pos)[k]||'none';
   const opts=(k,list)=>list.map(v=>[v,LK_NAMES[k]?LK_NAMES[k][v]:v,GEAR_IDS.has(v)&&!gearOwn(v)]);
-  const pv=()=>{const cv=$('#lkC');if(!cv)return;const L=Object.assign(lookOf(p,key,pos),cur);if(CGwant()){pv3([[cv,cgKit(teamKit('home'),L,YOU[1]),{}]]);return}const x=cv.getContext('2d');x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,160,170);figOrRig(x,80,160,3.4,Object.assign({},teamKit('home'),{tag:'',face:1,arm:'set',lk:L,num:L.num}))};
+  const pv=()=>{const cv=$('#lkC');if(!cv)return;const L=Object.assign(lookOf(p,key,pos),cur);if(CGwant()){pv3([[cv,cgKit(teamKit('home'),L,YOU[1]),{}]],()=>draw());return}const x=cv.getContext('2d');x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,160,170);figOrRig(x,80,160,3.4,Object.assign({},teamKit('home'),{tag:'',face:1,arm:'set',lk:L,num:L.num}))};
   const draw=()=>{const y=$('#mbox').scrollTop;
     modal(`<div class="edTop"><div class="pgH"><span>LOOK</span><i>${esc(p?shortNm(p):key)}</i></div>
       <div class="kitPv">${CGwant()?'<canvas id="lkC" width="744" height="460" style="width:100%;height:230px;border-radius:14px"></canvas>':'<canvas id="lkC" width="320" height="340" style="width:160px;height:170px"></canvas>'}</div>
@@ -1470,6 +1471,7 @@ function hofModal(h){cardModal(Object.assign({},h.p,{slot:'HALL OF FAME'}));$('#
 const VER='Build F · legacy';
 function settings(){show('settings');const S=SAVE.set;
   const tg=(id,k)=>{const b=$(id);b.classList.toggle('on',!!S[k]);b.setAttribute('aria-pressed',!!S[k]);b.onclick=()=>{S[k]=!S[k];save();Snd.tap();settings()}};
+  tg('#s3d','clean');{const b=$('#s3d'),f=b.onclick;b.onclick=()=>{f();CGbad=0;cgBoot()}}
   tg('#sSnd','sound');tg('#sShk','shake');tg('#sFull','full');tg('#sFps','fps');
   $('#sSpd').innerHTML=[1,2,3].map(n=>`<button class="chip ${SAVE.speed===n?'on':''}" data-s="${n}">${n}x</button>`).join('');
   $$('#sSpd .chip').forEach(b=>b.onclick=()=>{SAVE.speed=+b.dataset.s;save();Snd.tap();settings()});
@@ -1658,7 +1660,7 @@ async function playGame(sim){
   gameMark({how:sim?'sim game':'live',wk:r.res.length+1,po:po?r.po.round:null,opp:ref.fk,s:ref.s,seed});
   setupView(my,opp,po?ROUND[r.po.round]:'WEEK '+(r.res.length+1),ref.fk,env);V.live=LV;
   if(sim)V.auto=true;
-  show('game');if(!sim&&CGwant()){await Promise.race([cgBoot(),new Promise(r=>setTimeout(r,12000))]);if(!V)return;if(CG){cgGame();cgWaitScene(25,1);const m0=V.mine,L=[];for(const m of[true,false]){V.mine=m;L.push(...Object.values(cgKits()))}V.mine=m0;CG.warm(L)}}
+  show('game');if(!sim){await cgKickoff();if(!V)return;if(CG){cgWaitScene(25,1);const m0=V.mine,L=[];for(const m of[true,false]){V.mine=m;L.push(...Object.values(cgKits()))}V.mine=m0;CG.warm(L)}}
   if(FA.opts.dcLink&&!sim)hkToast(`<b>🔗 COACHED THEM</b><span>${esc(r.fr.staff.dc.name)} knows this ${esc(r.def.fk)} defense: +2 team D</span>`);
   await intro(r,opp,env,po);
   const fin=await run(it);if(fin==='quit'){V=null;gameMark(null);return hub()}
@@ -1684,7 +1686,7 @@ async function runDrill(week){
   const r=SAVE.run,my=myRoster(),R=gridRng(r.seed+90000+week*31);
   const fake={name:'Deadline D',short:'Deadline D',roster:{},def:E.drillDef(r.diff)};
   setupView(my,fake,'2-MINUTE DRILL',null);V.drill=true;V.score=[0,0];V.los=25;V.down=1;V.togo=10;V.clock=120;
-  show('game');
+  show('game');await cgKickoff();if(!V)return;
   const tier=await run(E.drill(R,my,r.diff));if(tier==='quit'){V=null;return hub()}
   r.moves[week]=tier;const of=E.offer(R,tier,r.clout,r.roster,r.chest&&r.chest[week]?1:0);save();
   const head=tier==='elite'?'TOUCHDOWN · ELITE OFFERS':tier==='solid'?'FIELD-GOAL RANGE · SOLID OFFERS':'DRIVE STALLED · DEPTH OFFER';
@@ -1745,7 +1747,7 @@ function setupView(my,opp,label,fk,env){
   let oc=TEAMC[fk]||['#5a1d1d','#d9d9d9'];const myJ=teamKit(env&&env.home===false?'away':'home').jer;if(Math.abs(lum(oc[0])-lum(myJ))<40)oc=lum(myJ)>200?[oc[0],'#eef1f6']:['#eef1f6',oc[0]];
   V={my,opp,label,oc,myK:teamKit(env&&env.home===false?'away':'home'),opK:kitC(oc),oppAbbr:opp.ts?yy(opp.ts.season)+' '+opp.ts.fk:String(opp.short||'OPP').toUpperCase(),ph:{},cel:null,shk:null,score:[0,0],q:1,clock:900,mine:true,los:25,down:1,togo:10,cam:20,camT:20,pose:null,anim:null,banner:null,ticker:'',hud:null,skip:false,auto:false,drill:false,hl:[],env:env||null,intro:null,replay:false,slow:1,
      track:{db:0,pk:0,tg:0,sp:0,rn:0,ln:0,big:0,cards:0,stops:0,att:0,cmp:0,pyd:0,ra:0,ryd:0,to:0,sacks:0,oy:0}};
-  V.pose=form(25);$('#fin').classList.remove('on');$('#prompt').classList.remove('on');$('#menu').classList.remove('on');setSpeedBtns();cgGame();
+  V.pose=form(25);$('#fin').classList.remove('on');$('#prompt').classList.remove('on');$('#menu').classList.remove('on');setSpeedBtns();cgTake();cgGame();
 }
 // formations (offense) and shells (defense); positions are [x across 0-53.3, y along the field]
 function form(L,fm,sh){const d=y=>Math.min(y,108.5);fm=fm||'gun';sh=sh||'base';
@@ -2196,8 +2198,12 @@ const wait=s=>V&&(V.skip||V.auto)?Promise.resolve():new Promise(r=>setTimeout(r,
 function safeAnim(ev){try{return buildAnim(ev)}catch(x){LASTEV=ev;recErr(x);const F=form(ev.yl),L=ev.yl;return{dur:.6,meta:{type:'walk',pre:0,carrier:ev.td?'RB':null},pos:id=>F[id],ball:()=>({fx:C,ay:L,h:.4}),ov:[],metric:()=>null,hud:()=>null,final:()=>F}}}
 // ---------- the clean look (12/27): hands each play to clean/view.js, which draws the field and the men in 3D. The play itself, the camera calls,
 // the overlays and the scoreboard stay here. Chat 3 (12/27): every snap of a game is drawn here now, kicks and tricks included; the old view is the fallback.
-let CG=null,CGp=null;const CGwant=()=>!!(window.CLEANTEST?SAVE.set.clean!==false:SAVE.set.clean);
-function cgBoot(){if(CG||!CGwant())return Promise.resolve(CG);return CGp||(CGp=Promise.all([import('./clean/view.js?v='+BUILD),...[600,700,800].map(w=>document.fonts.load(w+' 100px BC','0123456789').catch(()=>0))]).then(([m])=>{CG=m.boot($('#gl'));$('#game').classList.add('nh');return CG}).catch(e=>{recErr(e);CGp=null;return null}))}
+// CG3 = the 3D view once it's loaded. CG = the same thing, but only while the game on screen is played in it: cgTake() picks that at kickoff, so the field, the
+// scoreboard and the menus always change together and never halfway through a game. Off in Settings (SAVE.set.clean) or not able to load twice (CGbad) = the old look.
+let CG=null,CG3=null,CGp=null,CGbad=0;const CGwant=()=>SAVE.set.clean!==false&&CGbad<2;
+function cgTake(){CG=CGwant()?CG3:null;$('#game').classList.toggle('nh',!!CG)}
+async function cgKickoff(){if(CG||!CGwant())return;await Promise.race([cgBoot(),new Promise(r=>setTimeout(r,12000))]);if(V&&CG3){cgTake();cgGame()}}
+function cgBoot(){if(CG3||!CGwant())return Promise.resolve(CG3);return CGp||(CGp=Promise.all([import('./clean/view.js?v='+BUILD),...[600,700,800].map(w=>document.fonts.load(w+' 100px BC','0123456789').catch(()=>0))]).then(([m])=>{CG3=m.boot($('#gl'));return CG3}).catch(e=>{recErr(e);CGp=null;CGbad++;return null}))}
 const cgOn=()=>!!(V&&V.cgc&&!V.auto);
 // what a man wears, from the same kits and looks the old view uses
 // an opponent's helmet: finish, stripes, decal and mask picked once from his team's name (made-up marks, never a real club's logo)

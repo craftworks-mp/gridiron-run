@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Clean look, live: starts a real season in the staged test page and lets a game run through the real event pump, answering every question.
+"""Clean look, live: starts a real season on the exact files that get published and lets a game run through the real event pump, answering every question.
   python3 tools/clean_live.py [--secs 120] [--shots 8] [--speed 3] [--out /tmp/cl]      prints how each snap was drawn, how long each cut waited, and any errors"""
 import argparse, functools, http.server, json, os, subprocess, tempfile, threading, time
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); a = argparse.ArgumentParser(); a.add_argument('--secs', type=int, default=120); a.add_argument('--shots', type=int, default=8); a.add_argument('--speed', type=int, default=3); a.add_argument('--out', default='/tmp/cl'); a.add_argument('--scale', type=float, default=1); a.add_argument('--full', type=int, default=0); a.add_argument('--vw', type=int, default=412); a.add_argument('--vh', type=int, default=915); A = a.parse_args(); os.makedirs(A.out, exist_ok=True)
-SITE = tempfile.mkdtemp(prefix='gr-clean-'); subprocess.run(['sh', R + '/tools/clean_stage.sh', SITE], check=True, stdout=subprocess.DEVNULL)
+SITE = tempfile.mkdtemp(prefix='gr-clean-'); subprocess.run(['sh', R + '/tools/stage_site.sh', SITE], check=True, stdout=subprocess.DEVNULL)
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=SITE)); threading.Thread(target=s.serve_forever, daemon=True).start(); er = []
