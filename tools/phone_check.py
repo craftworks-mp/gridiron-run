@@ -7,8 +7,8 @@ game (answering every coach call, halftime and momentum prompt), the rest of the
 the run-end screen, then the Legacy tab, shop, collection, a player page, NFL Stats and prestige.
 Prints page errors and a few counts; saves screenshots.
 
-  python3 tools/phone_check.py [--out DIR] [--quick] [--no-live] [--look old|new]     old (default) = 3D STADIUM off in Settings: this workspace has no graphics
-  chip, and tools/clean_live.py + tools/look_switch.py cover the 3D look
+  python3 tools/phone_check.py [--out DIR] [--quick] [--no-live]     the live game runs with the 3D clips made but not drawn (this workspace has no graphics
+  chip); tools/clean_live.py and tools/h46_check.py cover the drawing
 """
 import argparse, functools, http.server, os, socket, subprocess, sys, tempfile, threading, time
 from playwright.sync_api import sync_playwright
@@ -18,7 +18,6 @@ ap = argparse.ArgumentParser()
 ap.add_argument('--out', default='/tmp/gr-check')
 ap.add_argument('--quick', action='store_true', help='Quick Season run')
 ap.add_argument('--no-live', action='store_true', help='skip the live game (sims only)')
-ap.add_argument('--look', default='old', choices=['old', 'new'])
 A = ap.parse_args()
 os.makedirs(A.out, exist_ok=True)
 class _Tee:
@@ -73,13 +72,16 @@ def wait(pg, expr, t=15):
 srv, port = serve()
 try:
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=["--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"])
         ctx = b.new_context(viewport={'width': 412, 'height': 915}, device_scale_factor=2, is_mobile=True, has_touch=True, reduced_motion='reduce')
         pg = ctx.new_page()
         pg.on('pageerror', lambda e: errors.append('pageerror: ' + str(e) + ' @ ' + ' | '.join((getattr(e, 'stack', '') or '').splitlines()[1:3]).strip()))
         pg.on('console', lambda m: m.type == 'error' and errors.append('console: ' + m.text))
         pg.goto(f'http://127.0.0.1:{port}/index.html', wait_until='domcontentloaded')
-        pg.wait_for_selector('#home.on', timeout=60000); ev(pg, "SAVE.set.clean=" + ('true' if A.look == 'new' else 'false') + ";save()"); time.sleep(.3)
+        pg.wait_for_selector('#home.on', timeout=60000); ev(pg, "cgBoot().then(()=>{window.__d3=CG3.draw;CG3.draw=()=>!!(V&&V.cgc&&V.cgc.clip)});0")
+        for _ in range(200):
+            if ev(pg, "return !!window.__d3"): break
+            time.sleep(.1)
         mode = 'quick' if A.quick else 'full'
         ev(pg, "const L=SAVE.legacy;L.points=3000;Object.assign(L.perks,{camp:2,quick:1,fscout:1,respin:1});L.cos.own.push('field:retro','uni:rush');L.cos.field='retro';L.cos.uni='rush';applyCos();SAVE.speed=3;save();newRun('pro','" + mode + "',{heat:['tough','shorthand']});const r=SAVE.run;SAVE.hk.riv[r.sched[2].fk]={m:5,w:0,l:3,ever:1};SAVE.hk.xcard=1;save()")
         # draft: spin, pick the first fit until every slot is full

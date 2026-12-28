@@ -49,7 +49,7 @@ with sync_playwright() as p:
     # the end of the night: sim the rest, then the slow-mo replay from the final screen, and a kick in the old view
     if ev("return !!V&&!$('#fin').classList.contains('on')"):
         ev("$('#simEnd').click()")
-        try: wait("$('#fin').classList.contains('on')", 60); ev("$('#hlBest').click()"); time.sleep(9); pg.screenshot(path=f'{A.out}/replay.png'); ev("V.reelSkip=true;V.replay=false;V.skip=false;V.anim=null;cgOff();animate(kickAnim(62,110,true,true));0"); time.sleep(1); pg.screenshot(path=f'{A.out}/kick.png'); print('replay ran:', True)
+        try: wait("$('#fin').classList.contains('on')", 60); ev("$('#hlBest').click()"); time.sleep(9); pg.screenshot(path=f'{A.out}/replay.png'); ev("V.reelSkip=true;V.replay=false;V.skip=false;V.anim=null;0"); time.sleep(1); pg.screenshot(path=f'{A.out}/kick.png'); print('replay ran:', True)
         except TimeoutError as e: print('no final screen', e)
     L = ev('return window.__log'); print(len(L), 'drawn'); C = {}
     for x in L: C[(x[0], x[1], x[2], x[3], x[4], x[5])] = C.get((x[0], x[1], x[2], x[3], x[4], x[5]), 0) + 1

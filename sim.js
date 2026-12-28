@@ -1111,6 +1111,7 @@
     // tracks for the field (Chat 2): every player + the ball each 0.1 s in hundredths of a yard, plus when things happened (TM)
     const frame = () => ALL.map(p => [Math.round(p.x * 100), Math.round(p.y * 100)]).concat(ball ? [[Math.round(ball.x * 100), Math.round(ball.y * 100)]] : []);
     if (trk) trk.push(frame());
+    for (const p of ALL) { p.sx = p.x; p.sy = p.y; } // where each man lined up, for the run back to the line (h46)
     let snapT = 0;
     let advBase = null;
     // ---------- blockers on a called screen (12/27) ----------
@@ -1339,7 +1340,7 @@
     if (res.fr) { out.yards = Math.round(clamp(res.y, -I.yl - 1, goal)); delete out.fr; }
     if (res.result === 'complete') out.yac = Math.max(0, out.yards - Math.max(0, Math.round(ev.catchY || 0)));
     if (out.result === 'int' && D[out.by] && D[out.by].unT != null) out.unsAge = +D[out.by].unT.toFixed(2); // how long since he had seen the man who picked it
-    out.t = +t.toFixed(2); out.used = used; out.work = {}; for (const p of ALL) out.work[p.id] = +p.wk.toFixed(1); if (WX && WX.log.length) out.slips = WX.log; WX = null; TIR = null;
+    out.t = +t.toFixed(2); out.used = used; out.work = {}; for (const p of ALL) out.work[p.id] = +p.wk.toFixed(1); out.endP = {}; for (const p of ALL) out.endP[p.id] = [+p.x.toFixed(1), +p.y.toFixed(1), +p.top.toFixed(2), p.down > 0 || p === carrier && (res.tackler || res.by) ? 1 : 0, +p.sx.toFixed(1), +p.sy.toFixed(1)]; if (WX && WX.log.length) out.slips = WX.log; WX = null; TIR = null;
     if (trk) { trk.push(frame()); out.trk = Object.assign(TM, { dt: DT * 2, ids: ALL.map(p => p.id), f: trk, end: +t.toFixed(2), car: carrier ? carrier.id : null, by: res.tackler || res.by || ev.sackBy || null }); }
     return out;
   }
