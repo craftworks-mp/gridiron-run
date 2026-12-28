@@ -5,7 +5,7 @@ import*as T from'./three.module.min.js';
 import{Guy,Sheet,toonMat,inkMat,frozen,makeGeo,NB,D}from'./guys.js';
 import{bake,slim,read,qread,S0,HZ}from'./motion.js';
 import{buildField,blobTex,X,Z,KX}from'./field.js';
-import{buildAir}from'./air.js';
+import{buildAir,buildFlash,buildBreath}from'./air.js';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{const t=cl((v-a)/(b-a),0,1);return t*t*(3-2*t)},PI=Math.PI,lp=(a,b,t)=>a+(b-a)*t;
 export function boot(cvs){
   const R=new T.WebGLRenderer({canvas:cvs,antialias:true,alpha:true,powerPreference:'high-performance'});R.toneMapping=T.NoToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;
@@ -17,11 +17,11 @@ export function boot(cvs){
   const bg=new T.PlaneGeometry(1,1);bg.rotateX(-PI/2);const blobs=new T.InstancedMesh(bg,new T.MeshBasicMaterial({map:blobTex(),transparent:true,depthWrite:false,opacity:.42,color:'#0c2416'}),22);blobs.frustumCulled=false;blobs.renderOrder=1;sc.add(blobs);
   const M4=new T.Matrix4(),V3=new T.Vector3();
   // ---- who is on the field: one body for each different man, made the first time he comes on ----
-  let SUN=[-24,46,20],air=null;let men=new Map(),field=null,bench=[],fk='';
+  let SUN=[-24,46,20],air=null,fla=null,bre=null;let men=new Map(),field=null,bench=[],fk='';
   const body=k=>{const h=JSON.stringify(k);let g=men.get(h);if(!g){if(men.size>=50){/* a very long night of subs: drop the ones not on now */const on=new Set(cur?cur.list:[]);for(const[q,m]of men)if(!on.has(m)){m.drop(sc);men.delete(q)}}const q={...k};sheet.add(q);g=new Guy(sc,q,mats);g.show(false);men.set(h,g)}return g};
   // a new game: both teams' colors on the stands, the benches and the end zones
   function game(o){const h=JSON.stringify(o);if(h===fk)return;fk=h;for(const m of men.values())m.drop(sc);men=new Map();sheet.n=0;cur=null;if(field){sc.remove(field);field.traverse(m=>{if(m.geometry)m.geometry.dispose();if(m.material){if(m.material.map)m.material.map.dispose();m.material.dispose()}})}bench.forEach(m=>{sc.remove(m);m.geometry.dispose()});bench=[];
-    field=buildField(sc,o);field.ends(o.far,o.near);field.lines(25,10);{const L=field.L;sc.background.set(L.bg);sc.fog.color.set(L.fog);sc.fog.near=L.fn;sc.fog.far=L.ff;hemi.color.set(L.hemi[0]);hemi.groundColor.set(L.hemi[1]);hemi.intensity=L.hemi[2];key.color.set(L.key[0]);key.intensity=L.key[1];key.shadow.intensity=L.key[2];SUN=L.sun;blobs.material.opacity=L.blob}if(air){air.drop();air=null}air=buildAir(sc,o)}
+    field=buildField(sc,o);field.ends(o.far,o.near);field.lines(25,10);{const L=field.L;sc.background.set(L.bg);sc.fog.color.set(L.fog);sc.fog.near=L.fn;sc.fog.far=L.ff;hemi.color.set(L.hemi[0]);hemi.groundColor.set(L.hemi[1]);hemi.intensity=L.hemi[2];key.color.set(L.key[0]);key.intensity=L.key[1];key.shadow.intensity=L.key[2];SUN=L.sun;blobs.material.opacity=L.blob}if(air){air.drop();air=null}air=buildAir(sc,o);if(fla)fla.drop();fla=buildFlash(sc,field.seats);if(bre)bre.drop();bre=o.calm?null:buildBreath(sc,o)}
   function benches(kits,clip){if(bench.length||!clip)return;let sd=7;const rn=()=>{sd=(sd*16807)%2147483647;return sd/2147483647},Q4=new T.Quaternion(),Y=new T.Vector3(0,1,0),W=new T.Vector3(),i=Math.max(0,clip.nE-3);
     [[-1,kits[0]],[1,kits[1]]].forEach(([sx,L])=>L.slice(0,3).forEach((k,j)=>{const id=['WR1','LB1','S0'][j],b=clip.men[id];if(!b)return;const P=b.P.slice(i*NB*3,i*NB*3+NB*3),Q=b.Q.slice(i*NB*4,i*NB*4+NB*4),x0=P[0],z0=P[2],yw=Math.atan2(2*(Q[0]*Q[2]+Q[1]*Q[3]),1-2*(Q[0]*Q[0]+Q[1]*Q[1])),c=Math.cos(yw),s=Math.sin(yw);
       for(let n=0;n<NB;n++){const x=(P[n*3]-x0)/b.S,z=(P[n*3+2]-z0)/b.S;P[n*3]=x*c-z*s;P[n*3+1]/=b.S;P[n*3+2]=x*s+z*c;const h=-yw/2,[qx,qy,qz,qw]=Q.slice(n*4,n*4+4),sy=Math.sin(h),cy=Math.cos(h);Q.set([cy*qx+sy*qz,cy*qy+sy*qw,cy*qz-sy*qx,cy*qw-sy*qy],n*4)}
@@ -38,8 +38,8 @@ export function boot(cvs){
   function warm(L){let i=0;const f0=fk;(function go(){if(i<L.length&&fk===f0){body(L[i++]);setTimeout(go,12)}})()}
   // ---- what is on screen ----
   let cur=null,G=[0,0,0],W=390,H=720,last=0;const o={p:new Float32Array(NB*3),q:new Float32Array(NB*4)},pel={},C={init:true,f:46,x:0,z:0,cel:0,zm:1};
-  function show(h){for(const g of men.values())g.show(false);cur=h;h.list=h.play.men.map(m=>{const g=body(h.kits[m.id]);g.show(true);g.id=m.id;return g});C.init=true;C.cel=0;if(field){field.lines(h.play.los,h.play.togo);if(h.play.ends)field.ends(...h.play.ends)}last=0}
-  function pose(t){const A=cur.clip,u=cl(t*HZ,0,A.nE-1.001),i=Math.floor(u),f=u-i,L=cur.list;for(let n=0;n<L.length;n++){const g=L[n],b=A.men[g.id];read(b,i,f,o);g.set(o.p,o.q,b.S);pel[g.id]=[o.p[0],o.p[1],o.p[2]];M4.makeScale(1.15*b.S,1,b.S).setPosition((o.p[0]+o.p[3])/2,.04+n*.0004,(o.p[2]+o.p[5])/2);blobs.setMatrixAt(n,M4)}
+  function show(h){for(const g of men.values())g.show(false);cur=h;h.list=h.play.men.map(m=>{const g=body(h.kits[m.id]);g.show(true);g.id=m.id;return g});C.init=true;C.cel=0;if(bre)bre.clear();if(field){field.lines(h.play.los,h.play.togo);if(h.play.ends)field.ends(...h.play.ends)}last=0}
+  function pose(t,s){const A=cur.clip,u=cl(t*HZ,0,A.nE-1.001),i=Math.floor(u),f=u-i,L=cur.list;for(let n=0;n<L.length;n++){const g=L[n],b=A.men[g.id];read(b,i,f,o);g.set(o.p,o.q,b.S);if(bre)bre.man(g.id,o.p,o.q,s);pel[g.id]=[o.p[0],o.p[1],o.p[2]];M4.makeScale(1.15*b.S,1,b.S).setPosition((o.p[0]+o.p[3])/2,.04+n*.0004,(o.p[2]+o.p[5])/2);blobs.setMatrixAt(n,M4)}
     blobs.count=L.length;blobs.instanceMatrix.needsUpdate=true;G=[0,1,2].map(k=>lp(A.ball.p[i*3+k],A.ball.p[i*3+3+k],f));const q=[0,0,0,0];qread(A.ball.q,i*4,i*4+4,1,f,q);ball.position.set(...G);{/* a kick is far away for most of its flight: drawn a little bigger so it can be followed */const P=cur.play;ball.scale.setScalar(S0*(P.pk&&t>A.THR?1+(P.sp==='fg'?.9:.45)*ss(A.THR+.1,A.THR+.7,t)*(1-ss(A.ARR-.2,A.ARR+.4,t)*(P.sp==='fg'?0:1)):1))}ball.quaternion.set(...q)}
   // the game camera: behind the offense, easing after the ball. x.zoom: closer on big moments, x.cel: down to the man who scored, x.at: the pregame sweep
   function camera(t,dt,x){const A=cur.clip,P=cur.play,k=r=>C.init?1:1-Math.exp(-dt*r),pass=P.mode==='pass',los=P.los;let bx=G[0],az=Math.min(G[2],Z(los)+2.5),g=pass?ss(A.THR+.1,A.THR+1.1,t):P.mode==='idle'?0:ss(A.ARR+.2,A.ARR+1.4,t);
@@ -55,7 +55,7 @@ export function boot(cvs){
   let sharp=1,sN=0,sSum=0,sHold=0;const CAP=()=>Math.min(devicePixelRatio||1,2.5);
   function size(){W=cvs.clientWidth||W;H=cvs.clientHeight||H;R.setPixelRatio(CAP()*sharp);R.setSize(W,H,false);cam.aspect=W/H;cam.updateProjectionMatrix()}
   function adapt(m){if(m>200||m<=0)return;sSum+=m;if(++sN<40)return;const a=sSum/sN;sN=sSum=0;if(sHold>0){sHold--;return}const old=sharp;if(a>19.5)sharp=Math.max(1.2/CAP(),sharp*(a>26?.82:.91));else if(a<17.2&&sharp<1)sharp=Math.min(1,sharp*1.05);if(Math.abs(sharp-old)>.01){size();sHold=a<17.2?6:1}}
-  function draw(t,dt,x={}){if(!cur||!cur.clip)return false;if(cvs.clientWidth!==W||cvs.clientHeight!==H||C.s==null){C.s=1;size()}const n=performance.now();if(last&&!x.still)adapt(n-last);last=n;pose(t);camera(t,dt,x);if(air||field)wind(x.still?t:n/1000);R.render(sc,cam);return true}
+  function draw(t,dt,x={}){if(!cur||!cur.clip)return false;if(cvs.clientWidth!==W||cvs.clientHeight!==H||C.s==null){C.s=1;size()}const n=performance.now();if(last&&!x.still)adapt(n-last);last=n;const s=x.still?t:n/1000;pose(t,s);camera(t,dt,x);if(bre)bre.step(s);if(fla)fla.step(s,x.flash||0);if(air||field)wind(s);R.render(sc,cam);return true}
   // rain, snow and wind move with the real clock; the ribbons on the posts show how hard it blows
   function wind(s){if(air)air.step(s,cam);if(field&&field.wet)for(const m of field.wet)m.position.z=cam.position.z-46;if(field&&field.flags){const w=field.L.wind;field.flags.forEach((f,i)=>{f.rotation.set(0,-.25+Math.sin(s*(1.6+w*2)+i)*.25,-(1.25-w*1.1)+Math.sin(s*(3+w*6)+i*1.7)*(.08+.12*w))})}}
   // where a spot on the field is on the screen, h yards up
