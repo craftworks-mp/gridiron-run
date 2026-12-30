@@ -22,13 +22,13 @@ const back=bak;
 const ovc=o=>o>=90?'#5cf28a':o>=84?'#d4f06a':'#ffd23f';
 const S={
 home:()=>`<div class="s">${I('v-home.jpg','','bg')}<div class="ab" style="left:0;right:0;bottom:0;height:470px;background:linear-gradient(180deg,transparent,rgba(6,12,22,.96) 42%)"></div>
- ${bug(wt('CLUB'),`OVR 89 <span class="mu">SAMPLE</span>`,`<div class="c" style="font-size:18px;padding-right:12px;color:#ffd23f">1,240 COINS</div>`)}
+ ${bug(wt('ROSTER'),`ROSTER OVR 89 <span class="mu">SAMPLE</span>`,`<div class="c" style="font-size:18px;padding-right:12px;color:#ffd23f">1,240 COINS</div>`)}
  <div class="ab" style="left:12px;right:12px;top:500px">
   <div class="row" style="gap:6px;margin-bottom:8px">
    <div class="slab" style="flex:1;border-radius:5px;padding:9px 8px;border-left:4px solid #5cf28a"><div class="c mu" style="font-size:13px">TODAY</div><div class="d" style="font-size:20px;margin-top:3px">3 CHALLENGES</div><div style="font:600 12px/1.2 B;color:#c6d0e8;margin-top:3px">1 done · kick ready</div></div>
    <div class="slab" style="flex:1;border-radius:5px;padding:9px 8px;border-left:4px solid #ff7a1a"><div class="c mu" style="font-size:13px">THIS WEEK</div><div class="d" style="font-size:20px;margin-top:3px">GAUNTLET</div><div style="font:600 12px/1.2 B;color:#c6d0e8;margin-top:3px">No 90+ · 3 lives</div></div>
   </div>
-  <div class="slab" style="border-radius:5px;padding:10px 12px;margin-bottom:8px"><div class="row" style="justify-content:space-between"><span class="d" style="font-size:22px">SEASON WITH THE CLUB</span><span class="c" style="color:#5cf28a;font-size:18px">6-1</span></div><div style="font:600 13px/1.3 B;color:#c6d0e8;margin-top:4px">AI scales to club OVR. Next: 2007 New England, 16-0.</div></div>
+  <div class="slab" style="border-radius:5px;padding:10px 12px;margin-bottom:8px"><div class="row" style="justify-content:space-between"><span class="d" style="font-size:22px">SEASON WITH THE ROSTER</span><span class="c" style="color:#5cf28a;font-size:18px">6-1</span></div><div style="font:600 13px/1.3 B;color:#c6d0e8;margin-top:4px">AI scales to roster OVR. Next: 2007 New England, 16-0.</div></div>
   <div class="row" style="gap:6px">
    <div class="slab" style="flex:1;border-radius:5px;padding:8px 10px"><div class="c mu" style="font-size:13px">PACK</div><div class="d" style="font-size:20px">1 GOLD</div></div>
    <div class="slab" style="flex:1;border-radius:5px;padding:8px 10px"><div class="c mu" style="font-size:13px">DRILL</div><div class="d" style="font-size:20px">2-MIN</div></div>
@@ -36,11 +36,11 @@ home:()=>`<div class="s">${I('v-home.jpg','','bg')}<div class="ab" style="left:0
   </div>
  </div>
  <div class="ab go d" style="left:12px;right:12px;top:792px">PLAY WEEK 8${arr('#140700')}</div>
- <div class="ab row" style="left:10px;right:10px;top:858px">${[['ball','MODES'],['binder','CLUB'],['coin','SETS'],['trophy','CUP']].map(([i,n])=>`<div style="flex:1;text-align:center">${ic(i,28)}<div class="d" style="font-size:15px;margin-top:2px">${n}</div></div>`).join('')}</div></div>`,
+ <div class="ab row" style="left:10px;right:10px;top:858px">${[['ball','MODES'],['binder','ROSTER'],['coin','SETS'],['trophy','CUP']].map(([i,n])=>`<div style="flex:1;text-align:center">${ic(i,28)}<div class="d" style="font-size:15px;margin-top:2px">${n}</div></div>`).join('')}</div></div>`,
 
-club:()=>{const R=[['QB','brees','BREES','2011 NO',92],['RB','lynch','LYNCH','2012 SEA',89],['WR1','fitz','FITZ','2008 ARI',90],['WR2','andre','A. JOHNSON','2009 HOU',91],['TE','witten','WITTEN','2010 DAL',90],['W/T','calvin','C. JOHNSON','2011 DET',92],['R/T','rice','RICE','2009 BAL',90],['OL',null,'NO LINE','2011 NO',86],['DEF',null,'SEA DEF','2012 SEA',82]];
+roster:()=>{const R=[['QB','brees','BREES','2011 NO',92],['RB','lynch','LYNCH','2012 SEA',89],['WR1','fitz','FITZ','2008 ARI',90],['WR2','andre','A. JOHNSON','2009 HOU',91],['TE','witten','WITTEN','2010 DAL',90],['W/T','calvin','C. JOHNSON','2011 DET',92],['R/T','rice','RICE','2009 BAL',90],['OL',null,'NO LINE','2011 NO',86],['DEF',null,'SEA DEF','2012 SEA',82]];
  return`<div class="s">${I('v-line.jpg','','bg')}<div class="ab" style="left:0;right:0;top:430px;bottom:0;background:#0a0f1c"></div>
- ${bug(`<div class="slab row" style="height:100%;padding:0 10px">${back}</div>`+wt('CLUB'),`SAMPLE`,`<div class="c" style="font-size:18px;padding-right:12px;color:#5cf28a">OVR 89</div>`)}
+ ${bug(`<div class="slab row" style="height:100%;padding:0 10px">${back}</div>`+wt('ROSTER'),`SAMPLE`,`<div class="c" style="font-size:16px;padding-right:12px;color:#5cf28a">ROSTER OVR 89</div>`)}
  <div class="ab row" style="left:12px;right:12px;top:438px;gap:6px">
   <div class="slab" style="flex:1;border-radius:5px;padding:8px"><div class="c mu" style="font-size:12px">ERA 2010s</div><div class="d" style="font-size:20px;color:#5cf28a">+1 CHEM</div><div style="font:600 12px B;color:#c6d0e8">6 of 9 starters</div></div>
   <div class="slab" style="flex:1;border-radius:5px;padding:8px"><div class="c mu" style="font-size:12px">FRANCHISE</div><div class="d" style="font-size:20px">NO STACK</div><div style="font:600 12px B;color:#c6d0e8">Best stack is 2</div></div>
@@ -50,8 +50,8 @@ club:()=>{const R=[['QB','brees','BREES','2011 NO',92],['RB','lynch','LYNCH','20
 challenges:()=>`<div class="s" style="background:#0a0f1c">${I('v-field.jpg','filter:brightness(.28)','bg')}
  ${bug(`<div class="slab row" style="height:100%;padding:0 10px">${back}</div>`+wt('TODAY'),`3 CHALLENGES`,`<div class="c mu" style="font-size:14px;padding-right:10px">SAMPLE</div>`)}
  <div class="ab" style="left:12px;right:12px;top:76px">
-  <div class="slab" style="border-radius:5px;padding:12px;margin-bottom:8px;border-left:4px solid #5cf28a"><div class="c" style="font-size:13px;color:#5cf28a">OWNED · START HIM</div><div class="d" style="font-size:24px;margin-top:4px">WIN WITH THE 2007 PATS QB</div><div style="font:600 13px/1.3 B;color:#c6d0e8;margin-top:4px">Tom Brady 2007 is in the club, on the bench.</div><div class="go d" style="margin-top:10px;height:44px;font-size:22px">START HIM${arr('#140700',18)}</div></div>
-  <div class="slab" style="border-radius:5px;padding:12px;margin-bottom:8px;border-left:4px solid #ffd23f"><div class="c" style="font-size:13px;color:#ffd23f">NOT OWNED</div><div class="d" style="font-size:24px;margin-top:4px">RUSH FOR 150 WITH PETERSON</div><div style="font:600 13px/1.3 B;color:#c6d0e8;margin-top:4px">Adrian Peterson 2012 is not in the club.</div><div class="row" style="margin-top:10px;height:44px;border-radius:4px;background:#1b2540;justify-content:space-between;padding:0 12px"><span class="d" style="font-size:20px">HOW TO GET HIM</span>${arr('#fff',18)}</div></div>
+  <div class="slab" style="border-radius:5px;padding:12px;margin-bottom:8px;border-left:4px solid #5cf28a"><div class="c" style="font-size:13px;color:#5cf28a">OWNED · START HIM</div><div class="d" style="font-size:24px;margin-top:4px">WIN WITH THE 2007 PATS QB</div><div style="font:600 13px/1.3 B;color:#c6d0e8;margin-top:4px">Tom Brady 2007 is in the roster, on the bench.</div><div class="go d" style="margin-top:10px;height:44px;font-size:22px">START HIM${arr('#140700',18)}</div></div>
+  <div class="slab" style="border-radius:5px;padding:12px;margin-bottom:8px;border-left:4px solid #ffd23f"><div class="c" style="font-size:13px;color:#ffd23f">NOT OWNED</div><div class="d" style="font-size:24px;margin-top:4px">RUSH FOR 150 WITH PETERSON</div><div style="font:600 13px/1.3 B;color:#c6d0e8;margin-top:4px">Adrian Peterson 2012 is not in the roster.</div><div class="row" style="margin-top:10px;height:44px;border-radius:4px;background:#1b2540;justify-content:space-between;padding:0 12px"><span class="d" style="font-size:20px">HOW TO GET HIM</span>${arr('#fff',18)}</div></div>
   <div class="slab" style="border-radius:5px;padding:12px;border-left:4px solid #8fc7ff"><div class="c" style="font-size:13px;color:#8fc7ff">LOANER · TODAY ONLY</div><div class="d" style="font-size:24px;margin-top:4px">WIN WITH A 2006 BACK</div><div style="font:600 13px/1.3 B;color:#c6d0e8;margin-top:4px">LaDainian Tomlinson is lent for this challenge.</div><div class="go d" style="margin-top:10px;height:44px;font-size:22px">USE LOANER${arr('#140700',18)}</div></div>
   <div class="slab row" style="margin-top:8px;border-radius:5px;padding:10px 12px;justify-content:space-between"><div><div class="d" style="font-size:20px">DAILY KICK</div><div style="font:600 12px B;color:#93a3c4">One kick · pays coins</div></div><div class="c" style="color:#5cf28a">READY</div></div>
  </div></div>`,
@@ -62,7 +62,7 @@ start:()=>`<div class="s" style="background:#0a0f1c">${I('v-field.jpg','filter:b
   <div class="d" style="font-size:32px">WIN WITH THE 2007 PATS QB</div>
   <div style="font:600 14px/1.35 B;color:#c6d0e8;margin-top:6px">Pulled yesterday. He is on the bench. Starting him drops him into QB.</div>
   <div class="slab row" style="margin-top:14px;border-radius:5px;padding:10px;gap:10px">${I('t-brady.png','width:72px;height:72px;object-fit:cover;border-radius:4px')}<div style="flex:1"><div class="c" style="color:#5cf28a;font-size:14px">OWNED · BENCH</div><div class="d" style="font-size:28px">TOM BRADY</div><div class="c mu" style="font-size:15px">QB · 2007 NE · 92</div></div></div>
-  <div class="slab" style="margin-top:10px;border-radius:5px;padding:12px"><div class="c mu" style="font-size:14px">WHO HE BUMPS</div><div class="row" style="margin-top:8px;gap:10px">${I('t-brees.png','width:48px;height:48px;object-fit:cover;border-radius:4px')}<div><div class="d" style="font-size:22px">DREW BREES</div><div class="c mu" style="font-size:14px">Leaves QB · stays in the club</div></div><div class="d" style="margin-left:auto;font-size:24px;color:#5cf28a">92</div></div></div>
+  <div class="slab" style="margin-top:10px;border-radius:5px;padding:12px"><div class="c mu" style="font-size:14px">WHO HE BUMPS</div><div class="row" style="margin-top:8px;gap:10px">${I('t-brees.png','width:48px;height:48px;object-fit:cover;border-radius:4px')}<div><div class="d" style="font-size:22px">DREW BREES</div><div class="c mu" style="font-size:14px">Leaves QB · stays in the roster</div></div><div class="d" style="margin-left:auto;font-size:24px;color:#5cf28a">92</div></div></div>
   <div class="slab" style="margin-top:10px;border-radius:5px;padding:12px"><div class="c mu" style="font-size:14px">PAYS</div><div class="d" style="font-size:24px;margin-top:4px">400 COINS OR A PACK</div></div>
  </div>
  <div class="ab go d" style="left:12px;right:12px;top:836px">START BRADY AT QB${arr('#140700')}</div></div>`,
@@ -71,7 +71,7 @@ get:()=>`<div class="s" style="background:#0a0f1c">${I('v-field.jpg','filter:bri
  ${bug(`<div class="slab row" style="height:100%;padding:0 10px">${back}</div>`+wt('GET HIM'),`NOT OWNED`,`<div class="c mu" style="font-size:14px;padding-right:10px">SAMPLE</div>`)}
  <div class="ab" style="left:12px;right:12px;top:78px">
   <div class="d" style="font-size:32px">RUSH FOR 150 WITH PETERSON</div>
-  <div style="font:600 14px/1.35 B;color:#c6d0e8;margin-top:6px">Adrian Peterson 2012 is not in the club. These are the ways in.</div>
+  <div style="font:600 14px/1.35 B;color:#c6d0e8;margin-top:6px">Adrian Peterson 2012 is not in the roster. These are the ways in.</div>
   <div class="slab row" style="margin-top:12px;border-radius:5px;padding:10px;gap:10px">${I('t-peterson.png','width:64px;height:64px;object-fit:cover;border-radius:4px')}<div><div class="d" style="font-size:26px">ADRIAN PETERSON</div><div class="c mu" style="font-size:15px">RB · 2012 MIN · 92</div></div></div>
   ${[['VIKINGS SET','0 / 103 · real set size','OPEN SET'],['GAUNTLET BOSS','This week, if the boss is Minnesota', 'OPEN CLIMB'],['GOLD PACK','Players can drop, not guaranteed','SEE PACKS'],['CHALLENGE REWARD','Friday’s challenge pays his card','SEE WEEK']].map(([a,b,c])=>`<div class="slab row" style="margin-top:7px;border-radius:5px;padding:10px 12px;justify-content:space-between"><div><div class="d" style="font-size:20px">${a}</div><div style="font:600 12px B;color:#93a3c4;margin-top:2px">${b}</div></div><div class="c" style="color:#ff7a1a;font-size:14px">${c}</div></div>`).join('')}
  </div></div>`,
@@ -80,7 +80,7 @@ loan:()=>`<div class="s" style="background:#0a0f1c">${I('v-field.jpg','filter:br
  ${bug(`<div class="slab row" style="height:100%;padding:0 10px">${back}</div>`+wt('LOANER'),`TODAY ONLY`,`<div class="c mu" style="font-size:14px;padding-right:10px">SAMPLE</div>`)}
  <div class="ab" style="left:12px;right:12px;top:78px">
   <div class="d" style="font-size:32px">WIN WITH A 2006 BACK</div>
-  <div style="font:600 14px/1.35 B;color:#c6d0e8;margin-top:6px">The day’s challenge stays playable even if the club has no 2006 back.</div>
+  <div style="font:600 14px/1.35 B;color:#c6d0e8;margin-top:6px">The day’s challenge stays playable even if the roster has no 2006 back.</div>
   <div class="slab row" style="margin-top:14px;border-radius:5px;padding:10px;gap:10px">${I('t-lt.png','width:72px;height:72px;object-fit:cover;border-radius:4px')}<div style="flex:1"><div class="c" style="color:#8fc7ff;font-size:14px">LOANER · NOT KEPT</div><div class="d" style="font-size:26px">L. TOMLINSON</div><div class="c mu" style="font-size:15px">RB · 2006 SD · 91</div></div></div>
   <div class="slab" style="margin-top:10px;border-radius:5px;padding:12px"><div class="c mu" style="font-size:14px">WHO HE BUMPS FOR THIS GAME</div><div class="row" style="margin-top:8px;gap:10px">${I('t-lynch.png','width:48px;height:48px;object-fit:cover;border-radius:4px')}<div><div class="d" style="font-size:22px">MARSHAWN LYNCH</div><div class="c mu" style="font-size:14px">Back in the RB slot after the challenge</div></div></div></div>
   <div class="slab" style="margin-top:10px;border-radius:5px;padding:12px"><div class="c mu" style="font-size:14px">PAYS</div><div class="d" style="font-size:24px;margin-top:4px">250 COINS</div><div style="font:600 13px B;color:#c6d0e8;margin-top:4px">The loaner leaves when the challenge ends.</div></div>
@@ -91,14 +91,14 @@ pack:()=>`<div class="s" style="background:#0a0f1c">${I('v-field.jpg','filter:br
  ${bug(`<div class="slab row" style="height:100%;padding:0 10px">${back}</div>`+wt('PACKS'),`PLAYERS NOW`,`<div class="c" style="font-size:16px;padding-right:10px;color:#ffd23f">GOLD</div>`)}
  <div class="ab" style="left:0;right:0;top:74px;text-align:center">${I('i-goldpack.png','width:120px;height:120px')}<div class="d" style="font-size:28px">GOLD PACK</div><div style="font:600 13px B;color:#c6d0e8;margin-top:3px">4 cards · sample pull</div></div>
  <div class="ab" style="left:12px;right:12px;top:250px">${[['brady','TOM BRADY','QB · 2007 NE',92,'NEW'],['moss','RANDY MOSS','WR · 2007 NE',92,'NEW'],['bryant','A. BRYANT','WR · 2008 TB',87,'DUPE'],['manning','P. MANNING','QB · 2004 IND',91,'NEW']].map(([k,n,y,o,t])=>`<div class="slab row" style="height:78px;border-radius:5px;margin-bottom:7px;padding:0 10px;gap:10px">${I('t-'+k+'.png','width:58px;height:58px;object-fit:cover;border-radius:4px')}<div style="flex:1"><div class="c" style="font-size:13px;color:${t==='DUPE'?'#ffd23f':'#5cf28a'}">${t}</div><div class="d" style="font-size:24px">${n}</div><div class="c mu" style="font-size:14px">${y}</div></div><div class="d" style="font-size:28px;color:${ovc(o)}">${o}</div></div>`).join('')}</div>
- <div class="ab go d" style="left:12px;right:12px;top:836px">ADD TO CLUB${arr('#140700')}</div></div>`,
+ <div class="ab go d" style="left:12px;right:12px;top:836px">ADD TO ROSTER${arr('#140700')}</div></div>`,
 
 sets:()=>`<div class="s" style="background:#0a0f1c">${I('v-field.jpg','filter:brightness(.28)','bg')}
  ${bug(`<div class="slab row" style="height:100%;padding:0 10px">${back}</div>`+wt('SETS'),`TRADE-IN`,`<div class="c mu" style="font-size:14px;padding-right:10px">SAMPLE</div>`)}
  <div class="ab" style="left:12px;right:12px;top:76px">
   <div class="c mu" style="font-size:14px;margin-bottom:8px">FRANCHISE SETS · REAL TOTALS</div>
   ${[['NE',18,109],['MIN',4,103],['TB',14,109],['SEA',9,91]].map(([fk,o,t])=>`<div class="slab" style="border-radius:5px;padding:10px 12px;margin-bottom:6px"><div class="row" style="justify-content:space-between"><span class="d" style="font-size:22px">${fk}</span><span class="c mu">${o}/${t}</span></div><div style="height:6px;background:#2b3650;border-radius:3px;margin-top:7px"><i style="display:block;height:100%;width:${o/t*100}%;background:#ffd23f;border-radius:3px"></i></div></div>`).join('')}
-  <div class="slab" style="border-radius:5px;padding:12px;margin-top:8px"><div class="d" style="font-size:22px">TRADE IN DUPES</div><div style="font:600 13px/1.35 B;color:#c6d0e8;margin-top:4px">3 duplicate cards become 1 set token. A finished franchise set upgrades one card from that club by +2, once.</div><div class="row" style="justify-content:space-between;margin-top:8px"><span class="c mu">DUPES ON HAND</span><span class="d" style="font-size:22px;color:#ffd23f">7</span></div></div>
+  <div class="slab" style="border-radius:5px;padding:12px;margin-top:8px"><div class="d" style="font-size:22px">TRADE IN DUPES</div><div style="font:600 13px/1.35 B;color:#c6d0e8;margin-top:4px">3 duplicate cards become 1 set token. A finished franchise set upgrades one card from that franchise by +2, once.</div><div class="row" style="justify-content:space-between;margin-top:8px"><span class="c mu">DUPES ON HAND</span><span class="d" style="font-size:22px;color:#ffd23f">7</span></div></div>
   <div class="slab" style="border-radius:5px;padding:12px;margin-top:8px"><div class="d" style="font-size:22px">MASTERY</div><div style="font:600 13px/1.35 B;color:#c6d0e8;margin-top:4px">Playing a card raises it. Gold mastery is +1, Legendary is +3. The tier never drops.</div></div>
  </div></div>`,
 
@@ -106,22 +106,22 @@ draft:()=>`<div class="s">${I('v-draft.jpg','','bg')}<div class="ab" style="left
  ${bug(wt('DRAFT'),`OPT IN <span class="mu">CHAMPIONS</span>`,'<div class="c row" style="height:100%;background:#ff7a1a;color:#140700;font-size:16px;padding:0 10px">OWN RUN</div>')}
  <div class="ab" style="left:12px;right:12px;top:530px">
   <div class="d" style="font-size:34px">DRAFT CHAMPIONS</div>
-  <div style="font:600 14px/1.35 B;color:#c6d0e8;margin-top:6px">Same spin, same blind board. This run does not replace the club. A deep run pays cards into it.</div>
-  <div class="slab" style="margin-top:12px;border-radius:5px;padding:12px"><div class="row" style="justify-content:space-between"><span class="c mu">ENTRY</span><span class="d" style="font-size:22px">FREE · 1 A DAY</span></div><div class="row" style="justify-content:space-between;margin-top:6px"><span class="c mu">BOARD</span><span class="d" style="font-size:22px">2008 TAMPA BAY</span></div><div class="row" style="justify-content:space-between;margin-top:6px"><span class="c mu">PAYS THE CLUB</span><span class="d" style="font-size:22px;color:#ffd23f">CARDS + PACK</span></div></div>
+  <div style="font:600 14px/1.35 B;color:#c6d0e8;margin-top:6px">Same spin, same blind board. This run does not replace the roster. A deep run pays cards into it.</div>
+  <div class="slab" style="margin-top:12px;border-radius:5px;padding:12px"><div class="row" style="justify-content:space-between"><span class="c mu">ENTRY</span><span class="d" style="font-size:22px">FREE · 1 A DAY</span></div><div class="row" style="justify-content:space-between;margin-top:6px"><span class="c mu">BOARD</span><span class="d" style="font-size:22px">2008 TAMPA BAY</span></div><div class="row" style="justify-content:space-between;margin-top:6px"><span class="c mu">PAYS THE ROSTER</span><span class="d" style="font-size:22px;color:#ffd23f">CARDS + PACK</span></div></div>
  </div>
  <div class="ab go d" style="left:12px;right:12px;top:836px">START THE DRAFT${arr('#140700')}</div></div>`,
 
 gauntlet:()=>`<div class="s">${I('v-line.jpg','','bg')}<div class="ab" style="left:0;right:0;bottom:0;height:430px;background:linear-gradient(180deg,transparent,#0a0f1c 18%)"></div>
- ${bug(`<div class="slab row" style="height:100%;padding:0 10px">${back}</div>`+wt('GAUNTLET'),`YOUR CLUB`,`<div class="c" style="font-size:16px;padding-right:10px;color:#ff7a1a">3 LIVES</div>`)}
+ ${bug(`<div class="slab row" style="height:100%;padding:0 10px">${back}</div>`+wt('GAUNTLET'),`YOUR ROSTER`,`<div class="c" style="font-size:16px;padding-right:10px;color:#ff7a1a">3 LIVES</div>`)}
  <div class="ab" style="left:12px;right:12px;top:500px">
-  <div class="slab" style="border-radius:5px;padding:12px"><div class="c" style="color:#ff7a1a;font-size:14px">THIS WEEK’S LINEUP RULE</div><div class="d" style="font-size:28px;margin-top:4px">NO 90+ CARDS</div><div style="font:600 13px/1.35 B;color:#c6d0e8;margin-top:4px">Brees, Fitz, Andre, Witten, Calvin and Rice sit. The rest of the club climbs.</div></div>
+  <div class="slab" style="border-radius:5px;padding:12px"><div class="c" style="color:#ff7a1a;font-size:14px">THIS WEEK’S LINEUP RULE</div><div class="d" style="font-size:28px;margin-top:4px">NO 90+ CARDS</div><div style="font:600 13px/1.35 B;color:#c6d0e8;margin-top:4px">Brees, Fitz, Andre, Witten, Calvin and Rice sit. The rest of the roster climbs.</div></div>
   <div class="row" style="gap:6px;margin-top:8px">
    <div class="slab" style="flex:1;border-radius:5px;padding:10px"><div class="c mu" style="font-size:13px">STEP</div><div class="d" style="font-size:24px">3 OF 8</div></div>
    <div class="slab" style="flex:1;border-radius:5px;padding:10px"><div class="c mu" style="font-size:13px">LIVES</div><div class="d" style="font-size:24px">● ● ●</div></div>
   </div>
-  <div class="slab row" style="margin-top:8px;border-radius:5px;padding:10px;gap:10px">${I('t-peterson.png','width:52px;height:52px;object-fit:cover;border-radius:4px')}<div style="flex:1"><div class="c mu" style="font-size:13px">BOSS CARD · SAMPLE</div><div class="d" style="font-size:22px">BEAT HIM, KEEP HIM</div><div class="c mu" style="font-size:13px">Adrian Peterson 2012 joins the club</div></div></div>
+  <div class="slab row" style="margin-top:8px;border-radius:5px;padding:10px;gap:10px">${I('t-peterson.png','width:52px;height:52px;object-fit:cover;border-radius:4px')}<div style="flex:1"><div class="c mu" style="font-size:13px">BOSS CARD · SAMPLE</div><div class="d" style="font-size:22px">BEAT HIM, KEEP HIM</div><div class="c mu" style="font-size:13px">Adrian Peterson 2012 joins the roster</div></div></div>
  </div>
- <div class="ab go d" style="left:12px;right:12px;top:836px">CLIMB WITH THE CLUB${arr('#140700')}</div></div>`
+ <div class="ab go d" style="left:12px;right:12px;top:836px">CLIMB WITH THE ROSTER${arr('#140700')}</div></div>`
 };
 document.body.innerHTML=S[new URLSearchParams(location.search).get('s')||'home']();
 document.fonts.ready.then(()=>Promise.all([...document.images].map(i=>i.decode().catch(()=>{})))).then(()=>window.ready=1);

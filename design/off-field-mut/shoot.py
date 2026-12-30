@@ -6,7 +6,7 @@ H = os.path.dirname(os.path.abspath(__file__)); R = os.path.dirname(os.path.dirn
 class Q(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Q, directory=S)); threading.Thread(target=s.serve_forever, daemon=True).start()
-NAMES = ['home', 'club', 'challenges', 'start', 'get', 'loan', 'pack', 'sets', 'draft', 'gauntlet']
+NAMES = ['home', 'roster', 'challenges', 'start', 'get', 'loan', 'pack', 'sets', 'draft', 'gauntlet']
 with sync_playwright() as p:
     b = p.chromium.launch(); g = b.new_context(viewport={'width': 412, 'height': 915}, device_scale_factor=2.5).new_page(); g.on('console', lambda m: m.type == 'error' and 'favicon' not in m.text + str(m.location) and print('  ', m.text[:200])); g.on('pageerror', lambda e: print('  ', e))
     for n in NAMES:
