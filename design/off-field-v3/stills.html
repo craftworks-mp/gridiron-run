@@ -1,0 +1,121 @@
+<!doctype html><meta charset="utf-8"><title>Off-field v3</title>
+<style>
+@font-face{font-family:BC;font-weight:600;src:url(fonts/barlow-condensed-latin-600-normal.woff2)}
+@font-face{font-family:BC;font-weight:700;src:url(fonts/barlow-condensed-latin-700-normal.woff2)}
+@font-face{font-family:BC;font-weight:800;src:url(fonts/barlow-condensed-latin-800-normal.woff2)}
+@font-face{font-family:BC;font-weight:700;font-style:italic;src:url(fonts/barlow-condensed-latin-700-italic.woff2)}
+@font-face{font-family:BC;font-weight:800;font-style:italic;src:url(fonts/barlow-condensed-latin-800-italic.woff2)}
+@font-face{font-family:B;font-weight:500;src:url(fonts/barlow-latin-500-normal.woff2)}
+@font-face{font-family:B;font-weight:600;src:url(fonts/barlow-latin-600-normal.woff2)}
+@font-face{font-family:B;font-weight:700;src:url(fonts/barlow-latin-700-normal.woff2)}
+*{box-sizing:border-box;margin:0;padding:0}html,body{width:412px;height:915px;overflow:hidden;background:#070b16}
+body{font:600 15px/1.3 B,sans-serif;color:#fff;position:relative}
+.s{position:absolute;inset:0;overflow:hidden}.ab{position:absolute}.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.d{font-family:BC;font-weight:800;font-style:italic;line-height:.9;letter-spacing:0}.c{font-family:BC;font-weight:700;line-height:1}
+.row{display:flex;align-items:center}.lp{display:inline-flex;align-items:center;gap:5px}.lp img{width:26px;height:26px;margin:-3px 0}
+svg{display:block}
+.Bc{background:#0a0f1c}.plate{background:#fff;color:#0b1220}.slab{background:#121a2c}.mu{color:#93a3c4}
+.go{background:#ff7a1a;color:#140700;height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:30px;border-radius:4px}
+.sample{font:700 11px/1 B;letter-spacing:.08em;color:#ffd23f;background:rgba(10,15,28,.72);padding:3px 6px;border-radius:3px}
+.card{border-radius:6px;overflow:hidden;position:relative;background:#1b2540}
+.chip{height:28px;padding:0 10px;border-radius:4px;background:#121a2c;color:#93a3c4;font:700 14px/28px BC}
+.chip.on{background:#ff7a1a;color:#140700}
+</style><body><script>
+const I=(n,s='',c='')=>`<img src="lab/${n}" style="${s}" class="${c}">`,ic=(n,w,s='')=>I('i-'+n+'.png',`width:${w}px;height:${w}px;${s}`),LP=(v,w=26)=>`<span class="lp">${ic('coin',w)}<span>${v}</span></span>`;
+const gear=(c='#fff',w=22)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.4" stroke-linejoin="round"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.6l1.3 2.9 2.4.7 2.8-1.4 1.9 2.7-1.6 2.6.2 2.5 2.2 2.2-1.6 2.9-3.1-.3-2 1.4-.9 3h-3.2l-.9-3-2-1.4-3.1.3-1.6-2.9L5 12.6l.2-2.5L3.6 7.5l1.9-2.7 2.8 1.4 2.4-.7z"/></svg>`;
+const arr=(c,r=0,w=22)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(${r}deg)"><path d="M8 4l8 8-8 8"/></svg>`;
+const spin=(c,w=16)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20.5 2.5v5h-5"/></svg>`;
+const bug=(a,b,c)=>`<div class="ab row" style="left:12px;right:12px;top:16px;height:46px;border-radius:5px;overflow:hidden;background:rgba(10,15,28,.94)">${a}<div class="c" style="font-size:20px;padding:0 13px;flex:1;white-space:nowrap">${b}</div>${c}</div>`;
+const wt=t=>`<div class="d plate row" style="height:100%;padding:0 13px;font-size:22px;white-space:nowrap">${t}</div>`;
+const SL=[['QB',92],['RB',89],['WR1',90],['WR2',91],['TE',90],['W/T',92],['R/T',90],['OL',86],['DEF',82]];
+const ovc=o=>o>=90?'#5cf28a':o>=84?'#d4f06a':o>=76?'#ffd23f':'#ff9a3c';
+const S={
+home:()=>`<div class="s Bc">${I('v-home.jpg','','bg')}<div class="ab" style="left:0;right:0;top:0;height:90px;background:linear-gradient(180deg,rgba(4,7,16,.72),transparent)"></div><div class="ab" style="left:0;right:0;bottom:0;height:430px;background:linear-gradient(180deg,transparent,rgba(5,18,12,.55) 28%,rgba(6,12,22,.96) 62%)"></div>
+ ${bug(wt('GR'),`WEEK 8 <span class="mu">OF 17 · PRO</span>`,`<div class="c mu" style="font-size:18px;padding-right:10px">LV 14</div><div class="slab row" style="height:100%;padding:0 12px">${gear()}</div>`)}
+ <div class="ab" style="left:12px;right:12px;top:548px">
+  <div class="row" style="gap:6px;margin-bottom:8px">
+   <div class="slab" style="flex:1;border-radius:5px;padding:9px 10px 8px;border-left:4px solid #5cf28a"><div class="c mu" style="font-size:13px">TODAY</div><div class="d" style="font-size:22px;margin-top:3px">DAILY DRAFT</div><div style="font:600 12px/1.2 B;color:#c6d0e8;margin-top:4px">Ready · streak 4</div></div>
+   <div class="slab" style="flex:1;border-radius:5px;padding:9px 10px 8px;border-left:4px solid #ff7a1a"><div class="c mu" style="font-size:13px">THIS WEEK</div><div class="d" style="font-size:22px;margin-top:3px">GAUNTLET</div><div style="font:600 12px/1.2 B;color:#c6d0e8;margin-top:4px">Climb 3 · 2 lives</div></div>
+   <div class="slab" style="flex:1;border-radius:5px;padding:9px 10px 8px;border-left:4px solid #ffd23f"><div class="c mu" style="font-size:13px">PACK</div><div class="d" style="font-size:22px;margin-top:3px">1 GOLD</div><div style="font:600 12px/1.2 B;color:#c6d0e8;margin-top:4px">From the title</div></div>
+  </div>
+  <div class="slab" style="border-radius:5px;padding:10px 12px 11px">
+   <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="c" style="font-size:16px">SEASON GOALS</span><span class="c mu" style="font-size:15px">2 OF 3 · SAMPLE</span></div>
+   ${[['Win 11 games','7 / 11',64],['Have a 1,200-yard rusher','840 / 1,200',70],['Win a playoff game','0 / 1',0]].map(([a,b,p])=>`<div style="margin-top:6px"><div class="row" style="justify-content:space-between"><span style="font:600 13px/1 B">${a}</span><span class="c mu" style="font-size:14px">${b}</span></div><div style="height:5px;background:#2b3650;border-radius:3px;margin-top:4px"><i style="display:block;height:100%;width:${p}%;background:${p?'#5cf28a':'#2b3650'};border-radius:3px"></i></div></div>`).join('')}
+  </div>
+ </div>
+ <div class="ab go d" style="left:12px;right:12px;top:786px;height:52px;box-shadow:0 6px 18px rgba(0,0,0,.45)">CONTINUE SEASON${arr('#140700',0,24)}</div>
+ <div class="ab row" style="left:8px;right:8px;top:846px;gap:4px">${[['ball','MODES','Daily ready'],['binder','BINDER','86 players'],['coin','SHOP','640 LP'],['trophy','TROPHIES','2 titles']].map(([i,n,t])=>`<div style="flex:1;text-align:center">${ic(i,30)}<div class="d" style="font-size:15px;margin-top:1px">${n}</div><div style="font:600 11px/1 B;color:#d9ecd9">${t}</div></div>`).join('')}</div></div>`,
+
+draft:()=>{const Q=[['garcia','GARCIA','QB'],['dunn','DUNN','RB'],['bryant','BRYANT','WR'],['graham','GRAHAM','RB']];
+ const slots=[['QB'],['RB'],['WR1',87],['WR2'],['TE',60],['W/T'],['R/T',68],['OL',66],['DEF',72]];
+ return`<div class="s Bc">${I('v-draft.jpg','','bg')}<div class="ab" style="left:0;right:0;bottom:0;height:430px;background:linear-gradient(180deg,transparent,#0a0f1c 16%)"></div>
+ ${bug(wt('THE DRAFT'),`PICK 4 <span class="mu">OF 9</span>`,'<div class="c row" style="height:100%;background:#ff7a1a;color:#140700;font-size:18px;padding:0 12px">ON THE CLOCK</div>')}
+ <div class="ab row" style="left:0;right:0;top:228px;justify-content:center;gap:8px">${[['YEAR','1'],['TEAM','2']].map(([a,b])=>`<div class="plate row c" style="font-size:17px;height:32px;border-radius:5px;padding:0 11px;gap:6px">${spin('#d50a0a')} ${a} <b style="color:#d50a0a">${b}</b></div>`).join('')}</div>
+ <div class="ab" style="left:12px;right:12px;top:518px"><div class="row" style="height:58px;border-radius:5px;overflow:hidden"><div class="d row" style="background:#d50a0a;height:100%;padding:0 14px;font-size:32px">QB</div><div class="plate row d" style="height:100%;flex:1;padding:0 14px;font-size:40px;white-space:nowrap">JEFF GARCIA</div></div>
+  <div class="row" style="justify-content:space-between;margin-top:7px"><span class="c" style="font-size:16px">2008 TAMPA BAY · #7</span><span style="font-size:12px;color:#c6d0e8">Ratings hidden until you draft</span></div></div>
+ <div class="ab row" style="left:12px;right:12px;top:612px;justify-content:space-between"><span class="c" style="font-size:18px">ON THE BOARD <span class="mu">9 fits</span></span><span class="c mu" style="font-size:15px">BLIND PICK</span></div>
+ <div class="ab row" style="left:12px;top:638px;gap:7px">${Q.map(([k,n,p],i)=>`<div class="card" style="width:92px;height:108px;flex:none;background:${i?'#1b2540':'#d50a0a'};${i?'':'outline:3px solid #fff'}">${I('t-'+k+'.png','position:absolute;left:-2px;top:-1px;width:96px')}<div class="ab c row" style="left:0;right:0;bottom:0;height:26px;padding:0 6px;background:${i?'rgba(10,15,28,.94)':'#fff'};color:${i?'#fff':'#0b1220'};font-size:15px;justify-content:space-between"><span>${n}</span><span style="color:${i?'#93a3c4':'#d50a0a'}">${p}</span></div></div>`).join('')}</div>
+ <div class="ab row" style="left:12px;right:12px;top:758px;gap:3px">${slots.map(([n,o],i)=>`<div class="slab" style="flex:1;height:52px;text-align:center;padding-top:7px;border-bottom:4px solid ${i===0?'#ff7a1a':o?'#3fd977':'#2b3650'}"><div class="c" style="font-size:14px;color:${i===0||o?'#fff':'#93a3c4'}">${n}</div><div class="d" style="font-size:19px;margin-top:3px;color:${o?ovc(o):'#93a3c4'}">${o||'–'}</div></div>`).join('')}</div>
+ <div class="ab row" style="left:12px;right:12px;top:828px;gap:8px"><div class="slab row d" style="height:62px;width:132px;border-radius:4px;font-size:24px;justify-content:center;gap:4px">${ic('binoc',40,'margin-left:-8px')}SCOUT 3</div><div class="go d" style="flex:1;height:62px">DRAFT TO QB${arr('#140700',0,24)}</div></div></div>`},
+
+shop:()=>{const T=[['RAINBOW VISOR',240],['FLAME VISOR',160],['SNAKE-EYE VISOR',160],['THROWBACKS',120],['COLOR RUSH',200],['CHROME SET',350]];
+ return`<div class="s Bc">${I('v-shop.jpg','','bg')}
+ ${bug(`<div class="slab row" style="height:100%;padding:0 11px">${arr('#fff',180,20)}</div>`+wt('EQUIPMENT ROOM'),`<span class="mu" style="font-size:14px">SAMPLE LP</span>`,`<div class="c" style="font-size:22px;padding-right:12px">${LP(640)}</div>`)}
+ <div class="ab" style="left:0;right:0;top:352px;height:152px;background:#0a0f1c"></div>
+ <div class="ab" style="left:12px;right:12px;top:346px"><div class="row" style="height:62px;border-radius:5px 5px 0 0;overflow:hidden"><div class="plate row d" style="height:100%;flex:1;padding:0 14px;font-size:36px;white-space:nowrap">FLAME VISOR ART</div><div class="row d" style="background:#ffd23f;color:#140700;height:100%;padding:0 14px;font-size:28px">160 LP</div></div><div class="slab" style="padding:10px 14px;border-radius:0 0 5px 5px;font-size:14px;color:#c6d0e8">Painted flames on any player's visor. Kept on prestige. Real shop price.</div></div>
+ <div class="ab row c" style="left:14px;right:12px;top:463px;gap:18px;font-size:19px">${['ALL','GEAR','UNIFORMS','FIELDS','UPGRADES'].map((t,i)=>`<span style="${i?'color:#93a3c4':'border-bottom:4px solid #ff7a1a'};padding-bottom:6px">${t}</span>`).join('')}</div>
+ ${T.map(([n,c],i)=>{const p=POS['v-shop'][Math.floor(i/3)+'-'+i%3],on=i===1;return`<div class="ab" style="left:${p[0]*412-60}px;top:${p[1]*915-14}px;width:120px;text-align:center;background:${on?'#ff7a1a':'#fff'};color:#0b1220;border-radius:4px;padding:5px 0 4px;box-shadow:0 2px 0 rgba(0,0,0,.45)"><div class="c" style="font-size:15px">${n}</div><div class="c" style="font-size:15px;margin-top:1px;color:${on?'#0b1220':'#a14a00'}">${c} LP</div></div>`}).join('')}
+ <div class="ab" style="left:0;right:0;bottom:0;height:78px;background:linear-gradient(180deg,transparent,#0a0f1c 40%)"></div><div class="ab go d" style="left:12px;right:12px;top:836px;height:64px">BUY FOR 160 LP${arr('#140700',0,24)}</div></div>`},
+
+binder:()=>{const cards=[['brees','BREES','QB',92,'NO','GOLD'],['moss','MOSS','WR',92,'NE','SILVER'],['fitz','FITZGERALD','WR',90,'ARI','BRONZE'],['lynch','LYNCH','RB',89,'SEA','GOLD'],['witten','WITTEN','TE',90,'DAL',''],['calvin','JOHNSON','WR',92,'DET','PLAT'],['rice','RICE','RB',90,'BAL',''],['manning','MANNING','QB',91,'IND','GOLD'],['peterson','PETERSON','RB',92,'MIN','']];
+ return`<div class="s Bc">${I('v-field.jpg','filter:brightness(.38)','bg')}<div class="ab" style="inset:0;background:linear-gradient(180deg,rgba(7,11,22,.55),rgba(7,11,22,.92) 42%)"></div>
+ ${bug(`<div class="slab row" style="height:100%;padding:0 11px">${arr('#fff',180,20)}</div>`+wt('BINDER'),`<span class="mu" style="font-size:14px">SAMPLE</span>`,`<div class="c mu" style="font-size:16px;padding-right:12px">86 PLAYERS</div>`)}
+ <div class="ab row" style="left:12px;right:12px;top:74px;gap:8px">
+  <div class="slab" style="flex:1;border-radius:5px;padding:10px 10px 9px;text-align:center"><div class="d" style="font-size:28px">86</div><div class="c mu" style="font-size:13px;margin-top:3px">PLAYERS</div></div>
+  <div class="slab" style="flex:1;border-radius:5px;padding:10px 10px 9px;text-align:center"><div class="d" style="font-size:28px">142</div><div class="c mu" style="font-size:13px;margin-top:3px">SEASONS</div></div>
+  <div class="slab" style="flex:1;border-radius:5px;padding:10px 10px 9px;text-align:center"><div class="d" style="font-size:28px;color:#ffd23f">19</div><div class="c mu" style="font-size:13px;margin-top:3px">VARIATIONS</div></div>
+ </div>
+ <div class="ab" style="left:12px;right:12px;top:148px"><div class="c mu" style="font-size:15px;margin-bottom:7px">FRANCHISE SETS · REAL TOTALS</div>
+  <div class="row" style="gap:6px">${[['TB',14,109],['NO',11,102],['SEA',9,91],['NE',18,109]].map(([fk,o,t])=>`<div class="slab" style="flex:1;border-radius:5px;padding:8px 8px 7px"><div class="d" style="font-size:18px">${fk}</div><div style="height:5px;background:#2b3650;border-radius:3px;margin:6px 0 4px"><i style="display:block;height:100%;width:${o/t*100}%;background:#ffd23f;border-radius:3px"></i></div><div class="c mu" style="font-size:13px">${o}/${t}</div></div>`).join('')}</div></div>
+ <div class="ab row" style="left:12px;right:12px;top:232px;gap:6px">${['ALL','QB','RB','WR','TE','OL'].map((t,i)=>`<span class="chip ${i?'':'on'}">${t}</span>`).join('')}</div>
+ <div class="ab" style="left:12px;right:12px;top:272px;display:grid;grid-template-columns:repeat(3,1fr);gap:7px">${cards.map(([k,n,p,o,fk,m])=>`<div class="card" style="height:188px;background:linear-gradient(180deg,#243056,#121a2c)">${I('t-'+k+'.png','position:absolute;left:50%;top:8px;width:118px;margin-left:-59px')}<div class="ab d" style="left:7px;top:7px;font-size:22px;color:${ovc(o)}">${o}</div>${m?`<div class="ab c" style="right:6px;top:8px;font-size:11px;background:#0a0f1c;padding:2px 5px;border-radius:3px;color:#ffd23f">${m}</div>`:''}<div class="ab" style="left:0;right:0;bottom:0;padding:7px 8px 8px;background:linear-gradient(180deg,transparent,#0a0f1c 40%)"><div class="c" style="font-size:16px">${n}</div><div class="c mu" style="font-size:13px;margin-top:2px">${p} · ${fk}</div></div></div>`).join('')}</div>
+ <div class="ab" style="left:12px;right:12px;bottom:14px;font:600 12px/1.3 B;color:#93a3c4">Cards enter the binder when you draft them. Packs never add players. OVRs are the game's real ratings.</div></div>`},
+
+lineup:()=>{const R=[['QB','brees','BREES','2011 NO',92],['RB','lynch','LYNCH','2012 SEA',89],['WR1','fitz','FITZGERALD','2008 ARI',90],['WR2','andre','JOHNSON','2009 HOU',91],['TE','witten','WITTEN','2010 DAL',90],['W/T','calvin','C. JOHNSON','2011 DET',92],['R/T','rice','RICE','2009 BAL',90],['OL',null,'NO O-LINE','2011 NO',86],['DEF',null,'SEA DEFENSE','2012 SEA',82]];
+ return`<div class="s Bc">${I('v-line.jpg','','bg')}<div class="ab" style="left:0;right:0;top:0;height:90px;background:linear-gradient(180deg,rgba(4,7,16,.7),transparent)"></div><div class="ab" style="left:0;right:0;bottom:0;height:470px;background:linear-gradient(180deg,transparent,#0a0f1c 22%)"></div>
+ ${bug(`<div class="slab row" style="height:100%;padding:0 11px">${arr('#fff',180,20)}</div>`+wt('LINEUP'),`SAMPLE RUN`,`<div class="c" style="font-size:18px;padding-right:12px;color:#5cf28a">OVR 89</div>`)}
+ <div class="ab" style="left:0;right:0;top:452px;bottom:0;background:#0a0f1c"></div>
+ <div class="ab" style="left:12px;right:12px;top:464px">
+  <div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="c" style="font-size:17px">DRAFTED THIS SEASON</span><span class="c mu" style="font-size:14px">FLEX2 COUNTS HALF</span></div>
+  ${R.map(([sl,k,n,y,o])=>`<div class="slab row" style="height:40px;border-radius:4px;margin-bottom:3px;padding:0 8px;gap:8px">${k?I('t-'+k+'.png','width:32px;height:32px;border-radius:4px;object-fit:cover;background:#1b2540'):`<div style="width:32px;height:32px;border-radius:4px;background:#1b2540"></div>`}<div class="c" style="width:36px;font-size:15px;color:#93a3c4">${sl}</div><div style="flex:1;min-width:0"><div class="d" style="font-size:19px">${n}</div><div class="c mu" style="font-size:12px">${y}</div></div><div class="d" style="font-size:22px;color:${ovc(o)}">${o}</div></div>`).join('')}
+ </div></div>`},
+
+pack:()=>`<div class="s Bc">${I('v-field.jpg','filter:brightness(.32)','bg')}<div class="ab" style="inset:0;background:radial-gradient(circle at 50% 28%,rgba(255,180,60,.28),transparent 42%),linear-gradient(180deg,rgba(7,11,22,.4),#0a0f1c 70%)"></div>
+ ${bug(`<div class="slab row" style="height:100%;padding:0 11px">${arr('#fff',180,20)}</div>`+wt('PACKS'),`1 GOLD WAITING`,`<div class="c mu" style="font-size:16px;padding-right:12px">NEVER PLAYERS</div>`)}
+ <div class="ab" style="left:0;right:0;top:86px;text-align:center">${I('i-goldpack.png','width:210px;height:210px;filter:drop-shadow(0 16px 18px rgba(0,0,0,.55))')}<div class="d" style="font-size:34px;margin-top:-6px">GOLD PACK</div><div style="font:600 14px/1.3 B;color:#c6d0e8;margin-top:6px">4 items · title reward · real pack size</div></div>
+ <div class="ab" style="left:12px;right:12px;top:360px">
+  <div class="c mu" style="font-size:15px;margin-bottom:8px">OPENED · SAMPLE PULL</div>
+  ${[['LP','18 LEGACY POINTS','Duplicate frames and gear turn into LP', 'coin'],['SHARD','FLAME TRAIL ×2','Spend shards on one player card, Lv 1–3', 'ball'],['FRAME','GOLD RAIL','A deluxe frame for any owned card', 'trophy'],['GEAR','FLAME VISOR ART','Same 160 LP piece as the shop', 'h-flame']].map(([t,n,d,icn])=>`<div class="slab row" style="height:78px;border-radius:5px;margin-bottom:7px;padding:0 12px;gap:12px">${ic(icn,52)}<div style="flex:1"><div class="c" style="font-size:13px;color:#ffd23f">${t}</div><div class="d" style="font-size:24px;margin-top:2px">${n}</div><div style="font:600 13px/1.2 B;color:#93a3c4;margin-top:3px">${d}</div></div></div>`).join('')}
+ </div>
+ <div class="ab go d" style="left:12px;right:12px;top:836px;height:64px">COLLECT${arr('#140700',0,24)}</div></div>`,
+
+modes:()=>`<div class="s Bc">${I('v-field.jpg','filter:brightness(.42)','bg')}<div class="ab" style="inset:0;background:linear-gradient(180deg,rgba(7,11,22,.5),#0a0f1c 55%)"></div>
+ ${bug(`<div class="slab row" style="height:100%;padding:0 11px">${arr('#fff',180,20)}</div>`+wt('MODES'),`COME BACK FOR`,`<div class="c mu" style="font-size:14px;padding-right:12px">SAMPLE</div>`)}
+ <div class="ab" style="left:12px;right:12px;top:78px">
+  <div class="c mu" style="font-size:15px;margin-bottom:8px">TODAY</div>
+  <div class="slab row" style="height:88px;border-radius:5px;padding:0 12px;gap:12px;border-left:4px solid #5cf28a">${ic('ball',58)}<div style="flex:1"><div class="d" style="font-size:28px">DAILY DRAFT</div><div style="font:600 13px/1.25 B;color:#c6d0e8;margin-top:4px">One seeded Quick Season. Same spins all day. Always pays a pack.</div></div><div class="c" style="color:#5cf28a;font-size:16px">READY</div></div>
+  <div class="slab row" style="height:72px;border-radius:5px;padding:0 12px;gap:12px;margin-top:7px;opacity:.72">${ic('watch',48)}<div style="flex:1"><div class="d" style="font-size:24px">DAILY KICK</div><div style="font:600 13px/1.25 B;color:#c6d0e8;margin-top:3px">Planned after the Gauntlet. One kick a day.</div></div><div class="c mu" style="font-size:15px">NEXT</div></div>
+  <div class="c mu" style="font-size:15px;margin:14px 0 8px">THIS WEEK</div>
+  <div class="slab row" style="height:88px;border-radius:5px;padding:0 12px;gap:12px;border-left:4px solid #ff7a1a">${ic('trophy',58)}<div style="flex:1"><div class="d" style="font-size:28px">THE GAUNTLET</div><div style="font:600 13px/1.25 B;color:#c6d0e8;margin-top:4px">Draft 3, beat 8 real teams, steal one starter a win. Replaces the era event.</div></div><div class="c" style="color:#ff7a1a;font-size:16px">LIVE</div></div>
+  <div class="slab row" style="height:72px;border-radius:5px;padding:0 12px;gap:12px;margin-top:7px">${ic('helmet',48)}<div style="flex:1"><div class="d" style="font-size:24px">LEAGUE · PRO</div><div style="font:600 13px/1.25 B;color:#c6d0e8;margin-top:3px">You vs 11 AI GMs. Top 3 go up Sunday night.</div></div><div class="c mu" style="font-size:15px">4TH</div></div>
+  <div class="c mu" style="font-size:15px;margin:14px 0 8px">THIS SEASON</div>
+  <div class="row" style="gap:7px">
+   <div class="slab" style="flex:1;border-radius:5px;padding:12px"><div class="d" style="font-size:24px">FULL 17</div><div style="font:600 13px/1.25 B;color:#c6d0e8;margin-top:5px">Week 8 · 6-1 · Pro</div></div>
+   <div class="slab" style="flex:1;border-radius:5px;padding:12px"><div class="d" style="font-size:24px">QUICK 8</div><div style="font:600 13px/1.25 B;color:#c6d0e8;margin-top:5px">50 LP in the shop</div></div>
+  </div>
+  <div class="slab" style="border-radius:5px;padding:12px;margin-top:7px"><div class="row" style="justify-content:space-between"><div class="d" style="font-size:24px">HEAT</div><div class="c" style="color:#ffd23f;font-size:16px">+10% LP A POINT</div></div><div style="font:600 13px/1.3 B;color:#c6d0e8;margin-top:5px">Opt-in handicaps on a new run. Max heat is 21.</div></div>
+ </div>
+ </div>`
+};
+let POS={};fetch('lab/pos.json').then(r=>r.json()).then(async p=>{POS=p;document.body.innerHTML=S[new URLSearchParams(location.search).get('s')||'home']();await document.fonts.ready;await Promise.all([...document.images].map(i=>i.decode().catch(()=>console.error('missing '+i.src))));window.ready=1});
+</script>
